@@ -17,7 +17,7 @@ from .views import AUDIENCES, present, transition_view
 from .interpret import apply_correction, interpret
 from .knowledge import ConceptMap, label, load_catalogue
 from .domain import BrokerageResult, Opportunity, VolunteerNeeds
-from .pipeline import broker
+from .pipeline import broker, ranking_under
 from .retrieval import Retriever
 from .ranking import DEFAULT_POLICY, POLICIES
 
@@ -31,6 +31,7 @@ class Step:
     changes: Optional[Dict[str, Any]]
     baseline: Dict[str, Any]
     transition: Optional[Dict[str, Any]] = None   # previous vs new recommendations, and why
+    alternative: Optional[Dict[str, Any]] = None  # the same evaluations under the other policy
 
     def label(self, audience: str = "panel") -> str:
         d = self.detail
@@ -61,6 +62,8 @@ class Step:
         out: Dict[str, Any] = {"number": self.number, "label": self.label(audience), "top": top,
                                "output": present(self.result, audience),
                                "transition": self.transition}
+        if audience != "volunteer":
+            out["policy_alternative"] = self.alternative
         if audience == "volunteer":
             out["changes"] = volunteer_changes(self.changes, self.result)
             return out
@@ -77,6 +80,23 @@ def volunteer_changes(changes: Optional[Dict[str, Any]], result: BrokerageResult
     rec = changes["recommendations"]
     return ([f"New suggestion: {title[i]}." for i in rec["entered"]]
             + [f"No longer suggested: {title[i]}." for i in rec["left"]])
+
+
+def policy_alternative(result: BrokerageResult) -> Dict[str, Any]:
+    """What the other ranking policy would recommend from exactly the same evaluations."""
+    current = [r.evaluation.opportunity.title for r in result.recommendations]
+    others = {}
+    for name, p in POLICIES.items():
+        if name == result.policy:
+            continue
+        order = ranking_under(result, name)
+        others[name] = {"label": p["label"], "description": p["description"], "order": order,
+                        "same_as_current": order == current}
+    return {"current": {"policy": result.policy, "label": POLICIES[result.policy]["label"],
+                        "description": POLICIES[result.policy]["description"], "order": current},
+            "alternatives": others,
+            "note": "A ranking policy is a design choice, not an objective truth. Relevance "
+                    "and feasibility are identical under every policy; only the order changes."}
 
 
 def compare(before: BrokerageResult, after: BrokerageResult) -> Dict[str, Any]:
@@ -174,7 +194,8 @@ class Session:
         changes = compare(self.current.result, result) if self.current else None
         transition = transition_view(self.current.result, result, changes) if changes else None
         step = Step(len(self.steps) + 1, action, detail, result, changes,
-                    compare_with_brokerage(result, self.catalogue), transition)
+                    compare_with_brokerage(result, self.catalogue), transition,
+                    policy_alternative(result))
         self.steps.append(step)
         return step
 

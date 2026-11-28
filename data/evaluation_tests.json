@@ -8,7 +8,7 @@
       "title": "Semantic wording",
       "input": {"volunteer": "I want to help people individually with technology.",
                 "opportunity": "Digital access buddy: \"Support adults individually to get online and use everyday services.\""},
-      "expected": "Potential semantic match. \"Technology\" never appears in the listing, but it should reach the same need (digital support) as \"get online\", and \"individually\" should reach one to one support. With no availability or mode given, it is a potential match that needs checking, not a confirmed one.",
+      "expected": "Potential semantic match. \"Technology\" never appears in the listing, but it should reach the same need (digital support) as \"get online\", and \"individually\" should reach one to one support. With no availability or mode given, it is a potential match that needs confirmation, not a confirmed one.",
       "focus": ["digital_access_buddy"],
       "steps": [
         {"action": "describe", "statement": "I want to help people individually with technology.",

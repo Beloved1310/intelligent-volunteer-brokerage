@@ -81,10 +81,10 @@ class Steps2to6(unittest.TestCase):
         self.assertLessEqual(len(recs), 3)
         for r in recs:
             self.assertIn(r["fit"], ("Strong fit", "Partial fit"))
-            self.assertIn(r["status"], ("Confirmed", "Needs checking"))
+            self.assertIn(r["status"], ("Confirmed", "Needs confirmation"))
             self.assertIn('"', r["evidence"])                  # quotes the listing
         ffv = next(r for r in recs if r["title"] == "Form-filling volunteer")
-        self.assertEqual((ffv["fit"], ffv["status"]), ("Strong fit", "Needs checking"))
+        self.assertEqual((ffv["fit"], ffv["status"]), ("Strong fit", "Needs confirmation"))
 
     def test_coordinator_action_is_actionable(self):
         ffv = next(a for a in self.story["coordinator_actions"]

@@ -238,7 +238,7 @@ class FR8_FR9_FR10_Explanation(unittest.TestCase):
 
     def test_uncertainty_headline(self):
         r = self.recs["form_filling_volunteer"]
-        self.assertEqual(r["confirmation"], "NEEDS CHECKING")
+        self.assertEqual(r["confirmation"], "NEEDS CONFIRMATION")
         self.assertIn("does not record the distance", r["headline"])
         self.assertIn("3-mile limit", r["headline"])
 
@@ -257,7 +257,7 @@ class FR8_FR9_FR10_Explanation(unittest.TestCase):
 
     def test_statuses(self):
         self.assertEqual({r["confirmation"] for r in self.out["recommendations"]},
-                         {"CONFIRMED", "NEEDS CHECKING"})
+                         {"CONFIRMED", "NEEDS CONFIRMATION"})
         self.assertTrue(all(e["status"] == "EXCLUDED" for e in self.out["excluded"]))
 
 

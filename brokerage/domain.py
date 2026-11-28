@@ -32,7 +32,7 @@ from typing import Any, Dict, List, Optional, Tuple
 PASS, FAIL, UNKNOWN = "pass", "fail", "unknown"
 
 CONFIRMED, NEEDS_CHECKING, INFEASIBLE = "confirmed", "needs_checking", "excluded"
-FEASIBILITY_LABELS = {CONFIRMED: "CONFIRMED", NEEDS_CHECKING: "NEEDS CHECKING",
+FEASIBILITY_LABELS = {CONFIRMED: "CONFIRMED", NEEDS_CHECKING: "NEEDS CONFIRMATION",
                       INFEASIBLE: "EXCLUDED"}
 
 # ---- relevance ---------------------------------------------------------------
@@ -40,9 +40,9 @@ FEASIBILITY_LABELS = {CONFIRMED: "CONFIRMED", NEEDS_CHECKING: "NEEDS CHECKING",
 STRONG_REL, WEAK_REL, NO_REL = "strong", "weak", "none"
 
 # Plain-language labels for each dimension on its own
-FIT_LABELS = {STRONG_REL: "Strong fit", WEAK_REL: "Partial fit", NO_REL: "No fit"}
-STATUS_LABELS = {"confirmed": "Confirmed", "needs_checking": "Needs checking",
-                 "excluded": "Not possible"}
+FIT_LABELS = {STRONG_REL: "Strong fit", WEAK_REL: "Partial fit", NO_REL: "No preference match"}
+STATUS_LABELS = {"confirmed": "Confirmed", "needs_checking": "Needs confirmation",
+                 "excluded": "Excluded"}
 
 # ---- match levels: relevance x feasibility -------------------------------------
 
@@ -77,6 +77,7 @@ def match_level_of(candidate: bool, relevance: str, feasibility: Optional[str]) 
 VOLUNTEER_SAID = "volunteer_said"   # Evidence origin: the volunteer's own words
 RECORD_SAYS = "record_says"         # Evidence origin: the provider's record
 SCENARIO_CONTROL = "scenario_control"   # Evidence origin: set by the panel, not said by anyone
+CASE_FILE = "case_file"                 # Evidence origin and source: the supplied structured case file
 
 LAYERS = {
     "said": "What the volunteer said",
@@ -102,7 +103,8 @@ NOT_APPLICABLE = "not_applicable"  # e.g. travel distance for an online role
 SUPPLIED, DERIVED_KIND, INFERRED_KIND, MISSING, NOT_APPLICABLE_KIND = (
     "supplied", "derived", "inferred", "missing", "not applicable")
 EVIDENCE_KIND = {
-    STATED: SUPPLIED, CORRECTED: SUPPLIED, VERIFIED: SUPPLIED, INFERRED: INFERRED_KIND,
+    STATED: SUPPLIED, CORRECTED: SUPPLIED, VERIFIED: SUPPLIED, "case_file": SUPPLIED,
+    INFERRED: INFERRED_KIND,
     NOT_STATED: MISSING, RECORD: SUPPLIED, DERIVED: DERIVED_KIND, NOT_RECORDED: MISSING,
     NOT_APPLICABLE: NOT_APPLICABLE_KIND,
 }
@@ -263,6 +265,7 @@ class ConstraintCheck:
     opp_uses: Tuple[str, ...] = ()   # opportunity attributes it relied on
     action: str = ""                 # what a coordinator must do if UNKNOWN
     confirm: str = ""                # completes "Before referral, confirm ..." if UNKNOWN
+    basis: str = ""                  # "not_listed" (no requirement stated) or "verified" (by a coordinator)
 
 
 @dataclass
@@ -285,6 +288,19 @@ class Bridge:
     concept: str
     volunteer_said: str
     listing_says: str
+    said_by: str = VOLUNTEER_SAID   # where the volunteer side came from: their words, a case file, a control
+
+    @property
+    def from_words(self) -> bool:
+        return self.said_by == VOLUNTEER_SAID and bool(self.volunteer_said)
+
+    def volunteer_side(self, who: str = "the volunteer") -> str:
+        """'the volunteer said "x"', or the honest alternative when nobody said it."""
+        if self.from_words:
+            return f"{who} said \"{self.volunteer_said}\""
+        if self.said_by == CASE_FILE:
+            return "the supplied case file lists it"
+        return "it was set in the scenario controls"
 
 
 @dataclass
@@ -389,7 +405,7 @@ class Explanation:
     match_label: str              # e.g. "Strong match" (relevance x feasibility)
     confirmation: str             # CONFIRMED / NEEDS CHECKING
     fit_label: str                # relevance only: "Strong fit" / "Partial fit"
-    status_label: str             # feasibility only: "Confirmed" / "Needs checking"
+    status_label: str             # feasibility only: "Confirmed" / "Needs confirmation" / "Excluded"
     evidence: str                 # one short, quoted, evidence-based sentence
     why: List[str]                # bridges between the volunteer's and the listing's words
     when_where: str               # only what the record supports
@@ -414,6 +430,9 @@ class CoordinatorBrief:
     rank_reason: str
     resolvable_credentials: List[str]
     confirm_before_referral: List[str]   # each completes "Before referral, confirm ..."
+    check_with_organisation: List[str]   # facts the listing doesn't establish
+    ask_the_volunteer: List[str]         # facts or flexibility only the volunteer can confirm
+    worth_confirming: List[str]          # assumptions that don't block referral
     why_considered: str
     record_says: Dict[str, str]
     system_derived: List[str]

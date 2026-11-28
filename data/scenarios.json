@@ -77,7 +77,7 @@
               "food_parcel_packer": "none"
             },
             "feasibility": {
-              "food_parcel_packer": null
+              "food_parcel_packer": "confirmed"
             }
           }
         }

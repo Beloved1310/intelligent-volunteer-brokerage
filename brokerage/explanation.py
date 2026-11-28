@@ -76,7 +76,9 @@ def _plain_check(e: MatchEvaluation, name: str) -> str:
 def explain(e: MatchEvaluation) -> Explanation:
     why = []
     for b in e.bridges.values():
-        if b.volunteer_said.lower() == b.listing_says.lower():
+        if not b.from_words:
+            why.append(f"You asked for {label(b.concept)}; the listing says \"{b.listing_says}\".")
+        elif b.volunteer_said.lower() == b.listing_says.lower():
             why.append(f"You asked for {label(b.concept)} (\"{b.volunteer_said}\"), and the "
                        f"listing says the same.")
         else:

@@ -62,7 +62,7 @@ def compare_with_brokerage(result: BrokerageResult, catalogue: List[Opportunity]
         elif a.rank in range(1, len(rec_ids) + 1):
             verdict = f"Recommended #{a.rank} ({MATCH_LABELS[a.match_level].lower()})."
             if a.match_level == RELEVANT_UNCERTAIN:
-                verdict += " Needs checking: " + a.unknowns[0].detail
+                verdict += " Needs confirmation: " + a.unknowns[0].detail
         else:
             verdict = f"Viable but ranked #{a.rank}, below the top three."
         rows.append({**k, "brokerage": verdict, "brokerage_match_level": a.match_level})
@@ -72,9 +72,10 @@ def compare_with_brokerage(result: BrokerageResult, catalogue: List[Opportunity]
     for a in result.recommended:
         if a.opportunity.id in kw_ids:
             continue
-        bridges = [f"the volunteer said \"{b.volunteer_said}\", the listing says "
+        bridges = [f"{b.volunteer_side()}, the listing says "
                    f"\"{b.listing_says}\" ({label(b.concept)})"
-                   for b in a.bridges.values() if b.volunteer_said.lower() != b.listing_says.lower()]
+                   for b in a.bridges.values()
+                   if b.from_words and b.volunteer_said.lower() != b.listing_says.lower()]
         offers = " and ".join(label(c) for c in a.bridges)
         why = ("The wording differs: " + "; ".join(bridges) + ".") if bridges else \
               (f"It shares fewer of the volunteer's exact words, although it offers {offers}, "
@@ -116,7 +117,7 @@ def lessons(result: BrokerageResult, rows: List[Dict], missed: List[Dict]) -> Di
         elif a.match_level == RELEVANT_UNCERTAIN:
             rel_feas.append(f"Keyword search shows {a.opportunity.title} with no warning. The "
                             f"brokerage finds it relevant ({FIT_LABELS[a.relevance.level].lower()}), "
-                            f"but it needs checking: {a.unknowns[0].detail}")
+                            f"but it needs confirmation: {a.unknowns[0].detail}")
         elif a.match_level == NOT_RELEVANT:
             kw_brok.append(f"Keyword search shows {a.opportunity.title} only because it contains "
                            f"{words}. It offers none of the activities the volunteer asked for.")

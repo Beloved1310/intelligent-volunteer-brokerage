@@ -10,7 +10,7 @@ from __future__ import annotations
 
 from typing import Dict, List, Optional
 
-from .knowledge import DEFAULT_MAP, ConceptMap, label
+from .knowledge import DEFAULT_MAP, ConceptMap
 from .domain import (NO_REL, STRONG_REL, WEAK_REL, Bridge, Conflict, Opportunity, Relevance,
                      VolunteerNeeds)
 
@@ -26,8 +26,8 @@ def assess_relevance(opp: Opportunity, concepts: Dict[str, List[str]], vol: Volu
     conflicts: List[Conflict] = []
     score = 0.0
     for concept, pref in prefs.items():
-        said = (pref.evidence[0].quote if pref.evidence and pref.evidence[0].quote
-                else f"({label(concept)}, set in the scenario controls)")
+        said = pref.evidence[0].quote if pref.evidence else ""
+        said_by = pref.evidence[0].origin if pref.evidence else "case_file"
         if concept in cmap.mode_preferences:
             supported = opp.mode == cmap.mode_preferences[concept]["mode"]
             listing = opp.attr("mode").quote
@@ -35,7 +35,7 @@ def assess_relevance(opp: Opportunity, concepts: Dict[str, List[str]], vol: Volu
             supported = concept in concepts
             listing = concepts[concept][0] if supported else ""
         if supported:
-            bridges[concept] = Bridge(concept, said, listing)
+            bridges[concept] = Bridge(concept, said, listing, said_by)
             score += pref.weight / total
         else:
             missed.append(concept)

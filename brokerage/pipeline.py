@@ -29,7 +29,7 @@ from __future__ import annotations
 from typing import List, Optional
 
 from .decision_support import brief
-from .domain import (NOT_RELEVANT, RELEVANT_INFEASIBLE, BrokerageResult, Feasibility,
+from .domain import (NOT_RELEVANT, RELEVANT_INFEASIBLE, BrokerageResult,
                      MatchEvaluation, Opportunity, Recommendation, Retrieval, VolunteerNeeds,
                      match_level_of)
 from .explanation import explain
@@ -48,7 +48,9 @@ def evaluate(r: Retrieval, needs: VolunteerNeeds,
              cmap: Optional[ConceptMap] = None) -> MatchEvaluation:
     """Feasibility, fit and uncertainty for one retrieved opportunity, kept separate."""
     opp = r.opportunity
-    feas = check_feasibility(opp, needs, r.concepts) if r.candidate else Feasibility(None)
+    # Every opportunity is checked, so every exclusion can be shown with its real reason.
+    # Retrieval still decides relevance; a role it doesn't propose is never ranked.
+    feas = check_feasibility(opp, needs, r.concepts)
     rel = assess_relevance(opp, r.concepts, needs, cmap)
     unc = assess_uncertainty(opp, feas, needs) if r.candidate else []
     return MatchEvaluation(opp, r, rel, feas, unc, match_level_of(r.candidate, rel.level,
@@ -70,3 +72,13 @@ def broker(needs: VolunteerNeeds, catalogue: Optional[List[Opportunity]] = None,
         excluded=[e for e in evaluations if e.match_level == RELEVANT_INFEASIBLE],
         not_relevant=[e for e in evaluations if e.match_level == NOT_RELEVANT],
     )
+
+
+def ranking_under(result: BrokerageResult, policy: str) -> List[str]:
+    """Titles of the top recommendations if the same evaluations were ranked under `policy`.
+
+    Nothing is re-checked: relevance and feasibility are unchanged; only the order is.
+    """
+    import copy
+    evs = copy.deepcopy(result.evaluations)
+    return [e.opportunity.title for e in rank(evs, policy)][:MAX_RECOMMENDATIONS]

@@ -119,8 +119,9 @@ def check_eligibility(opp: Opportunity, vol: VolunteerNeeds) -> List[ConstraintC
     ou = ("requirements",)
     if not opp.requirements:
         return [ConstraintCheck("eligibility", PASS,
-                      "The listing states no requirement (this is not proof that none exists).",
-                      (), ou)]
+                      "None listed: the listing states no additional requirement. This is not "
+                      "proof that the organisation has no other checks.", (), ou,
+                      basis="not_listed")]
     checks = []
     for r in opp.requirements:
         if r.startswith("unrecognised:"):
@@ -135,7 +136,8 @@ def check_eligibility(opp: Opportunity, vol: VolunteerNeeds) -> List[ConstraintC
         status = vol.credential(cred).value
         if status == "verified":
             checks.append(ConstraintCheck("eligibility", PASS,
-                                f"Role requires {text}; a coordinator has verified it.", uses, ou))
+                                f"Role requires {text}; a coordinator has verified it.", uses, ou,
+                                basis="verified"))
         elif status == "not_held":
             checks.append(ConstraintCheck("eligibility", FAIL,
                                 f"Role requires {text}; the volunteer does not hold it.", uses, ou))
@@ -148,14 +150,16 @@ def check_eligibility(opp: Opportunity, vol: VolunteerNeeds) -> List[ConstraintC
         elif status == "unknown":
             checks.append(ConstraintCheck("eligibility", UNKNOWN,
                                 f"Role requires {text}; the volunteer does not know whether "
-                                f"theirs is valid for this role.", uses, ou,
+                                f"theirs is valid for this role. This needs confirmation; it "
+                                f"does not mean they lack valid clearance.", uses, ou,
                                 "Check whether the volunteer's existing clearance covers this "
                                 "role, or start a new check, before referral.",
                                 confirm=f"the volunteer's {text.replace('verified ', '')} is valid "
                                         f"for this role"))
         else:
             checks.append(ConstraintCheck("eligibility", UNKNOWN,
-                                f"Role requires {text}; the volunteer has not mentioned it.", uses,
+                                f"Role requires {text}; the volunteer has not mentioned it. "
+                                f"That does not mean they lack it.", uses,
                                 ou, f"Ask the volunteer whether they hold {text}.",
                                 confirm=f"whether the volunteer holds {text}"))
     return checks

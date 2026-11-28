@@ -22,13 +22,6 @@ from .knowledge import DATA
 DEFAULT_POLICY_FILE = DATA / "ranking_policy.json"
 
 
-def _distance(e: MatchEvaluation) -> float:
-    o = e.opportunity
-    if o.mode == "online":
-        return 0.0
-    return o.distance_miles if o.distance_miles is not None else 99.0
-
-
 # name -> (label, meaning, key). Smaller keys rank higher.
 CRITERIA: Dict[str, Tuple[str, str, Callable[[MatchEvaluation], Any]]] = {
     "fit_score": ("fit score", "higher weighted share of the volunteer's preferences supported",
@@ -40,7 +33,6 @@ CRITERIA: Dict[str, Tuple[str, str, Callable[[MatchEvaluation], Any]]] = {
                     lambda e: len(e.assumptions)),
     "supporting_evidence": ("supporting evidence", "more listing phrases supporting the match",
                             lambda e: -sum(len(e.concepts.get(c, [])) for c in e.bridges)),
-    "distance": ("distance", "closer (online counts as 0)", _distance),
     "title": ("title", "alphabetical, so the order is always deterministic",
               lambda e: e.opportunity.title),
 }
