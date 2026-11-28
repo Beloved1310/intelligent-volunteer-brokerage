@@ -4,19 +4,15 @@ import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { NAV, routeFor, type RouteDef } from "@/lib/routes";
 import { LogoMark } from "@/components/ui/LogoMark";
-import { useBroker } from "@/state/BrokerProvider";
 import { DropdownMenu } from "./DropdownMenu";
 
-/** A page that shows a run's results is marked while no request has been sent (D-91). */
+/** One menu entry. Pages that wait for a request are not marked here; the page says so (D-92). */
 function NavLink({ route, active, step }: { route: RouteDef; active?: string; step?: number }) {
-  const waiting = route.needsRun && !useBroker().views?.panel.steps.length;
   return (
     <li>
-      <Link href={route.href} aria-current={route.href === active ? "page" : undefined}
-        className={waiting ? "waiting" : undefined}>
+      <Link href={route.href} aria-current={route.href === active ? "page" : undefined}>
         {step !== undefined && <span className="nav-step" aria-hidden="true">{step}</span>}
         {route.label}
-        {waiting && <span className="nav-wait">after the request</span>}
       </Link>
     </li>
   );

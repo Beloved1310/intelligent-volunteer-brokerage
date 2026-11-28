@@ -33,6 +33,7 @@ export function StatementForm() {
           <label className="label" htmlFor="statement">The volunteer says</label>
           <textarea id="statement" rows={5} aria-describedby="statement-help" value={text} onChange={(e) => setText(e.target.value)} />
           <p id="statement-help" className="field-help">Use their own words. You can review and correct what the broker understands next.</p>
+          {!steps.length && <p className="field-help request-cue">Results appear on the next pages once you send this request.</p>}
           {problem && <p className="error inline" role="alert">{problem}</p>}
           <div className="row">
             <button type="submit" className="btn primary" disabled={busy}>{busy ? "Finding matches..." : "Find matches"}</button>

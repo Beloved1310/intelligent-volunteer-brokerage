@@ -96,18 +96,24 @@ async function goTo(href) {
   return until(`location.pathname.startsWith(${JSON.stringify(href)})`);
 }
 
-// 1. Nothing to show before the request (D-91): results pages wait, and the menu says so.
+// 1. Nothing to show before the request (D-91): results pages wait. The menu is not marked (D-92).
 await send("Page.navigate", { url: `${BASE}/recommendations` });
 check("results pages wait for the request", await until("document.querySelector('main').innerText.includes('Nothing to show yet')"));
-check("the menu marks pages that wait", await evaluate("[...document.querySelectorAll('.main-nav a.waiting')].some(a => a.getAttribute('href') === '/coordinator')"));
+check("the menu does not mark waiting pages", await evaluate("!document.querySelector('.main-nav .nav-wait')"));
 await send("Page.navigate", { url: `${BASE}/inspect/trace` });
 check("inspection pages that show a run wait too", await until("document.querySelector('main').innerText.includes('Nothing to show yet')"));
 await send("Page.navigate", { url: `${BASE}/inspect/tests` });
 check("the Tests page needs no request", await until("[...document.querySelectorAll('button')].some(b => b.innerText.includes('Run the tests'))"));
+await send("Page.navigate", { url: `${BASE}/input` });
+check("the request page says results follow the request", await until("!!document.querySelector('.request-cue')"));
 check("sending the request produces results", (await sendRequest()) === true);
-check("after the request, the menu no longer marks pages", !(await evaluate("!!document.querySelector('.main-nav a.waiting')")));
+await goTo("/input");
+check("the cue goes once a request has been sent",
+  await until("!!document.querySelector('#statement')") && await evaluate("!document.querySelector('.request-cue')"));
+await goTo("/understood");
+await until("!!document.querySelector('.heard')");
 
-// The volunteer's own page never offers "verified" (D-89). sendRequest() left us on it.
+// The volunteer's own page never offers "verified" (D-89).
 // textContent, not innerText: the row labels are upper-cased by CSS.
 await evaluate("[...document.querySelectorAll('.heard')].find(r => r.textContent.includes('Eligibility')).querySelector('button').click()");
 const options = await until("!!document.querySelector('select[aria-label=\"Safeguarding clearance\"]')") &&
@@ -139,7 +145,7 @@ check("still-unknown list comes from the engine", /Form-filling volunteer: .*dis
 
 // Start over empties the journey and returns to the request page.
 await clickButton("Start over");
-check("Start over returns to an empty journey", await until("location.pathname.startsWith('/input') && !!document.querySelector('.main-nav a.waiting')"));
+check("Start over returns to an empty journey", await until("location.pathname.startsWith('/input') && !!document.querySelector('.request-cue')"));
 
 // 4. A failed run keeps the person on the form and says why.
 await send("Fetch.enable", { patterns: [{ urlPattern: "*/api/run*" }] });
