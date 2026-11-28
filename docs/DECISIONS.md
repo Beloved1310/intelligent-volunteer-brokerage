@@ -54,7 +54,7 @@ The entries are in the order the decisions were made and link to the commit that
 | D-30 | The baseline comparison is computed live, never hand-written | Amended by D-57 | FR rework |
 | D-31 | A stateless standard-library server and plain JavaScript, with no build step | Amended by D-38, D-42 | FR rework |
 | D-32 | Tests grouped by requirement, including a determinism check | Amended by D-41, D-43 | FR rework |
-| D-33 | Concepts and the ranking policy live in validated data files | Accepted | NFR work |
+| D-33 | Concepts and the ranking policy live in validated data files | Amended by D-80 | NFR work |
 | D-34 | Retrievers propose and never decide; a proposal without evidence is not a recommendation | Amended by D-46 | NFR work |
 | D-35 | The catalogue comes from a swappable `CatalogueSource` | Accepted | NFR work |
 | D-36 | One evidence vocabulary on both sides: supplied, derived, inferred, missing | Amended by D-48 | NFR work |
@@ -63,7 +63,7 @@ The entries are in the order the decisions were made and link to the commit that
 | D-39 | Eligibility that can't be established says "Needs confirmation", and the coordinator decides | Amended by D-69 | NFR work |
 | D-40 | A fit score is never shown without its breakdown | Accepted | NFR work |
 | D-41 | Scenarios state their expected outcomes, and one evaluator checks them everywhere | Amended by D-51, D-58 | NFR work |
-| D-42 | The presentation layer reaches the engine only through a service, and layering is tested | Accepted | NFR work |
+| D-42 | The presentation layer reaches the engine only through a service, and layering is tested | Amended by D-78 | NFR work |
 | D-43 | Invariant tests over every scenario step, not just examples | Accepted | NFR work |
 | D-44 | Performance budgets, not infrastructure | Accepted | NFR work |
 | D-45 | The domain model is named after the brokerage problem, with relevance, feasibility and ranking as separate objects | Accepted | Architecture redesign |
@@ -72,9 +72,9 @@ The entries are in the order the decisions were made and link to the commit that
 | D-48 | Four information layers in the model: said, interpreted, record says, derived | Amended by D-70 | Architecture redesign |
 | D-49 | One page, four areas; one replay returns three separately shaped payloads | Amended by D-53, D-65 | Architecture redesign |
 | D-50 | Scenario controls are ordinary actions through the same pipeline | Accepted | Architecture redesign |
-| D-51 | The evaluator rejects expectation keys it doesn't know | Accepted | Architecture redesign |
+| D-51 | The evaluator rejects expectation keys it doesn't know | Amended by D-77 | Architecture redesign |
 | D-52 | Scope: what is deliberately not built | Accepted | Architecture redesign |
-| D-53 | The interface tells a story; the server writes it | Amended by D-62, D-65 | Simulation story |
+| D-53 | The interface tells a story; the server writes it | Amended by D-62, D-65, D-77 | Simulation story |
 | D-54 | A recommendation shows fit and status as two separate labels | Accepted | Simulation story |
 | D-55 | Every unresolved check completes "Before referral, confirm…" | Amended by D-69 | Simulation story |
 | D-56 | The circumstance changes in words, and the transition is computed, never scripted | Accepted | Simulation story |
@@ -93,8 +93,15 @@ The entries are in the order the decisions were made and link to the commit that
 | D-69 | Uncertainty is phrased as who must resolve it, and "unknown" never reads as "not held" | Accepted | Product brief |
 | D-70 | Every understood value states its source, and nobody's words are invented | Accepted | Product brief |
 | D-71 | The other ranking policy's answer is always shown | Accepted | Product brief |
-| D-72 | A Next.js interface: one route per section, the Python service stays the only engine | Amended by D-73 | Next.js interface |
+| D-72 | A Next.js interface: one route per section, the Python service stays the only engine | Amended by D-73, D-79 | Next.js interface |
 | D-73 | Plain words, a top navigation bar, and a warmer look | Accepted | Next.js interface |
+| D-74 | A footer that summarises the app and links to every page | Amended by D-75 | Next.js interface |
+| D-75 | A compact footer: two dropdown menus instead of link columns | Accepted | Next.js interface |
+| D-76 | The dev server and the build use separate folders | Accepted | Next.js interface |
+| D-77 | Split the views, register the evaluator's checks, and keep ranking pure | Accepted | Clean-code pass |
+| D-78 | Reject bad input at the boundary; never drop or coerce it silently | Accepted | Clean-code pass |
+| D-79 | The interface never guesses: stable ids from the server, a queued journey, and a browser check | Accepted | Clean-code pass |
+| D-80 | Data stays in JSON files, and the cases and catalogue are checked against JSON Schemas | Accepted | Data files |
 
 ---
 
@@ -384,7 +391,7 @@ The entries are in the order the decisions were made and link to the commit that
 *All Phase 4 entries were introduced in [a949a99](https://github.com/Beloved1310/intelligent-volunteer-brokerage/commit/a949a99).*
 
 ### D-33 · Concepts and the ranking policy live in validated data files
-`Accepted` · amends D-3 and D-27
+`Amended by D-80` · amends D-3 and D-27
 
 - **Context.** NFR8 says matching rules, concepts, opportunity data and ranking policy should be separable, and that adding a concept shouldn't need a UI change. Until now, `CONCEPTS` and `POLICIES` were Python dictionaries.
 - **Decision.**
@@ -478,7 +485,7 @@ The entries are in the order the decisions were made and link to the commit that
 - **Consequences.** There are now 43 stated claims, and the demonstration can't drift from what is verified.
 
 ### D-42 · The presentation layer reaches the engine only through a service, and layering is tested
-`Accepted` · amends D-31
+`Amended by D-78` · amends D-31
 
 - **Context.** NFR5 says matching logic must not sit inside UI components. An audit found two places where it did:
   - The page decided whether to offer "verify clearance" by matching `/safeguarding/` against check text.
@@ -586,7 +593,7 @@ The entries are in the order the decisions were made and link to the commit that
 - **Consequences.** The `scenario_controls` scenario proves the point. Switching online off after Case A gives exactly the Case B result, with `online` named as the cause, just as when the volunteer says it in words.
 
 ### D-51 · The evaluator rejects expectation keys it doesn't know
-`Accepted` · amends D-41
+`Amended by D-77` · amends D-41
 
 - **Context.** After the renames, `evaluate.py` reported "32/32 claims hold". It should have been 43. The `category` expectations were being **silently skipped**, because the evaluator ignored keys it didn't recognise. A passing evaluation that checks less than it claims is worse than a failing one.
 - **Decision.** `check_step` refuses any key not in `KNOWN_KEYS`. The scenarios were moved to `match_level`, and gained separate `relevance` and `feasibility` claims, so the separation is itself demonstrated (for example, in Case B *Digital access buddy* is still strongly relevant but no longer feasible).
@@ -607,7 +614,7 @@ The entries are in the order the decisions were made and link to the commit that
 *D-54 and D-55 were introduced in [2d062d6](https://github.com/Beloved1310/intelligent-volunteer-brokerage/commit/2d062d6), D-57 in [d0d4fdc](https://github.com/Beloved1310/intelligent-volunteer-brokerage/commit/d0d4fdc), D-56 and the server side of D-53 in [aebca75](https://github.com/Beloved1310/intelligent-volunteer-brokerage/commit/aebca75), and the page for D-53 in [f9005ec](https://github.com/Beloved1310/intelligent-volunteer-brokerage/commit/f9005ec).*
 
 ### D-53 · The interface tells a story; the server writes it
-`Amended by D-62, D-65` · amends D-49
+`Amended by D-62, D-65, D-77` · amends D-49
 
 - **Context.** The brief asks for a clear story: open on a volunteer, then walk through *what we heard → opportunities considered → feasibility → match reasoning → recommendation → coordinator action*. Then a circumstance changes, and the panel can switch to a coordinator view or compare with simple search. D-49's four areas showed everything at once, which suits an expert but doesn't tell a story.
 - **Decision.**
@@ -820,7 +827,7 @@ The entries are in the order the decisions were made and link to the commit that
 *Commit links for this phase will be added once the work is committed.*
 
 ### D-72 · A Next.js interface: one route per section, the Python service stays the only engine
-`Amended by D-73` · amends D-65
+`Amended by D-73, D-79` · amends D-65
 
 - **Context.** The single page (D-65) had grown to eight long sections, plus a panel area, in one 317-line script that built HTML strings. It was hard to find your place in it, hard to link to a section, and hard to change one part without reading the rest. The request was for a Next.js frontend, with clear separation of concerns and real navigation.
 - **Decision.**
@@ -866,6 +873,161 @@ The entries are in the order the decisions were made and link to the commit that
 - **Alternatives.** *Shorten the engine's explanation sentences too.* That would change `brokerage/` output, the sample output and the scenario claims for a presentation reason. It's better done as its own decision if the explanations prove too long for volunteers.
 - **Consequences.** The four evidence layers, PASS / FAIL / UNKNOWN, and fit vs feasibility are all still visible, but some are one click away. `npm run build` now clears `.next` first, because incremental builds failed with a stale cache.
 
+### D-74 · A footer that summarises the app and links to every page
+`Amended by D-75`
+
+- **Context.** The footer was one line of small print. A reader who reaches the end of a page had no summary of what the app does and no way to jump elsewhere without scrolling back up.
+- **Decision.** The footer has four columns, which stack on narrow screens:
+  - the app's name, a one-sentence summary and a **Try it with your own words** link;
+  - **The story**, with all eight numbered steps;
+  - **Behind the scenes**, with all five panel pages;
+  - **About this prototype**, with honest facts.
+
+  Below them sit the provenance line and **Back to top**.
+  - The summary is in `data/demo_guide.json` (`summary`) with the other words, and the test that captions never name an opportunity covers it.
+  - The links come from the same `lib/routes.ts` list as the top bar, so the two can't drift apart.
+  - The counts (roles, tests) come from `/api/meta` facts, not written into the page.
+- **Alternatives.** *A minimal footer with only the credit line.* It's quieter, but it would leave the summary and the honest limits ("fictional roles", "nothing is saved") off every page except the last.
+- **Consequences.** Every page now states, in the footer, that the data is fictional and nothing is saved.
+
+### D-75 · A compact footer: two dropdown menus instead of link columns
+`Accepted` · amends D-74
+
+- **Context.** D-74's four-column footer repeated the whole site map and a list of facts on every page. Feedback was that it did too much for a footer.
+- **Decision.** The footer is two short rows:
+  - **Top row:** the logo, a one-sentence summary, and two dropdowns that open upward, **Journey** (the eight numbered steps) and **Behind the scenes** (the five panel pages).
+  - **Bottom row:** one line of small print ("TeamKinetic × NTU KTP prototype · 7 fictional roles · nothing is saved") and **Back to top**.
+  - The dropdowns close on an outside click, on Escape and after navigating.
+  - The summary in `data/demo_guide.json` is now one sentence.
+  - The links still come from `lib/routes.ts`, and the role count from `/api/meta`.
+- **Alternatives.** *No links in the footer at all.* It's the simplest option, but a reader at the bottom of a long page would have to scroll back up to move on.
+- **Consequences.** On desktop the footer is about 130px tall, down from about 450px. The honest limits ("fictional", "nothing is saved") are still on every page.
+
+### D-76 · The dev server and the build use separate folders
+`Accepted` · amends D-73
+
+- **Context.** With `npm run dev` open, running `npm run build` broke the dev server ("Cannot find module './897.js'" from `.next/server/webpack-runtime.js`). The build had also been failing on and off ("Cannot find module for page: /_document", "no direct app page entry found for /icon.svg"). D-73 put this down to a stale cache. The real cause was that both commands wrote to the same `.next` folder, so each one deleted or replaced files the other was using.
+- **Decision.** `next.config.mjs` chooses the output folder by Next's `phase`: `.next-dev` for the dev server and `.next` for builds. The `prebuild` clean only touches `.next`, so it can't affect a running dev server.
+- **Verified** by running a dev server and a production build at the same time. The build exports, and the dev server keeps serving every route, before and after.
+- **Consequences.** A dev server that was started before this change still uses `.next` and must be restarted once.
+
+### D-77 · Split the views, register the evaluator's checks, and keep ranking pure
+`Accepted` · amends D-51 and D-53 · commit: (to be added)
+
+- **Context.** A clean-code review of the engine found three places that would get harder to change as the project grows:
+  - `views.py` had reached 648 lines and eleven unrelated jobs: the audience payloads, the story, the transition, the design examples and shared wording.
+  - `check_step` was a 95-line `if` chain, and the list of known expectation keys was kept by hand beside it. A key could be listed without a check, or the reverse.
+  - `rank()` writes each role's `RankingDecision` onto the evaluation. To show the other policy's order (D-71), `ranking_under` had to deep-copy every evaluation first.
+
+  Separately, the same idea was spelled out as a string literal in several places: `"excluded"`, `"pass"`, `"claimed"`, `"credential."`, `"relevant_but_uncertain"`. The "excluded" and "feasible but not recommended" lists were computed twice, once in the story and once in `run.py`, and in different orders.
+- **Decision.**
+  - **Three presentation modules, each with one job.** `wording.py` holds the plain-language text for values and sources. `views.py` holds the per-audience payloads. `story.py` holds the panel's narrative: what was heard, the story steps, the transition and the design examples. `NFR5_SeparationOfConcerns` assigns both new modules a layer: `wording` depends only on `domain`, and `story` never imports `views`.
+  - **A registry for the evaluator.** Each expectation key is a small function registered with `@expectation("key")`. `KNOWN_KEYS` is derived from the registry, so a key can't be accepted without a check. Claims are reported in registration order, which is the order they were reported in before. D-51's rule still holds: an unknown key fails loudly. A test checks that every registered key is documented in the module docstring.
+  - **Pure ordering.** `ranking.order()` returns the order without changing anything. `rank()` uses it and then records the decisions. `ranking_under` uses `order()`, so there is no deep copy, and a test checks that the evaluations are unchanged afterwards.
+  - **One name per idea.** The domain now names credential statuses, uncertainty kinds and sides, check bases, field prefixes and the unrecognised-requirement marker, and the stages use those names. `BrokerageResult.infeasible` and `BrokerageResult.feasible_not_recommended` define the two lists once; the story and the CLI both use them. A test checks that the recommended, feasible-but-not-recommended and excluded lists cover every opportunity exactly once.
+  - Smaller fixes in the same pass:
+    - each check function in `feasibility.py` builds its results through one local helper, which removes repeated arguments and misaligned lines;
+    - `who_to_ask` is computed once per brief, not three times;
+    - the case files are read from disk once;
+    - the unused `BrokerageResult.profile` alias is removed.
+- **Alternatives.**
+  - *Make `views` a package.* This would allow finer splits, but the layering test treats each module file as a layer. Three flat modules keep that test simple.
+  - *Stop `rank()` writing to evaluations at all.* This is cleaner, but every view reads `e.rank` and `e.ranking`, so it would touch every consumer for little gain. A pure `order()` beside it removes the one place the side effect caused harm.
+- **Consequences.**
+  - No output changed: `sample_output/both_cases.txt` is byte-identical, and all 71 claims still hold.
+  - Code that imported `transition_view` or `availability_phrase` from `brokerage.views` now imports them from `brokerage.story` and `brokerage.wording`. `run.py` and `simulation.py` were updated.
+
+### D-78 · Reject bad input at the boundary; never drop or coerce it silently
+`Accepted` · amends D-42 · commit: (to be added)
+
+- **Context.** The same review found inputs that were accepted when they should have been refused:
+  - `apply_correction` quietly dropped day or period names it didn't recognise (`["Monday"]` became no days at all). It also accepted any credential status, a negative or NaN distance, a zero weight and an unknown concept, and turned any value for `online` into a boolean (`"no"` became true).
+  - `/api/run` crashed with an unhandled `AttributeError` on a JSON body that wasn't an object. A query string sent `/api/meta` to the static files. A bad `Content-Length` was not checked.
+  - An unknown policy or audience failed only after the whole journey had been replayed, with a bare `KeyError`.
+
+  This is the same failure as D-51, and D-4's rule applies: a value the system can't use must be visible, never silently turned into something else.
+- **Decision.**
+  - **Corrections.** Invalid values raise `ValueError`, and the message names the valid choices. `null` still clears a value.
+  - **Journeys.** `simulation.ACTIONS` lists each action with the fields it needs. A malformed step (not an object, an unknown action or a missing field) fails with a message that names the problem.
+  - **The service.** `BrokerageService.handle_run` validates the whole request before doing any work: the body shape, the steps, the policy, the audiences and any extra records. `app.py` keeps only the transport:
+    - a table of GET routes
+    - routing on the path alone, ignoring query strings
+    - a checked `Content-Length` (413 if too large)
+    - one place where errors become a 400 with a message and no traceback
+
+    A test starts the real handler on a spare port and checks those responses, along with the existing rule that nothing outside the static root is served.
+  - `run.py` reports a missing or unreadable case file in one line instead of a traceback.
+- **Alternatives.**
+  - *Validate in `app.py`.* That would put rules in the presentation layer (D-42), and they couldn't be tested without a socket.
+  - *A schema library.* That would break D-1 (standard library only). The checks are short enough to write by hand.
+- **Consequences.** A request that used to half-work, such as an unknown day name, now returns a 400 that says why. The interface sends only values taken from `/api/meta`, so it is not affected. There are 24 new tests in `tests/test_reliability.py`.
+
+### D-79 · The interface never guesses: stable ids from the server, a queued journey, and a browser check
+`Accepted` · amends D-72 · commit: (to be added)
+
+- **Context.** A clean-code review of `frontend/src` found the page doing work D-42 and D-72 say belongs to the engine. Some of it was simply wrong:
+  - **Keyed on wording.** The Edit controls were found by each row's English label (`"Maximum travel"`), so rewording a label would silently remove its control. The "Still unknown" list was found by matching the display text `"Needs confirmation"`.
+  - **Domain values in the page.** The page hard-coded the list of clearance statuses and the "if possible" weight of 0.5. The keyword comparison mapped match levels to labels itself, and fell back to **"Confirmed"** for any level it didn't know. That invented a status.
+  - **An unverified claim.** The case-file note always said "The top three are the same either way". That's true for the supplied cases, but not after an edit.
+  - **Bugs.**
+    - The next steps after Case B read "ask the organisation Confirm the venue…", because each item is already a full instruction.
+    - The statement form moved on to the next page even when the run had failed.
+    - `push` built on the steps from the last render, so a second action sent before the first returned replaced it.
+    - Requests had no timeout.
+    - Once the error was dismissed after a failed first load, the page was blank, with no way to retry.
+    - The mode and clearance selects stayed active while a run was in progress.
+  - **Duplication.** The two navigation dropdowns had a copy each of the same state and outside-click code. The logo SVG appeared twice, and the check labels were defined twice. The footer fell back to a hard-coded "7" roles.
+- **Decision.**
+  - **The server sends what the page needs, so the page never infers it.**
+    - Each requirement row has a stable `id` (`availability`, `mode`, `distance`, `eligibility`, `avoid.<x>`).
+    - `meta.vocabulary.hedged_weight` comes from `domain.HEDGED_WEIGHT`, which the interpreter now uses too.
+    - Each keyword-search row carries a `brokerage_label`.
+    - "Still unknown" comes from `story.reasoning[].unknowns`.
+
+    `FrontendContract` in `tests/test_reliability.py` checks that each of these fields exists, so a change on either side fails a test instead of silently breaking the page.
+  - **A queued, honest journey.** `BrokerProvider` tracks two journeys. *Confirmed* is what the page shows; *intended* adds any action still in flight. A new action builds on the intended journey, and a failure falls back to the confirmed one. `run`, `push`, `undo` and `startCaseA` resolve to whether the engine answered, so callers can act on it (the form only moves on after a success). `retry()` reloads `/api/meta` or reruns the journey, and `<Ready>` offers **Try again**. The evaluation is fetched at most once, however often it is requested.
+  - **The API client.** Every call has a 20-second timeout, and failures become an `ApiError` with a message a person can act on ("Could not reach the broker. Is `python app.py` running?").
+  - **One component per idea.**
+    - `DropdownMenu`: closes on navigation, on an outside click, and on Escape, which returns focus to the toggle.
+    - `LogoMark`.
+    - `CHECK_LABELS` and `STATUS_SYMBOL`.
+    - The page artwork, moved to `lib/pageArt.ts` as data.
+  - **Clearer code.** `tsconfig.json` turns on `noUnusedLocals` and `noUnusedParameters`. The distance box rejects anything that isn't a number zero or above, and says why. Every control is disabled while a run is in progress.
+  - **A browser check.** `npm run check:browser` starts headless Chrome against a running `python app.py` and drives it through the DevTools protocol, with no new dependency. It checks the three flows most likely to break: applying Case B (with the wording of the next steps), a failed run (the form must stay put and show the reason), and an unreachable broker (**Try again** must recover). It needs Node 20+ and a local Chrome, so it isn't part of `unittest`.
+- **Alternatives.**
+  - *Playwright.* It's the standard tool, but it would add a large dev dependency and a browser download for ten checks. The DevTools protocol does the job with what is already installed.
+  - *Keep the label keys and add a test that the labels exist.* That still ties behaviour to wording that D-73 deliberately keeps rewriting.
+- **Consequences.**
+  - The engine's output is unchanged: the sample output is byte-identical and all 71 claims hold. The new fields are additions.
+  - The interface is unchanged in the supplied cases, except for two things that were wrong before: the next steps now read correctly, and the case-file note no longer makes a claim it can't check.
+  - This moves the "interface check in CI" open question forward: the check exists, but nothing runs it automatically yet.
+
+### D-80 · Data stays in JSON files, and the cases and catalogue are checked against JSON Schemas
+`Accepted` · amends D-33 · commit: (to be added)
+
+- **Context.** A reviewer is likely to ask why the data in `data/` is plain JSON files rather than YAML, CSV or a database. Separately, the case files and the catalogue had no shape check. A misspelt field (`max_distance` for `max_distance_miles`, `when_were` for `when_where`) was read as *not stated*. By D-4 that comes out as UNKNOWN, so the result looks honest when it is really caused by a typo. D-33 checked only the concepts and the ranking policy, and D-78 checked only requests.
+- **Decision.**
+  - **Keep JSON.** The data is already separate from the rules (D-20, D-33), so changing the format wouldn't make the build more data-driven. It would only change the notation.
+  - **Schemas.** `data/schemas/case.schema.json` and `data/schemas/opportunities.schema.json` are standard JSON Schema (draft 2020-12). Each data file names its schema in a `$schema` key, so an editor checks it as it is typed.
+    - Unknown fields are refused. Keys starting with `_` are notes and must be text.
+    - Days, periods, modes and credential statuses are enums. A weight must be above zero, because a zero weight used to be dropped silently. A distance must be zero or more, or `null` for "not stated". NaN is refused.
+    - Only the fields the engine needs are required: `case` and `statement` for a case, and `id`, `title` and `record.involves` for a record. A missing optional field still means *not stated*, as D-4 requires. It isn't turned into an error.
+  - **Validator.** `brokerage/schema.py` is a standard-library validator for just the keywords the schemas use. A schema that uses any other keyword is refused when it is loaded, because an ignored keyword would be a check that always passes. It reports every problem at once, with a path such as `requirements.days[0]`. `SchemaError` is a `ValueError`, so the service's existing 400 handling (D-78) covers it.
+  - **Where the checks run.** `load_case` and `JsonCatalogue.raw` check whole files, and the catalogue check also refuses repeated ids. `parse_opportunity` checks each record, which also covers `extra_opportunities` sent to the service and those in the evaluation tests. `run.py` checks a case again after `--set`, and reports a bad value in one line.
+  - **No drift.** `tests/test_schema.py` checks that the schema enums equal `WEEK`, `PERIODS` and `CREDENTIAL_STATUSES` in `domain.py`.
+- **Alternatives.**
+  - *YAML.* It allows comments, which is the one thing JSON lacks here (hence the `_note` keys). But it needs a third-party parser (D-1), and its implicit typing can turn `no` into `false`. The determinism test (D-32) and the sample-output check rely on exact round-trips.
+  - *CSV.* Records, scenarios and cases are nested. Flattening them would lose the verbatim/structured split (D-22).
+  - *SQLite or another database.* There are seven records and two cases, and D-44 measured no need. `CatalogueSource` (D-35) is already where a real store would plug in.
+  - *The `jsonschema` package.* It's the standard validator, but it would break D-1, as D-78 noted. The keywords used here take about 150 lines to support.
+  - *Write the checks in Python, as D-33 does.* An editor can't use them, and the expected shape would only be visible in code.
+- **Consequences.**
+  - Engine output is unchanged: `sample_output/both_cases.txt` is byte-identical and all 71 claims hold.
+  - A misspelt or out-of-range field now fails at load time and names the field, instead of reading as UNKNOWN.
+  - When the vocabulary grows (a new day or credential status), both the schema and `domain.py` must change. The drift test fails until they match.
+  - Preference names are checked for shape only, not against `concepts.json`. `check_against_case` still shows an unknown concept as a difference from the case file.
+- **Revisit when** real TeamKinetic catalogue data arrives: the catalogue then moves behind `CatalogueSource` (D-35) and the schema becomes the contract for that adapter. Also revisit if non-developers start editing cases or scenarios by hand. YAML's comments may then be worth the dependency.
+
 ---
 
 ## Open questions and likely next decisions
@@ -876,6 +1038,7 @@ The entries are in the order the decisions were made and link to the commit that
 - **From designed behaviour to real-world evidence.** The evaluation panel (D-58) shows only that the prototype does what it was designed to do. The research questions it records (recall of the concept map, how real volunteers phrase constraints, how complete real records are, and whether coordinators trust the trace) need real TeamKinetic data and user research.
 - **Removing `broker/`.** The original engine is no longer used (D-66). Removing it, and `tests/test_broker.py`, would leave the matching rules in exactly one place.
 - **Removing `web/`.** Since D-72 the original page is only a fallback for when `frontend/` hasn't been built. Once the Next build is part of the setup, removing `web/` would leave one interface.
-- **Interface check in CI.** The Node render check (D-32), and a `npm run build` plus a browser run of the Next routes (D-72), should join the automated suite once the project has CI. `python evaluate.py` is already CI-ready (D-41).
+- **Schemas for the other data files.** D-80 covers the cases and the catalogue. `scenarios.json`, `evaluation_tests.json`, `concepts.json`, `ranking_policy.json` and `demo_guide.json` are still checked only by code (D-33, D-51). Moving those checks into schemas would let an editor check every data file.
+- **Interface check in CI.** `npm run build` and `npm run check:browser` (D-79) should join the automated suite once the project has CI, with a pinned Chromium. `python evaluate.py` is already CI-ready (D-41).
 - **Enforcing audiences.** Audiences are chosen by the viewer (D-38). Tying them to authenticated roles, and storing volunteer statements separately, is the first production change.
 - **An embedding retriever.** The interface exists (D-34). The open question is how its proposals are explained to the panel, for example "proposed because it is semantically close to …", since a proposal is not evidence.

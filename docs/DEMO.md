@@ -35,7 +35,7 @@ If you've been experimenting, press **Start over** in the strip at the top of th
 | "Why is a weaker fit ranked first?" | Section 5: the ranking policy and the other policy's order. It's a policy choice, not an objective truth. |
 | "How do you know it works?" | *Behind the scenes → Tests*. They show the *designed* behaviour holds, not real-world accuracy. |
 | "Where would AI fit?" | Limitations → *Small vocabulary*. It could suggest candidates and phrases for a person to approve; explicit checks still decide eligibility. |
-| "Why did you build it this way?" | docs/DECISIONS.md: 73 decisions, including the reversals. |
+| "Why did you build it this way?" | docs/DECISIONS.md: 79 decisions, including the reversals. |
 
 ## If the page breaks
 

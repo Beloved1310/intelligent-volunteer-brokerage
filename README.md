@@ -16,7 +16,7 @@ python evaluate.py -v         # eight designed-behaviour tests and every scenari
 
 ## The interactive demonstration
 
-One page per step of the story, in the order of the brief. A top navigation bar, "Step n of 8", Previous/Next buttons and a slim journey strip (**Undo**, **Start over**) appear on every page, and the journey carries across pages. Detail opens on request, so each page leads with the answer:
+One page per step of the story, in the order of the brief. A top navigation bar, "Step n of 8", Previous/Next buttons and a slim journey strip (**Undo**, **Start over**) appear on every page, and the journey carries across pages. A short footer gives a one-line summary, **Journey** and **Behind the scenes** dropdowns, and the small print. Detail opens on request, so each page leads with the answer:
 
 1. **Where the idea comes from:** my own experience of trying to volunteer after moving to the UK. It's framed as the starting point, not a claim about every volunteer.
 2. **What the volunteer wants to contribute:** the supplied Case A statement, which you can edit.
@@ -38,17 +38,18 @@ A "Behind the scenes" menu holds a comparison with simple keyword search and the
 ```
 python app.py                       # the API, on :8000
 cd frontend && npm run dev          # the pages, on http://localhost:3000, with /api/* forwarded to :8000
-npm run typecheck
+npm run typecheck                   # strict: unused code is an error
+npm run build && npm run check:browser   # with python app.py running: drives Chrome through the key flows
 ```
 
 How `frontend/src` is laid out (enforced by `tests/test_nfr.py`):
 
 | Folder | Holds | Rule |
 |---|---|---|
-| `lib/` | `api.ts` (the only network calls), `types.ts`, `actions.ts`, `format.ts`, `routes.ts` (the navigation model) | No React state, no components |
-| `state/` | `BrokerProvider`: the journey, replayed on the server after each action | |
-| `components/` | The shell (top navigation, journey strip, page header, previous/next) and shared UI | Never imports a feature |
-| `features/<section>/` | One folder per section | Renders server data; no matching logic |
+| `lib/` | `api.ts` (the only network calls, with a timeout), `types.ts`, `actions.ts`, `format.ts` (display labels), `routes.ts` (the navigation model), `pageArt.ts` and `scenes.ts` (illustration content) | No React state, no components |
+| `state/` | `BrokerProvider`: the journey, replayed on the server after each action. Actions queue on the latest intended journey; a failed run reports it and can be retried. | |
+| `components/` | The shell (top navigation with `DropdownMenu`, journey strip, page header, previous/next, footer) and shared UI | Never imports a feature |
+| `features/<section>/` | One folder per section | Renders server data; no matching logic, no domain lists, never keys on display wording |
 | `app/**/page.tsx` | One thin page per route | Holds no state |
 
 ## The command line

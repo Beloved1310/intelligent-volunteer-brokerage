@@ -43,8 +43,11 @@ Around the pipeline:
 | Module | Job |
 |---|---|
 | [knowledge.py](brokerage/knowledge.py) | Loads the concept map from `data/concepts.json`, provides the catalogue source (`CatalogueSource`, `JsonCatalogue`) and parses each record into its two layers. |
+| [schema.py](brokerage/schema.py) | Checks the case files and the catalogue against the JSON Schemas in `data/schemas/` when they are loaded, and names every problem it finds. Standard library only (D-80). |
 | [simulation.py](brokerage/simulation.py) | A journey is a replayable list of actions. Every action produces new `VolunteerNeeds`, reruns the same pipeline, and records a diff that names its cause. |
 | [views.py](brokerage/views.py) | Shapes a result for one audience (volunteer, coordinator or panel) and builds the decision trace and the four-layer evidence view. Formatting only. |
+| [story.py](brokerage/story.py) | The panel's narrative: what the broker heard, how each role was checked, the recommendations, the A → B transition and live design examples. Formatting only. |
+| [wording.py](brokerage/wording.py) | Plain-language text for volunteer values and their sources, shared by `views` and `story`. |
 | [baseline.py](brokerage/baseline.py) | A naive keyword search on the same input, for comparison. |
 | [evaluation.py](brokerage/evaluation.py) | Replays `data/scenarios.json` and checks each step's stated expectations. |
 | [service.py](brokerage/service.py) | The only entry point the presentation layer uses. |
@@ -108,11 +111,11 @@ A Next.js app ([frontend/](frontend/)) with one route per section, in the order 
 |---|---|---|---|
 | 1 | Where the idea comes from | The personal motivation, framed as a starting point rather than a general claim. The product principle. The two sides the broker represents. | guide |
 | 2 | What the volunteer wants to contribute | The supplied Case A statement (from `data/case_a.json`), which can be edited | `meta.cases` |
-| 3 | What the broker understood | Hard requirements, preferences and uncertain information. Each value shows its **source** (the volunteer's words, *assumed* from them, set with a control, from the case file, or not stated) and the quote behind it, with a control to correct it. There's a note on the limits of phrase-matching, and a **cross-check with the supplied case file**. | `views.heard_view`, `cases.check_against_case` |
-| 4 | How it found and checked | The roles considered, in both sides' words, and availability, mode, distance and eligibility for **all seven** records ("None listed" is shown as NONE LISTED, not PASS) | `views.story_view` |
-| 5 | Recommendations | Up to three, each with fit, feasibility, evidence phrases, practical details, a reason and anything still open. There's a **volunteer / coordinator** switch, the ranking policy with the other policy's order, the trade-off in words, and all the excluded and "feasible but not recommended" roles. | `views.story_view`, `simulation.policy_alternative` |
+| 3 | What the broker understood | Hard requirements, preferences and uncertain information. Each value shows its **source** (the volunteer's words, *assumed* from them, set with a control, from the case file, or not stated) and the quote behind it, with a control to correct it. There's a note on the limits of phrase-matching, and a **cross-check with the supplied case file**. | `story.heard_view`, `cases.check_against_case` |
+| 4 | How it found and checked | The roles considered, in both sides' words, and availability, mode, distance and eligibility for **all seven** records ("None listed" is shown as NONE LISTED, not PASS) | `story.story_view` |
+| 5 | Recommendations | Up to three, each with fit, feasibility, evidence phrases, practical details, a reason and anything still open. There's a **volunteer / coordinator** switch, the ranking policy with the other policy's order, the trade-off in words, and all the excluded and "feasible but not recommended" roles. | `story.story_view`, `simulation.policy_alternative` |
 | 6 | What the coordinator needs to verify | A table per recommendation: **check with the organisation** and **ask the volunteer** | `decision_support.who_to_ask` |
-| 7 | Case B | The supplied Case B statement applied as a change. It shows before and after, the flipped check, what's still possible, what's incomplete, and next steps. | `views.transition_view` |
+| 7 | Case B | The supplied Case B statement applied as a change. It shows before and after, the flipped check, what's still possible, what's incomplete, and next steps. | `story.transition_view` |
 | 8 | Limitations and research | Seven limitations, each with a figure calculated from the data, and the research questions to answer before a pilot | guide, `service.catalogue_facts` |
 
 Routes: `/` (1), `/input` (2), `/understood` (3), `/checked` (4), `/recommendations` (5), `/coordinator` (6), `/change` (7) and `/limits` (8). A "Behind the scenes" menu adds `/compare` (keyword search) and `/inspect/trace`, `/inspect/layers`, `/inspect/decisions` and `/inspect/tests`. The journey lives in one client-side provider, so it carries across routes. It isn't stored, so a reload starts again from Case A.
