@@ -12,6 +12,8 @@ from brokerage import BrokerageService
 ROOT = Path(__file__).resolve().parent
 NEXT_BUILD = ROOT / "frontend" / "out"
 LEGACY_WEB = ROOT / "web"
+API_DOCS = ROOT / "docs" / "api"          # the OpenAPI spec and a pinned, local Swagger UI (D-85)
+DOCS_PREFIX = "/api/docs"
 MAX_BODY = 200_000   # bytes; a journey is a few kilobytes
 SERVICE = BrokerageService()
 STATIC_TYPES = {".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8",
@@ -65,6 +67,10 @@ class Handler(BaseHTTPRequestHandler):
         path = urlsplit(self.path).path
         if path in API_GET:
             return self._json(HTTPStatus.OK, API_GET[path]())
+        if path == "/api/openapi.json":
+            return self._send(HTTPStatus.OK, (API_DOCS / "openapi.json").read_bytes(), STATIC_TYPES[".json"])
+        if path == DOCS_PREFIX or path.startswith(DOCS_PREFIX + "/"):
+            return self._send_docs(path[len(DOCS_PREFIX):])
         root = static_root()
         target = resolve_static(root, path)
         if target is not None:
@@ -73,6 +79,13 @@ class Handler(BaseHTTPRequestHandler):
         if missing.is_file():
             return self._send(HTTPStatus.NOT_FOUND, missing.read_bytes(), STATIC_TYPES[".html"])
         return self._json(HTTPStatus.NOT_FOUND, {"error": "not found"})
+
+    def _send_docs(self, rest: str):
+        """Swagger UI and its files, from docs/api/ only; nothing outside it is reachable."""
+        target = resolve_static(API_DOCS, rest)
+        if target is None:
+            return self._json(HTTPStatus.NOT_FOUND, {"error": "not found"})
+        return self._send(HTTPStatus.OK, target.read_bytes(), STATIC_TYPES[target.suffix])
 
     def do_POST(self):
         if urlsplit(self.path).path != "/api/run":
@@ -111,6 +124,7 @@ def main():
     server = ThreadingHTTPServer((a.host, a.port), Handler)
     ui = "Next.js build" if static_root() == NEXT_BUILD else "original page (build frontend/ for the new UI)"
     print(f"Brokerage simulation running at http://{a.host}:{a.port}  [{ui}]  (Ctrl+C to stop)")
+    print(f"API documentation (Swagger UI): http://{a.host}:{a.port}{DOCS_PREFIX}")
     try:
         server.serve_forever()
     except KeyboardInterrupt:

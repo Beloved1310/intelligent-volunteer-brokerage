@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Volunteer Broker API</title>
+  <link rel="stylesheet" href="/api/docs/vendor/swagger-ui/swagger-ui.css">
+  <style>
+    body { margin: 0; background: #fafafa; }
+    .topbar { display: none; }
+    .back { font: 14px/1.4 system-ui, sans-serif; padding: 12px 20px; background: #0f6e66; }
+    .back a { color: #fff; }
+  </style>
+</head>
+<body>
+  <p class="back"><a href="/">← Back to the Volunteer Broker</a></p>
+  <div id="swagger-ui"></div>
+  <script src="/api/docs/vendor/swagger-ui/swagger-ui-bundle.js"></script>
+  <script>
+    // The specification lives in docs/api/openapi.json; app.py serves it at /api/openapi.json.
+    window.ui = SwaggerUIBundle({
+      url: "/api/openapi.json",
+      dom_id: "#swagger-ui",
+      deepLinking: true,
+      displayRequestDuration: true,
+      defaultModelsExpandDepth: 1,
+      tryItOutEnabled: true,
+    });
+  </script>
+</body>
+</html>

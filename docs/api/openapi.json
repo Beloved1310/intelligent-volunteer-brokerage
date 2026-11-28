@@ -1,0 +1,900 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Volunteer Broker API",
+    "version": "1.0.0",
+    "summary": "The engine behind the web application: interpret, check, rank and explain.",
+    "description": "The web application talks to the engine only through this API (D-42). It is local, stateless and unauthenticated: a demonstration on fictional data, not a production service.\n\n**How a journey works.** The server keeps no session. The page sends the whole journey so far (a list of actions) with every request, and the engine replays it from the start. The same actions always give the same result.\n\n**Audiences.** One replay can be shaped for the `volunteer` (plain language; no scores, ids or field names), the `coordinator` (checks, evidence and what to confirm), or the `panel` (everything, plus the decision trace and evidence layers). Each payload is built separately, so it contains only what that audience should see (NFR12, NFR13).\n\n**Errors.** A malformed request is refused before any work is done, with `400` and an `error` message that names the problem and the valid choices. Nothing is silently dropped or coerced (D-78).\n\n**Privacy.** Requests carry volunteer statements, so the server never logs them and stores nothing.",
+    "license": {
+      "name": "Demonstration only"
+    }
+  },
+  "servers": [
+    {
+      "url": "/",
+      "description": "This server (python app.py)"
+    }
+  ],
+  "tags": [
+    {
+      "name": "Journey",
+      "description": "Replay a volunteer's journey through the engine."
+    },
+    {
+      "name": "Reference",
+      "description": "Everything the interface needs to draw its controls."
+    },
+    {
+      "name": "Evaluation",
+      "description": "Designed-behaviour tests. They show the logic behaves as designed, not real-world accuracy."
+    }
+  ],
+  "paths": {
+    "/api/run": {
+      "post": {
+        "tags": [
+          "Journey"
+        ],
+        "operationId": "runJourney",
+        "summary": "Replay a journey and get the result for one or more audiences",
+        "description": "Replays every action in `steps`, in order, through the same engine, and returns each step's result. Send `audiences` to get several payloads from one replay (what the web application does), or `audience` for a single one. A later `describe` updates the earlier needs: anything it mentions replaces the earlier value, and everything else is carried over.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RunRequest"
+              },
+              "examples": {
+                "caseA": {
+                  "summary": "Case A, for the volunteer and the coordinator",
+                  "value": {
+                    "steps": [
+                      {
+                        "action": "describe",
+                        "statement": "I'd like to help people one to one, ideally using the digital support skills I already have. I can only volunteer on weekday evenings. Online is fine, but I can't travel more than three miles. I don't know if my safeguarding clearance is valid for a new role."
+                      }
+                    ],
+                    "audiences": [
+                      "volunteer",
+                      "coordinator"
+                    ]
+                  }
+                },
+                "caseB": {
+                  "summary": "Case B: the same volunteer can no longer volunteer online",
+                  "value": {
+                    "steps": [
+                      {
+                        "action": "describe",
+                        "statement": "I'd like to help people one to one, ideally using the digital support skills I already have. I can only volunteer on weekday evenings. Online is fine, but I can't travel more than three miles. I don't know if my safeguarding clearance is valid for a new role."
+                      },
+                      {
+                        "action": "describe",
+                        "statement": "The same volunteer can no longer volunteer online. Everything else stays the same."
+                      }
+                    ],
+                    "audiences": [
+                      "coordinator"
+                    ]
+                  }
+                },
+                "correction": {
+                  "summary": "Correct one value: the travel limit becomes 5 miles",
+                  "value": {
+                    "steps": [
+                      {
+                        "action": "describe",
+                        "statement": "I'd like to help people one to one, ideally using the digital support skills I already have. I can only volunteer on weekday evenings. Online is fine, but I can't travel more than three miles. I don't know if my safeguarding clearance is valid for a new role."
+                      },
+                      {
+                        "action": "correct",
+                        "field": "max_distance_miles",
+                        "value": 5
+                      }
+                    ],
+                    "audiences": [
+                      "volunteer"
+                    ]
+                  }
+                },
+                "verify": {
+                  "summary": "A coordinator verifies the volunteer's safeguarding clearance",
+                  "value": {
+                    "steps": [
+                      {
+                        "action": "describe",
+                        "statement": "I'd like to help people one to one, ideally using the digital support skills I already have. I can only volunteer on weekday evenings. Online is fine, but I can't travel more than three miles. I don't know if my safeguarding clearance is valid for a new role."
+                      },
+                      {
+                        "action": "verify_credential",
+                        "credential": "safeguarding_clearance",
+                        "status": "verified"
+                      }
+                    ],
+                    "audiences": [
+                      "coordinator"
+                    ]
+                  }
+                },
+                "fitFirst": {
+                  "summary": "The same evaluations, ranked by the 'Fit first' policy",
+                  "value": {
+                    "steps": [
+                      {
+                        "action": "describe",
+                        "statement": "I'd like to help people one to one, ideally using the digital support skills I already have. I can only volunteer on weekday evenings. Online is fine, but I can't travel more than three miles. I don't know if my safeguarding clearance is valid for a new role."
+                      }
+                    ],
+                    "policy": "fit_first",
+                    "audiences": [
+                      "coordinator"
+                    ]
+                  }
+                },
+                "single": {
+                  "summary": "One audience only (the older form)",
+                  "value": {
+                    "steps": [
+                      {
+                        "action": "describe",
+                        "statement": "I'd like to help people one to one, ideally using the digital support skills I already have. I can only volunteer on weekday evenings. Online is fine, but I can't travel more than three miles. I don't know if my safeguarding clearance is valid for a new role."
+                      }
+                    ],
+                    "audience": "volunteer"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "With `audiences`: one journey per audience asked for. With `audience`: that journey on its own.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/RunViewsResponse"
+                    },
+                    {
+                      "$ref": "#/components/schemas/Journey"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request was refused before any work was done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "examples": {
+                  "notAnObject": {
+                    "summary": "The body is not a JSON object",
+                    "value": {
+                      "error": "The request body must be a JSON object"
+                    }
+                  },
+                  "unknownPolicy": {
+                    "summary": "An unknown ranking policy",
+                    "value": {
+                      "error": "Unknown ranking policy 'newest'; choose from ['confirmed_first', 'fit_first']"
+                    }
+                  },
+                  "unknownDay": {
+                    "summary": "A correction with a day the engine does not know",
+                    "value": {
+                      "error": "Unknown days ['Monday']; choose from ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']"
+                    }
+                  },
+                  "unknownAudience": {
+                    "summary": "An unknown audience",
+                    "value": {
+                      "error": "Unknown audience 'public'; choose from ['volunteer', 'coordinator', 'panel']"
+                    }
+                  },
+                  "unknownAction": {
+                    "summary": "An unknown action",
+                    "value": {
+                      "error": "Unknown scenario action 'shout'; choose from ['describe', 'correct', 'verify_credential', 'set_availability', 'set_policy']"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "The body is larger than the server accepts (200 kB).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": "request too large"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/meta": {
+      "get": {
+        "tags": [
+          "Reference"
+        ],
+        "operationId": "getMeta",
+        "summary": "Vocabulary, policies, the catalogue, the supplied cases and the demonstration guide",
+        "description": "Everything the interface needs to draw its controls, so the page holds no domain lists. Nothing here depends on a journey.",
+        "responses": {
+          "200": {
+            "description": "The reference data.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Meta"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/evaluation": {
+      "get": {
+        "tags": [
+          "Evaluation"
+        ],
+        "operationId": "getEvaluationPanel",
+        "summary": "Run the eight designed-behaviour tests",
+        "description": "Each test's input, the behaviour expected (written by a person), what the system actually did (written from its output), and pass or fail.",
+        "responses": {
+          "200": {
+            "description": "The evaluation panel.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EvaluationPanel"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/evaluate": {
+      "get": {
+        "tags": [
+          "Evaluation"
+        ],
+        "operationId": "getScenarioClaims",
+        "summary": "Replay every demonstration scenario and check its stated claims",
+        "description": "The same checks `python evaluate.py` runs (data/scenarios.json).",
+        "responses": {
+          "200": {
+            "description": "Every scenario's claims.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ScenarioClaims"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "Error": {
+        "type": "object",
+        "required": [
+          "error"
+        ],
+        "properties": {
+          "error": {
+            "type": "string",
+            "description": "What was wrong, and the valid choices where there are some."
+          }
+        }
+      },
+      "Audience": {
+        "type": "string",
+        "enum": [
+          "volunteer",
+          "coordinator",
+          "panel"
+        ]
+      },
+      "Policy": {
+        "type": "string",
+        "enum": [
+          "confirmed_first",
+          "fit_first"
+        ],
+        "default": "confirmed_first",
+        "description": "`confirmed_first`: A role the system can fully confirm outranks a stronger fit that still needs confirmation. Safer for referral.; `fit_first`: A role that meets every preference outranks a confirmed partial fit, even if a coordinator must check something first."
+      },
+      "Action": {
+        "description": "One thing that happened in the journey.",
+        "oneOf": [
+          {
+            "$ref": "#/components/schemas/DescribeAction"
+          },
+          {
+            "$ref": "#/components/schemas/CorrectAction"
+          },
+          {
+            "$ref": "#/components/schemas/VerifyCredentialAction"
+          },
+          {
+            "$ref": "#/components/schemas/SetAvailabilityAction"
+          },
+          {
+            "$ref": "#/components/schemas/SetPolicyAction"
+          }
+        ]
+      },
+      "DescribeAction": {
+        "type": "object",
+        "title": "describe",
+        "required": [
+          "action",
+          "statement"
+        ],
+        "description": "The volunteer says something: the first statement, or a change in circumstances.",
+        "properties": {
+          "action": {
+            "type": "string",
+            "enum": [
+              "describe"
+            ]
+          },
+          "statement": {
+            "type": "string",
+            "minLength": 1,
+            "description": "In the volunteer's own words."
+          }
+        }
+      },
+      "CorrectAction": {
+        "type": "object",
+        "title": "correct",
+        "required": [
+          "action",
+          "field",
+          "value"
+        ],
+        "description": "Correct one value of what the broker understood. `null` clears it. Fields: `days` (a list from ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']), `periods` (a list from ['morning', 'afternoon', 'daytime', 'evening']), `online` and `in_person` (true, false or null), `max_distance_miles` (0 or more), `credential.<name>` (one of ['verified', 'claimed', 'not_held', 'unknown']), `preference.<concept>` (a weight above 0), `avoid.<concept>` (true). Concepts are listed in `/api/meta`.",
+        "properties": {
+          "action": {
+            "type": "string",
+            "enum": [
+              "correct"
+            ]
+          },
+          "field": {
+            "type": "string",
+            "examples": [
+              "max_distance_miles",
+              "credential.safeguarding_clearance",
+              "preference.digital_support"
+            ]
+          },
+          "value": {
+            "type": [
+              "string",
+              "number",
+              "boolean",
+              "array",
+              "null"
+            ],
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "VerifyCredentialAction": {
+        "type": "object",
+        "title": "verify_credential",
+        "required": [
+          "action",
+          "credential"
+        ],
+        "description": "A coordinator records a credential's status (verified by default).",
+        "properties": {
+          "action": {
+            "type": "string",
+            "enum": [
+              "verify_credential"
+            ]
+          },
+          "credential": {
+            "type": "string",
+            "examples": [
+              "safeguarding_clearance"
+            ]
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "verified",
+              "claimed",
+              "not_held",
+              "unknown"
+            ],
+            "default": "verified"
+          }
+        }
+      },
+      "SetAvailabilityAction": {
+        "type": "object",
+        "title": "set_availability",
+        "required": [
+          "action",
+          "days",
+          "periods"
+        ],
+        "description": "Set when the volunteer is free, in one step.",
+        "properties": {
+          "action": {
+            "type": "string",
+            "enum": [
+              "set_availability"
+            ]
+          },
+          "days": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "Mon",
+                "Tue",
+                "Wed",
+                "Thu",
+                "Fri",
+                "Sat",
+                "Sun"
+              ]
+            }
+          },
+          "periods": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "morning",
+                "afternoon",
+                "daytime",
+                "evening"
+              ]
+            }
+          }
+        }
+      },
+      "SetPolicyAction": {
+        "type": "object",
+        "title": "set_policy",
+        "required": [
+          "action",
+          "policy"
+        ],
+        "description": "Switch the ranking policy. Relevance and feasibility are unchanged; only the order changes.",
+        "properties": {
+          "action": {
+            "type": "string",
+            "enum": [
+              "set_policy"
+            ]
+          },
+          "policy": {
+            "$ref": "#/components/schemas/Policy"
+          }
+        }
+      },
+      "RunRequest": {
+        "type": "object",
+        "required": [
+          "steps"
+        ],
+        "properties": {
+          "steps": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Action"
+            },
+            "description": "The whole journey so far, in order."
+          },
+          "policy": {
+            "$ref": "#/components/schemas/Policy"
+          },
+          "audiences": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "$ref": "#/components/schemas/Audience"
+            },
+            "description": "Shape one replay for each of these audiences."
+          },
+          "audience": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Audience"
+              }
+            ],
+            "default": "panel",
+            "description": "A single audience, used when `audiences` is not sent."
+          },
+          "extra_opportunities": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            },
+            "description": "Records added for this run only (used by the evaluation tests). Checked against data/schemas/opportunities.schema.json; the shared catalogue is never changed."
+          }
+        }
+      },
+      "RunViewsResponse": {
+        "type": "object",
+        "description": "One journey per audience asked for.",
+        "properties": {
+          "volunteer": {
+            "$ref": "#/components/schemas/Journey"
+          },
+          "coordinator": {
+            "$ref": "#/components/schemas/Journey"
+          },
+          "panel": {
+            "$ref": "#/components/schemas/Journey"
+          }
+        },
+        "additionalProperties": false
+      },
+      "Journey": {
+        "type": "object",
+        "required": [
+          "audience",
+          "steps"
+        ],
+        "properties": {
+          "audience": {
+            "$ref": "#/components/schemas/Audience"
+          },
+          "policy": {
+            "type": "string",
+            "description": "The ranking policy in force (not sent to the volunteer)."
+          },
+          "steps": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Step"
+            }
+          }
+        }
+      },
+      "Step": {
+        "type": "object",
+        "required": [
+          "number",
+          "label",
+          "top",
+          "output"
+        ],
+        "description": "The engine's result after one action. Which fields appear depends on the audience.",
+        "properties": {
+          "number": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "label": {
+            "type": "string",
+            "description": "What happened, in words for this audience."
+          },
+          "top": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Titles of the recommendations, best first (at most three)."
+          },
+          "output": {
+            "type": "object",
+            "description": "The result for this audience: what was understood, the recommendations and their reasons; for the panel also the trace, the evidence layers and the story."
+          },
+          "transition": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "description": "From the second step on: what changed, previous vs new recommendations, and why."
+          },
+          "changes": {
+            "description": "What changed since the previous step. For the volunteer, a list of sentences; otherwise a structured diff naming each cause."
+          },
+          "policy_alternative": {
+            "type": "object",
+            "description": "What the other ranking policy would recommend from the same evaluations (coordinator and panel)."
+          },
+          "action": {
+            "type": "string",
+            "description": "Panel only: the action name."
+          },
+          "detail": {
+            "type": "object",
+            "description": "Panel only: the action's fields."
+          },
+          "baseline": {
+            "type": "object",
+            "description": "Panel only: a naive keyword search on the same input, for comparison."
+          },
+          "case_check": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "description": "Panel only: the interpreter's reading compared with the supplied case file, when the statement is one of the supplied cases."
+          }
+        }
+      },
+      "Meta": {
+        "type": "object",
+        "required": [
+          "audiences",
+          "policies",
+          "default_policy",
+          "catalogue",
+          "concepts",
+          "vocabulary",
+          "controls",
+          "guide",
+          "facts",
+          "cases",
+          "scenarios"
+        ],
+        "properties": {
+          "audiences": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Audience"
+            }
+          },
+          "policies": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "object",
+              "required": [
+                "label",
+                "description"
+              ],
+              "properties": {
+                "label": {
+                  "type": "string"
+                },
+                "description": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "default_policy": {
+            "$ref": "#/components/schemas/Policy"
+          },
+          "catalogue": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "id",
+                "title",
+                "record",
+                "attributes"
+              ]
+            },
+            "description": "Every opportunity: the record verbatim, and each structured attribute with its provenance."
+          },
+          "concepts": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            },
+            "description": "Concept id → label."
+          },
+          "vocabulary": {
+            "type": "object",
+            "required": [
+              "days",
+              "periods",
+              "credential_statuses",
+              "hedged_weight"
+            ],
+            "properties": {
+              "days": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "enum": [
+                    "Mon",
+                    "Tue",
+                    "Wed",
+                    "Thu",
+                    "Fri",
+                    "Sat",
+                    "Sun"
+                  ]
+                }
+              },
+              "periods": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "enum": [
+                    "morning",
+                    "afternoon",
+                    "daytime",
+                    "evening"
+                  ]
+                }
+              },
+              "credential_statuses": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "enum": [
+                    "verified",
+                    "claimed",
+                    "not_held",
+                    "unknown"
+                  ]
+                }
+              },
+              "hedged_weight": {
+                "type": "number",
+                "description": "The weight of a wish hedged with \"ideally\" or \"if possible\"; a plain wish weighs 1."
+              }
+            }
+          },
+          "controls": {
+            "type": "object"
+          },
+          "guide": {
+            "type": "object",
+            "description": "The words of the demonstration (data/demo_guide.json)."
+          },
+          "facts": {
+            "type": "object",
+            "description": "Figures computed from the data in use, for the limitations."
+          },
+          "cases": {
+            "type": "object",
+            "required": [
+              "A",
+              "B"
+            ],
+            "additionalProperties": {
+              "type": "object",
+              "required": [
+                "title",
+                "statement"
+              ],
+              "properties": {
+                "title": {
+                  "type": "string"
+                },
+                "statement": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "scenarios": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "id",
+                "title",
+                "steps"
+              ]
+            }
+          }
+        }
+      },
+      "EvaluationPanel": {
+        "type": "object",
+        "required": [
+          "disclaimer",
+          "tests",
+          "passed",
+          "total",
+          "ok"
+        ],
+        "properties": {
+          "disclaimer": {
+            "type": "string"
+          },
+          "passed": {
+            "type": "integer"
+          },
+          "total": {
+            "type": "integer"
+          },
+          "ok": {
+            "type": "boolean"
+          },
+          "tests": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "id",
+                "number",
+                "title",
+                "input",
+                "expected",
+                "actual",
+                "result",
+                "reason",
+                "claims"
+              ],
+              "properties": {
+                "result": {
+                  "type": "string",
+                  "enum": [
+                    "PASS",
+                    "FAIL"
+                  ]
+                },
+                "actual": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "ScenarioClaims": {
+        "type": "object",
+        "required": [
+          "ok",
+          "scenarios",
+          "claims_passed",
+          "claims_total"
+        ],
+        "properties": {
+          "ok": {
+            "type": "boolean"
+          },
+          "claims_passed": {
+            "type": "integer"
+          },
+          "claims_total": {
+            "type": "integer"
+          },
+          "scenarios": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "id",
+                "title",
+                "steps",
+                "ok"
+              ]
+            }
+          }
+        }
+      }
+    }
+  }
+}
