@@ -4,6 +4,18 @@ A small, inspectable matching service. It takes a volunteer input file and retur
 
 Python 3.9 or later, standard library only. No account, API key, internet connection or install step.
 
+## The simulation application (new)
+
+An interactive brokerage simulation, built in `brokerage/`, with a local web interface:
+
+```
+python app.py        # then open http://127.0.0.1:8000
+```
+
+Describe a volunteer in ordinary words, change their circumstances (for example, Case A → Case B), correct the interpretation, and inspect every stage: interpreted needs → candidates → hard checks → preference fit → uncertainty → ranking → recommendation → explanation. It includes a coordinator view and a side-by-side comparison with naive keyword search. See [ARCHITECTURE.md](ARCHITECTURE.md) for how each requirement maps onto the code.
+
+The command-line prototype below is the earlier version. It is kept for comparison.
+
 ## Run the two cases
 
 ```
