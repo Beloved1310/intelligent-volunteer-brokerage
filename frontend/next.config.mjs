@@ -8,9 +8,13 @@
 // shared one, running a build while `npm run dev` is open would delete the chunks the
 // dev server is using ("Cannot find module './897.js'"), and the dev server's files
 // would break the build ("Cannot find module for page: /_document").
+import { fileURLToPath } from "node:url";
 import { PHASE_DEVELOPMENT_SERVER } from "next/constants.js";
 
 const api = process.env.BROKER_API ?? "http://127.0.0.1:8000";
+// This folder is the app's root. The repo root has its own package-lock.json (git hooks only),
+// which would otherwise make Next.js guess the wrong root and warn on every build.
+const root = fileURLToPath(new URL(".", import.meta.url));
 
 /** @type {(phase: string) => import('next').NextConfig} */
 export default function config(phase) {
@@ -18,6 +22,7 @@ export default function config(phase) {
   return {
     reactStrictMode: true,
     poweredByHeader: false,
+    outputFileTracingRoot: root,
     distDir: dev ? ".next-dev" : ".next",
     ...(dev
       ? { async rewrites() { return [{ source: "/api/:path*", destination: `${api}/api/:path*` }]; } }
