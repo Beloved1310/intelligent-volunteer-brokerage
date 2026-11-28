@@ -1,0 +1,12 @@
+# Keeps commit subjects specific and concise.
+subject=$(grep -v '^#' "$1" | head -n 1)
+
+if [ -z "$subject" ]; then
+  echo "commit-msg: the subject line is empty"; exit 1
+fi
+if [ ${#subject} -gt 72 ]; then
+  echo "commit-msg: subject is ${#subject} characters; keep it to 72 or fewer"; exit 1
+fi
+case "$subject" in
+  *.) echo "commit-msg: drop the full stop at the end of the subject"; exit 1 ;;
+esac

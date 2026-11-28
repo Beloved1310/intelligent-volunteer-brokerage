@@ -1,0 +1,11 @@
+{
+  "name": "teamkinetic-broker",
+  "private": true,
+  "description": "Repo tooling only: git hooks via husky. The engine is Python (brokerage/); the interface is in frontend/.",
+  "scripts": {
+    "prepare": "husky"
+  },
+  "devDependencies": {
+    "husky": "9.1.7"
+  }
+}

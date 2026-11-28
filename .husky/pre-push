@@ -1,0 +1,55 @@
+# Runs before every push: the checks too slow for every commit.
+# Skip once with `git push --no-verify` (not recommended).
+set -e
+
+ZERO=0000000000000000000000000000000000000000
+
+# Which files do the commits being pushed touch? Git sends one line per ref on stdin.
+changed=""
+frontend_unknown=0
+while read -r local_ref local_sha remote_ref remote_sha; do
+  [ "$local_sha" = "$ZERO" ] && continue                         # deleting a branch
+  if [ "$remote_sha" = "$ZERO" ]; then                            # new branch: commits not on any remote
+    changed="$changed $(git log --name-only --format= "$local_sha" --not --remotes)"
+  elif git cat-file -e "$remote_sha" 2>/dev/null; then
+    changed="$changed $(git diff --name-only "$remote_sha" "$local_sha")"
+  else
+    frontend_unknown=1                                            # remote has commits we don't: check everything
+  fi
+done
+
+echo "pre-push: unit tests"
+python3 -B -m unittest discover tests -q
+
+echo "pre-push: designed-behaviour tests and scenario claims"
+python3 -B evaluate.py > /dev/null || { python3 -B evaluate.py | grep -E "FAIL|claims|tests pass"; exit 1; }
+
+if [ "$frontend_unknown" = 0 ] && ! printf '%s\n' $changed | grep -q '^frontend/'; then
+  echo "pre-push: no frontend changes; skipping build and browser check"
+  exit 0
+fi
+
+if [ ! -d frontend/node_modules ]; then
+  echo "pre-push: frontend changed but frontend/node_modules is missing; run: cd frontend && npm install"
+  exit 1
+fi
+
+echo "pre-push: frontend typecheck"
+npm --prefix frontend run --silent typecheck
+
+echo "pre-push: frontend production build"
+npm --prefix frontend run --silent build > /dev/null
+
+# The browser check drives headless Chrome against a temporary server on a spare port.
+CHROME="${CHROME:-/Applications/Google Chrome.app/Contents/MacOS/Google Chrome}"
+if [ ! -x "$CHROME" ]; then
+  echo "pre-push: Chrome not found; skipping browser check (set CHROME to its path)"
+  exit 0
+fi
+PORT="${BROKER_CHECK_PORT:-8765}"
+python3 -B app.py --port "$PORT" > /dev/null 2>&1 &
+server=$!
+trap 'kill $server 2>/dev/null' EXIT
+sleep 1.5
+echo "pre-push: browser check"
+BROKER_URL="http://127.0.0.1:$PORT" CHROME="$CHROME" npm --prefix frontend run --silent check:browser | tail -1

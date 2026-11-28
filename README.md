@@ -21,6 +21,7 @@ npm install                   # once, at the repo root: installs husky and the h
 
 - **pre-commit** runs the unit tests and `evaluate.py`, plus the frontend typecheck when `frontend/` files are staged.
 - **commit-msg** requires a subject line of 72 characters or fewer, with no full stop at the end.
+- **pre-push** runs the tests and `evaluate.py` again. If the commits being pushed touch `frontend/`, it also runs the typecheck, the production build and `check:browser` against a temporary server on port 8765 (`BROKER_CHECK_PORT` changes it). Without Chrome it skips only the browser check. A push takes about 1 second for Python-only changes and about 20 seconds with frontend changes.
 
 ## The interactive demonstration
 

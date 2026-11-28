@@ -1,0 +1,19 @@
+# Runs before every commit. CLAUDE.md: the tests and the scenario claims must pass.
+# Skip once with `git commit --no-verify` (not recommended).
+set -e
+
+echo "pre-commit: unit tests"
+python3 -B -m unittest discover tests -q
+
+echo "pre-commit: designed-behaviour tests and scenario claims"
+python3 -B evaluate.py > /dev/null || { python3 -B evaluate.py | grep -E "FAIL|claims|tests pass"; exit 1; }
+
+# Typecheck the interface only when frontend files are staged.
+if git diff --cached --name-only | grep -q '^frontend/'; then
+  if [ ! -d frontend/node_modules ]; then
+    echo "pre-commit: frontend files staged but frontend/node_modules is missing; run: cd frontend && npm install"
+    exit 1
+  fi
+  echo "pre-commit: frontend typecheck"
+  npm --prefix frontend run --silent typecheck
+fi

@@ -102,8 +102,9 @@ The entries are in the order the decisions were made and link to the commit that
 | D-78 | Reject bad input at the boundary; never drop or coerce it silently | Accepted | Clean-code pass |
 | D-79 | The interface never guesses: stable ids from the server, a queued journey, and a browser check | Accepted | Clean-code pass |
 | D-80 | Data stays in JSON files, and the cases and catalogue are checked against JSON Schemas | Accepted | Data files |
-| D-81 | Husky git hooks enforce the pre-commit rule | Accepted | Repository tooling |
+| D-81 | Husky git hooks enforce the pre-commit rule | Amended by D-83 | Repository tooling |
 | D-82 | A web application only: remove the command line and the original engine | Accepted | Web application |
+| D-83 | A pre-push hook runs the frontend build and the browser check | Accepted | Repository tooling |
 
 ---
 
@@ -1033,7 +1034,7 @@ The entries are in the order the decisions were made and link to the commit that
 ## Phase 11: Repository tooling
 
 ### D-81 · Husky git hooks enforce the pre-commit rule
-`Accepted` · commit: (to be added)
+`Amended by D-83` · commit: (to be added)
 
 - **Context.** The rule that tests and `evaluate.py` must pass before a commit was written down but not enforced. A docstring trim then broke `EvaluationRegistry` (D-77), and that went unnoticed until the next review.
 - **Decision.**
@@ -1072,6 +1073,22 @@ The entries are in the order the decisions were made and link to the commit that
   - The supplied cases are no longer run from their structured fields anywhere. The only difference between the two readings (the weight of "ideally") is still shown on the page.
   - The deleted files can be recovered from git history (last present in `95d1cd2`).
 - **Revisit when** someone needs to run cases in batch, or from a script. That would be an API client of `BrokerageService`, not a second interface with its own logic.
+
+### D-83 · A pre-push hook runs the frontend build and the browser check
+`Accepted` · amends D-81 · commit: (to be added)
+
+- **Context.** D-81 kept `npm run build` and `check:browser` out of the commit hook because they're too slow for every commit, and left them for a CI that the project doesn't have yet. Until then nothing ran them, so a broken build or a broken flow could be pushed.
+- **Decision.** `.husky/pre-push` runs the unit tests and `evaluate.py`. If the commits being pushed touch `frontend/`, it also runs:
+  - the typecheck
+  - the production build
+  - `check:browser`, against `app.py` started on a spare port (8765, or `BROKER_CHECK_PORT`) and stopped afterwards
+
+  The changed files come from the refs git passes the hook. When the remote has commits that aren't available locally, the hook can't tell what changed, so it runs every check.
+- **Alternatives.** *Always build.* That's simpler, but it adds about 16 seconds to pushes that change only Python.
+- **Consequences.**
+  - A Python-only push takes about 1 second, and a push with frontend changes takes about 20 seconds.
+  - Without Chrome, the hook skips only the browser check, and says so.
+  - This is a local stand-in for CI, not a replacement. The "Interface check in CI" open question still stands.
 
 ---
 
