@@ -1,5 +1,7 @@
 #!/usr/bin/env python3
-"""Replay every scenario in data/scenarios.json and check its stated expectations (NFR14).
+"""Run the evaluation panel (data/evaluation_tests.json) and every scenario's stated claims.
+
+These check that the prototype behaves as designed. They do not show real-world accuracy.
 
     python evaluate.py           # summary table
     python evaluate.py -v        # every claim
@@ -11,7 +13,7 @@ import argparse
 import json
 import sys
 
-from brokerage.evaluation import evaluate_all
+from brokerage.evaluation import evaluate_all, run_tests
 
 
 def main():
@@ -20,9 +22,23 @@ def main():
     ap.add_argument("--json", action="store_true")
     a = ap.parse_args()
     report = evaluate_all()
+    panel = run_tests()
     if a.json:
-        print(json.dumps(report, indent=2, ensure_ascii=False))
+        print(json.dumps({"scenarios": report, "evaluation_panel": panel}, indent=2,
+                         ensure_ascii=False))
     else:
+        print("EVALUATION PANEL: designed-behaviour tests")
+        print(panel["disclaimer"] + "\n")
+        for t in panel["tests"]:
+            print(f"{t['result']}  Test {t['number']}: {t['title']}")
+            if a.verbose or t["result"] == "FAIL":
+                print(f"        input:    {t['input']['volunteer']}")
+                print(f"        expected: {t['expected']}")
+                for line in t["actual"]:
+                    print(f"        actual:   {line}")
+                print(f"        reason:   {t['reason']}")
+        print(f"\n{panel['passed']}/{panel['total']} tests pass.\n")
+        print("SCENARIO CLAIMS")
         for s in report["scenarios"]:
             n = sum(len(st["claims"]) for st in s["steps"])
             ok = sum(c["ok"] for st in s["steps"] for c in st["claims"])
@@ -34,7 +50,7 @@ def main():
                         print(f"        {mark} step {st['step']}: {c['claim']}"
                               + ("" if c["ok"] else f"  (got {c['actual']})"))
         print(f"\n{report['claims_passed']}/{report['claims_total']} claims hold.")
-    sys.exit(0 if report["ok"] else 1)
+    sys.exit(0 if report["ok"] and panel["ok"] else 1)
 
 
 if __name__ == "__main__":

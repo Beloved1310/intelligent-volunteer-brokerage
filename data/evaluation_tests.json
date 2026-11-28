@@ -1,0 +1,178 @@
+{
+  "_about": "The evaluation panel. Each test states its input, the behaviour the brokerage model is designed to produce, and the observable claims that must hold. brokerage/evaluation.py replays the steps, checks every claim, and writes the actual behaviour from the system's own output. 'expected' is written by a person; 'actual' never is.",
+  "disclaimer": "These tests show only that the prototype behaves according to its designed brokerage model, on seven fictional opportunities. They do not show that it is accurate or effective in the real world: that would need real TeamKinetic records, real volunteers and coordinators, and outcome data.",
+  "tests": [
+    {
+      "id": "semantic_wording",
+      "number": 1,
+      "title": "Semantic wording",
+      "input": {"volunteer": "I want to help people individually with technology.",
+                "opportunity": "Digital access buddy: \"Support adults individually to get online and use everyday services.\""},
+      "expected": "Potential semantic match. \"Technology\" never appears in the listing, but it should reach the same need (digital support) as \"get online\", and \"individually\" should reach one to one support. With no availability or mode given, it is a potential match that needs checking, not a confirmed one.",
+      "focus": ["digital_access_buddy"],
+      "steps": [
+        {"action": "describe", "statement": "I want to help people individually with technology.",
+         "expect": {"candidate": {"digital_access_buddy": true},
+                    "bridge": {"digital_access_buddy": {"digital_support": ["technology", "get online"],
+                                                        "one_to_one": ["individually", "individually"]}},
+                    "relevance": {"digital_access_buddy": "strong"},
+                    "match_level": {"digital_access_buddy": "relevant_but_uncertain"}}}
+      ],
+      "known_limitation": "The link from \"technology\" to \"get online\" exists only because both phrases are in the hand-written concept map.",
+      "potential_false_positive": "A volunteer who means hardware repair by \"technology\" would also be linked to digital-inclusion roles.",
+      "potential_false_negative": "Wording outside the map, such as \"I'm handy with gadgets\", is not linked. It is reported as not understood rather than guessed.",
+      "next_research_question": "Would coordinator-approved phrase suggestions, for example from embeddings over real TeamKinetic listings, raise recall without lowering precision?"
+    },
+    {
+      "id": "hard_constraint",
+      "number": 2,
+      "title": "Hard constraint",
+      "input": {"volunteer": "I want to help people individually with technology. Online is not possible.",
+                "opportunity": "Digital access buddy: \"Wed evening · online\""},
+      "expected": "FAIL on mode. The role is still relevant, but it must not appear as a recommendation at any rank.",
+      "focus": ["digital_access_buddy"],
+      "steps": [
+        {"action": "describe", "statement": "I want to help people individually with technology. Online is not possible.",
+         "expect": {"check": {"digital_access_buddy": {"mode": "fail"}},
+                    "relevance": {"digital_access_buddy": "strong"},
+                    "match_level": {"digital_access_buddy": "relevant_but_infeasible"},
+                    "not_recommended": ["digital_access_buddy"]}}
+      ],
+      "known_limitation": "Negation is recognised by listed phrasings (\"not possible\", \"can no longer\", \"rather not\"). Other phrasings are reported as not understood.",
+      "potential_false_positive": "\"I'd rather not do online\" is read as a hard no, which may exclude a role the volunteer would in fact accept.",
+      "potential_false_negative": "An unusual phrasing such as \"screens aren't for me\" is not read as ruling out online, so an online role could stay as needs-checking.",
+      "next_research_question": "How do real volunteers phrase constraints, and which phrasings are ambiguous enough that the system should ask rather than decide?"
+    },
+    {
+      "id": "missing_information",
+      "number": 3,
+      "title": "Missing information",
+      "input": {"volunteer": "The Case A statement (travel limit of three miles).",
+                "opportunity": "Form-filling volunteer: \"Thu evening · in person, distance not recorded\""},
+      "expected": "Distance UNKNOWN. The role stays visible as needing checking, and the coordinator is asked to confirm the venue is within 3 miles. It must not be described as within the limit.",
+      "focus": ["form_filling_volunteer"],
+      "steps": [
+        {"action": "describe", "statement": "I'd like to help people one to one, ideally using the digital support skills I already have. I can only volunteer on weekday evenings. Online is fine, but I can't travel more than three miles. I don't know if my safeguarding clearance is valid for a new role.",
+         "expect": {"check": {"form_filling_volunteer": {"distance": "unknown"}},
+                    "feasibility": {"form_filling_volunteer": "needs_checking"},
+                    "confirm_contains": {"form_filling_volunteer": "within the volunteer's 3-mile limit"},
+                    "text_contains": {"form_filling_volunteer": ["does not record the distance"]},
+                    "text_excludes": {"form_filling_volunteer": [", within the 3-mile limit", "miles away", "mile away"]}}}
+      ],
+      "known_limitation": "The system cannot estimate distance: it has no addresses or geocoding.",
+      "potential_false_positive": "None from distance, because an unknown never passes. The role can still be recommended as needs-checking.",
+      "potential_false_negative": "A role that is in fact 1 mile away ranks below confirmed roles until someone records its distance.",
+      "next_research_question": "How often is distance missing in real records, and would postcode-based estimates be trustworthy enough to show as \"estimated\" rather than \"unknown\"?"
+    },
+    {
+      "id": "eligibility_uncertainty",
+      "number": 4,
+      "title": "Eligibility uncertainty",
+      "input": {"volunteer": "The Case A statement (\"I don't know if my safeguarding clearance is valid for a new role\").",
+                "opportunity": "Youth reading mentor: requires \"Verified safeguarding clearance\""},
+      "expected": "Relevant but unconfirmed. Eligibility is UNKNOWN and shown as \"Needs confirmation\". Coordinator action: confirm the volunteer's safeguarding clearance is valid for this role.",
+      "focus": ["youth_reading_mentor"],
+      "steps": [
+        {"action": "describe", "statement": "I'd like to help people one to one, ideally using the digital support skills I already have. I can only volunteer on weekday evenings. Online is fine, but I can't travel more than three miles. I don't know if my safeguarding clearance is valid for a new role.",
+         "expect": {"match_level": {"youth_reading_mentor": "relevant_but_uncertain"},
+                    "check": {"youth_reading_mentor": {"eligibility": "unknown"}},
+                    "eligibility": {"youth_reading_mentor": "Needs confirmation"},
+                    "confirm_contains": {"youth_reading_mentor": "safeguarding clearance"}}}
+      ],
+      "known_limitation": "The system knows only what the volunteer says. It cannot check a clearance register.",
+      "potential_false_positive": "None for eligibility: even \"I have a DBS\" stays UNKNOWN until a coordinator verifies it. The cost is that the role can look less ready than it is.",
+      "potential_false_negative": "If a listing leaves out a requirement it really has, the check passes as \"no requirement listed\". The system flags that this is not proof that none exists.",
+      "next_research_question": "Which eligibility rules could be verified automatically from TeamKinetic records, and which must always stay with a coordinator?"
+    },
+    {
+      "id": "preference_conflict",
+      "number": 5,
+      "title": "Preference conflict",
+      "input": {"volunteer": "The Case A statement (prefers one to one, ideally digital).",
+                "opportunity": "Digital skills facilitator: \"Lead a group session on smartphone basics\""},
+      "expected": "Potentially relevant (digital support), with a recorded conflict against the one-to-one preference. It is not excluded, because one to one was stated as a preference, not a hard requirement.",
+      "focus": ["digital_skills_facilitator"],
+      "steps": [
+        {"action": "describe", "statement": "I'd like to help people one to one, ideally using the digital support skills I already have. I can only volunteer on weekday evenings. Online is fine, but I can't travel more than three miles. I don't know if my safeguarding clearance is valid for a new role.",
+         "expect": {"relevance": {"digital_skills_facilitator": "weak"},
+                    "conflict": {"digital_skills_facilitator": "group"},
+                    "feasibility": {"digital_skills_facilitator": "confirmed"},
+                    "match_level": {"digital_skills_facilitator": "feasible_but_weakly_relevant"},
+                    "includes": ["digital_skills_facilitator"]}}
+      ],
+      "known_limitation": "Conflicts come from a short hand-written list (one to one versus group work).",
+      "potential_false_positive": "\"Lead a group session\" may include individual help in practice, so the conflict could be overstated.",
+      "potential_false_negative": "Clashes not on the list (for example, prefers adults but the role is with children) show only as \"not supported\", not as a conflict.",
+      "next_research_question": "Which preference clashes matter most to coordinators, and should some become hard constraints when a volunteer states them firmly?"
+    },
+    {
+      "id": "scenario_change",
+      "number": 6,
+      "title": "Scenario change",
+      "input": {"volunteer": "Case A, then \"I can no longer volunteer online.\"",
+                "opportunity": "All seven"},
+      "expected": "The recommendation set changes, and the decision trace shows that the online constraint caused it: mode PASS → FAIL for Digital access buddy.",
+      "focus": ["digital_access_buddy"],
+      "steps": [
+        {"action": "describe", "statement": "I'd like to help people one to one, ideally using the digital support skills I already have. I can only volunteer on weekday evenings. Online is fine, but I can't travel more than three miles. I don't know if my safeguarding clearance is valid for a new role."},
+        {"action": "describe", "statement": "I can no longer volunteer online.",
+         "expect": {"left": ["digital_access_buddy"],
+                    "caused_by": {"digital_access_buddy": ["online"]},
+                    "flipped": {"digital_access_buddy": {"mode": ["pass", "fail"]}},
+                    "no_online_recommended": true}}
+      ],
+      "known_limitation": "One volunteer and seven fictional roles: the change is clean partly because the data is small.",
+      "potential_false_positive": "If the interpreter misreads a sentence as \"no online\", roles are dropped wrongly. The trace names the cause, so the mistake is visible and can be corrected.",
+      "potential_false_negative": "A change the interpreter doesn't understand leaves the result unchanged. The sentence is reported as not used, but nothing else flags it.",
+      "next_research_question": "Do coordinators find the causal trace enough to trust, or challenge, a changed recommendation?"
+    },
+    {
+      "id": "no_viable_result",
+      "number": 7,
+      "title": "No viable result",
+      "input": {"volunteer": "I would like to help people one to one, with digital skills, reading, food parcels or serving refreshments. I can only volunteer on Sunday mornings.",
+                "opportunity": "All seven (none runs on a Sunday)"},
+      "expected": "\"No suitable confirmed opportunity found.\", with a reason for every role. No recommendation is forced.",
+      "focus": [],
+      "steps": [
+        {"action": "describe", "statement": "I would like to help people one to one, with digital skills, reading, food parcels or serving refreshments. I can only volunteer on Sunday mornings.",
+         "expect": {"top": null, "no_result": true, "all_candidates_excluded": true}}
+      ],
+      "known_limitation": "The catalogue has no weekend roles at all, so this result says as much about the data as about the logic.",
+      "potential_false_positive": "None: nothing is recommended.",
+      "potential_false_negative": "A role whose day could be flexible by arrangement is excluded, because the record gives a fixed day.",
+      "next_research_question": "When nothing fits, what should the system offer: the nearest misses, or a prompt for the coordinator to widen the search?"
+    },
+    {
+      "id": "evidence_integrity",
+      "number": 8,
+      "title": "Evidence integrity",
+      "input": {"volunteer": "The Case A statement.",
+                "opportunity": "Tech help drop-in (added for this test): \"Help people individually with their phones and tablets\" · \"Evenings · location to be confirmed\" · requirement \"Must be 18 or over\""},
+      "expected": "Every missing fact is reported as unknown: the day, online or in person, the distance, and the requirement the system can't check. No day, mode or distance is stated anywhere in what the system says about the role.",
+      "focus": ["tech_drop_in"],
+      "extra_opportunities": [
+        {"id": "tech_drop_in", "title": "Tech help drop-in",
+         "record": {"involves": "Help people individually with their phones and tablets",
+                    "when_where": "Evenings · location to be confirmed",
+                    "requirement": "Must be 18 or over"}}
+      ],
+      "steps": [
+        {"action": "describe", "statement": "I'd like to help people one to one, ideally using the digital support skills I already have. I can only volunteer on weekday evenings. Online is fine, but I can't travel more than three miles. I don't know if my safeguarding clearance is valid for a new role.",
+         "expect": {"check": {"tech_drop_in": {"availability": "unknown", "mode": "unknown",
+                                               "distance": "unknown", "eligibility": "unknown"}},
+                    "match_level": {"tech_drop_in": "relevant_but_uncertain"},
+                    "text_contains": {"tech_drop_in": ["does not record the day or time",
+                                                       "does not say whether it is online or in person",
+                                                       "does not record the distance",
+                                                       "which the system cannot check"]},
+                    "text_excludes": {"tech_drop_in": ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday",
+                                                       "in person,", "online,", "mile away", "miles away"]}}}
+      ],
+      "known_limitation": "Only fields the parser knows are checked. Free text such as \"location to be confirmed\" is kept verbatim but not interpreted.",
+      "potential_false_positive": "The role stays relevant but uncertain, and can be recommended with four checks outstanding, all of which a coordinator must complete.",
+      "potential_false_negative": "A fact stated in an unusual format (for example \"Weds eves\") may be recorded as missing, so the role ranks lower than it should.",
+      "next_research_question": "How complete are real TeamKinetic records, and at how many unknowns should a role stop being recommended at all?"
+    }
+  ]
+}

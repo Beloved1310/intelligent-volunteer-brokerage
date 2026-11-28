@@ -44,6 +44,8 @@ class Handler(BaseHTTPRequestHandler):
             return self._json(HTTPStatus.OK, SERVICE.meta())
         if self.path == "/api/evaluate":
             return self._json(HTTPStatus.OK, SERVICE.evaluate())
+        if self.path == "/api/evaluation":
+            return self._json(HTTPStatus.OK, SERVICE.evaluation_panel())
         name = "index.html" if self.path in ("/", "/index.html") else self.path.lstrip("/")
         target = (WEB / name).resolve()
         if WEB not in target.parents or not target.is_file() or target.suffix not in STATIC_TYPES:
@@ -61,6 +63,7 @@ class Handler(BaseHTTPRequestHandler):
             steps, policy = body.get("steps", []), body.get("policy")
             extra = {"policy": policy} if policy else {}
             if "audiences" in body:   # one replay, each audience's payload shaped separately
+                extra["extra_opportunities"] = body.get("extra_opportunities")
                 return self._json(HTTPStatus.OK,
                                   SERVICE.run_views(steps, tuple(body["audiences"]), **extra))
             return self._json(HTTPStatus.OK,

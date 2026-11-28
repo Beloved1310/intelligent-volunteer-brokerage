@@ -197,7 +197,7 @@ class NFR5_SeparationOfConcerns(unittest.TestCase):
                      "ranking", "explanation", "decision_support"},
         "simulation": {"domain", "knowledge", "interpret", "retrieval", "pipeline", "ranking",
                        "views", "baseline"},
-        "evaluation": {"domain", "knowledge", "simulation"},
+        "evaluation": {"domain", "knowledge", "simulation", "views"},
         "service": {"domain", "evaluation", "views", "knowledge", "ranking", "simulation"},
     }
 
