@@ -104,6 +104,7 @@ await send("Page.navigate", { url: `${BASE}/inspect/trace` });
 check("inspection pages that show a run wait too", await until("document.querySelector('main').innerText.includes('Nothing to show yet')"));
 await send("Page.navigate", { url: `${BASE}/inspect/tests` });
 check("the Tests page needs no request", await until("[...document.querySelectorAll('button')].some(b => b.innerText.includes('Run the tests'))"));
+check("the Tests page says it ignores the request", await evaluate("!!document.querySelector('.caption')?.innerText.includes('not your request')"));
 await send("Page.navigate", { url: `${BASE}/input` });
 check("the request page says results follow the request", await until("!!document.querySelector('.request-cue')"));
 check("sending the request produces results", (await sendRequest()) === true);
