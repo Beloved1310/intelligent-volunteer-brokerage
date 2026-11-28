@@ -13,7 +13,7 @@ from dataclasses import dataclass
 from typing import Any, Dict, List, Optional
 
 from .baseline import compare_with_brokerage
-from .views import AUDIENCES, present
+from .views import AUDIENCES, present, transition_view
 from .interpret import apply_correction, interpret
 from .knowledge import ConceptMap, label, load_catalogue
 from .domain import BrokerageResult, Opportunity, VolunteerNeeds
@@ -30,6 +30,7 @@ class Step:
     result: BrokerageResult
     changes: Optional[Dict[str, Any]]
     baseline: Dict[str, Any]
+    transition: Optional[Dict[str, Any]] = None   # previous vs new recommendations, and why
 
     def label(self, audience: str = "panel") -> str:
         d = self.detail
@@ -58,7 +59,8 @@ class Step:
             raise ValueError(f"Unknown audience {audience!r}")
         top = [a.opportunity.title for a in self.result.recommended]
         out: Dict[str, Any] = {"number": self.number, "label": self.label(audience), "top": top,
-                               "output": present(self.result, audience)}
+                               "output": present(self.result, audience),
+                               "transition": self.transition}
         if audience == "volunteer":
             out["changes"] = volunteer_changes(self.changes, self.result)
             return out
@@ -170,8 +172,9 @@ class Session:
         result = broker(needs, self.catalogue, self.policy, retriever=self.retriever,
                         cmap=self.cmap)
         changes = compare(self.current.result, result) if self.current else None
+        transition = transition_view(self.current.result, result, changes) if changes else None
         step = Step(len(self.steps) + 1, action, detail, result, changes,
-                    compare_with_brokerage(result, self.catalogue))
+                    compare_with_brokerage(result, self.catalogue), transition)
         self.steps.append(step)
         return step
 

@@ -1,0 +1,158 @@
+"""The simulation story: the six steps, the circumstance change, the coordinator view and the
+comparison with simple search. Tests the server-side story payloads, not the page. Run with:
+    python -m unittest discover tests -v
+"""
+import json
+import unittest
+from pathlib import Path
+
+from brokerage import Session, load_catalogue
+from brokerage.evaluation import load_scenarios
+
+ROOT = Path(__file__).resolve().parent.parent
+CATALOGUE = load_catalogue()
+STORY = next(s for s in load_scenarios() if s["id"] == "volunteer_story")
+OPENING = STORY["steps"][0]["statement"]
+CHANGE = STORY["steps"][1]["statement"]
+
+
+def opening():
+    s = Session(CATALOGUE)
+    return s, s.describe(OPENING)
+
+
+class Step1_WhatWeHeard(unittest.TestCase):
+    def test_matches_the_brief(self):
+        _, st = opening()
+        h = st.to_dict("panel")["output"]["heard"]
+        req = {r["label"]: r["value"] for r in h["requirements"]}
+        pref = {r["label"]: r["value"] for r in h["preferences"]}
+        self.assertEqual(req["Availability"], "weekday evenings")
+        self.assertEqual(req["Mode"], "online or in person")
+        self.assertEqual(req["Maximum travel"], "3 miles")
+        self.assertEqual(req["Eligibility"], "safeguarding status unknown")
+        self.assertEqual(pref, {"Activity": "one to one support", "Interest": "digital support"})
+
+    def test_requirements_and_preferences_are_separate_and_inference_is_shown(self):
+        _, st = opening()
+        h = st.to_dict("panel")["output"]["heard"]
+        self.assertNotIn("Activity", [r["label"] for r in h["requirements"]])
+        mode = next(r for r in h["requirements"] if r["label"] == "Mode")
+        self.assertEqual(mode["kind"], "inferred")            # in person is assumed, and says so
+        self.assertIn("assumed", mode["note"])
+
+
+class Steps2to6(unittest.TestCase):
+    def setUp(self):
+        _, st = opening()
+        self.story = st.to_dict("panel")["output"]["story"]
+
+    def test_considered_from_activities_not_titles(self):
+        titles = [c["title"] for c in self.story["considered"]]
+        for t in ("Digital access buddy", "Form-filling volunteer", "Youth reading mentor",
+                  "Digital skills facilitator"):
+            self.assertIn(t, titles)
+        self.assertIn("Community café host", [n["title"] for n in self.story["not_considered"]])
+        ffv = next(c for c in self.story["considered"] if c["title"] == "Form-filling volunteer")
+        said = {b["you_said"] for b in ffv["because"]}
+        listing = {b["listing_says"] for b in ffv["because"]}
+        self.assertTrue(said.isdisjoint(listing))            # linked across different words
+        for b in ffv["because"]:
+            self.assertNotIn(b["listing_says"], "Form-filling volunteer".lower())
+
+    def test_no_implementation_details(self):
+        text = json.dumps(self.story)
+        for internal in ("one_to_one", "digital_support", "stem", "retriever", "concept"):
+            self.assertNotIn(internal, text)
+
+    def test_feasibility_has_four_checks_each(self):
+        for row in self.story["feasibility"]:
+            for name in ("availability", "mode", "distance", "eligibility"):
+                self.assertIn(row["checks"][name]["status"], ("PASS", "FAIL", "UNKNOWN"), row["title"])
+
+    def test_match_reasoning(self):
+        fac = next(r for r in self.story["reasoning"] if r["title"] == "Digital skills facilitator")
+        self.assertTrue(fac["conflicts"] and fac["evidence"])
+        ffv = next(r for r in self.story["reasoning"] if r["title"] == "Form-filling volunteer")
+        self.assertTrue(ffv["unknowns"])
+
+    def test_recommendations_separate_fit_from_status(self):
+        recs = self.story["recommendations"]
+        self.assertLessEqual(len(recs), 3)
+        for r in recs:
+            self.assertIn(r["fit"], ("Strong fit", "Partial fit"))
+            self.assertIn(r["status"], ("Confirmed", "Needs checking"))
+            self.assertIn('"', r["evidence"])                  # quotes the listing
+        ffv = next(r for r in recs if r["title"] == "Form-filling volunteer")
+        self.assertEqual((ffv["fit"], ffv["status"]), ("Strong fit", "Needs checking"))
+
+    def test_coordinator_action_is_actionable(self):
+        ffv = next(a for a in self.story["coordinator_actions"]
+                   if a["title"] == "Form-filling volunteer")
+        self.assertEqual(ffv["confirm"], ["the venue is within the volunteer's 3-mile limit"])
+
+
+class CircumstanceChange(unittest.TestCase):
+    def test_previous_new_and_why(self):
+        s, first = opening()
+        self.assertIsNone(first.transition)
+        t = s.describe(CHANGE).transition
+        self.assertEqual(t["headline"], "Your circumstances changed.")
+        self.assertEqual(t["what_changed"], ["You can no longer volunteer online."])
+        self.assertEqual(t["previous"][0]["title"], "Digital access buddy")
+        self.assertNotIn("Digital access buddy", [r["title"] for r in t["now"]])
+        why = " ".join(t["why"])
+        self.assertIn("still relevant", why)
+        self.assertIn("no longer possible", why)
+
+    def test_not_hard_coded(self):
+        """A different change gives a different, equally evidenced transition."""
+        s, _ = opening()
+        t = s.describe("Actually, I can travel up to 5 miles.").transition
+        self.assertEqual(t["what_changed"], ["You can now travel up to 5 miles."])
+        self.assertIn("Conversation partner", [r["title"] for r in t["now"]])
+        for path in (ROOT / "brokerage").glob("*.py"):
+            src = path.read_text(encoding="utf-8")
+            for title in ("Digital access buddy", "Youth reading mentor", "Form-filling volunteer"):
+                self.assertNotIn(title, src, f"{path.name} mentions {title}")
+        js = (ROOT / "web" / "app.js").read_text(encoding="utf-8")
+        self.assertNotIn("Digital access buddy", js)
+
+    def test_toggle_back(self):
+        s, _ = opening()
+        s.describe(CHANGE)
+        t = s.describe("I can volunteer online again.").transition
+        self.assertEqual(t["what_changed"], ["You can now volunteer online."])
+        self.assertEqual(t["now"][0]["title"], "Digital access buddy")
+
+
+class CoordinatorMode(unittest.TestCase):
+    def test_supports_decisions_rather_than_repeating(self):
+        s, _ = opening()
+        st = s.describe(CHANGE)
+        recs = st.to_dict("coordinator")["output"]["recommendations"]
+        for r in recs:
+            b = r["brief"]
+            self.assertTrue(b["why_considered"] and b["rank_reason"] and b["why_matched"])
+            self.assertNotEqual(b["why_considered"], r["volunteer_sees"]["why"])
+        youth = next(r for r in recs if r["title"] == "Youth reading mentor")["brief"]
+        self.assertEqual(youth["eligibility"], "Needs confirmation")
+        self.assertIn("the volunteer's safeguarding clearance is valid for this role",
+                      youth["confirm_before_referral"])
+        self.assertEqual(youth["resolvable_credentials"], ["safeguarding_clearance"])
+
+
+class CompareWithSimpleSearch(unittest.TestCase):
+    def test_two_lessons_from_the_same_data(self):
+        s, first = opening()
+        lessons = first.baseline["lessons"]
+        self.assertTrue(lessons["relevance_is_not_feasibility"])
+        self.assertTrue(lessons["keyword_is_not_brokerage"])
+        after = s.describe(CHANGE).baseline["lessons"]
+        self.assertTrue(any("Digital access buddy" in x and "not possible" in x
+                            for x in after["relevance_is_not_feasibility"]))
+        self.assertTrue(any("Youth reading mentor" in x for x in after["keyword_is_not_brokerage"]))
+
+
+if __name__ == "__main__":
+    unittest.main()

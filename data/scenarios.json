@@ -2,6 +2,63 @@
   "_about": "Repeatable evaluation scenarios (NFR14). Each is a list of actions a panel member could take; the same brokerage logic reruns after every step. 'expect' states what that step must produce, and brokerage/evaluation.py checks it. Scenario changes only change inputs; there is no scenario-specific code.",
   "scenarios": [
     {
+      "id": "volunteer_story",
+      "title": "The story: a volunteer, then online volunteering is no longer available",
+      "demonstrates": "the simulation story",
+      "steps": [
+        {
+          "action": "describe",
+          "statement": "I want to help people one to one, ideally using the digital support skills I already have. I can only volunteer on weekday evenings. Online is fine, but I cannot travel more than three miles. I do not know if my safeguarding clearance is valid for a new role.",
+          "expect": {
+            "top": "digital_access_buddy",
+            "includes": [
+              "form_filling_volunteer"
+            ],
+            "match_level": {
+              "digital_access_buddy": "strong_and_feasible",
+              "form_filling_volunteer": "relevant_but_uncertain"
+            },
+            "check": {
+              "form_filling_volunteer": {
+                "distance": "unknown"
+              },
+              "youth_reading_mentor": {
+                "eligibility": "unknown"
+              }
+            }
+          }
+        },
+        {
+          "action": "describe",
+          "statement": "I can no longer volunteer online.",
+          "expect": {
+            "top": "digital_skills_facilitator",
+            "left": [
+              "digital_access_buddy"
+            ],
+            "entered": [
+              "youth_reading_mentor"
+            ],
+            "relevance": {
+              "digital_access_buddy": "strong"
+            },
+            "feasibility": {
+              "digital_access_buddy": "excluded"
+            },
+            "caused_by": {
+              "digital_access_buddy": [
+                "online"
+              ]
+            },
+            "no_online_recommended": true,
+            "keyword_returns_unsuitable": [
+              "digital_access_buddy"
+            ]
+          }
+        }
+      ]
+    },
+    {
       "id": "case_a",
       "title": "Case A: online or in person",
       "demonstrates": "Case A",

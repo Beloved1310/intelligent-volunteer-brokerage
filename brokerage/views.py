@@ -16,7 +16,7 @@ from __future__ import annotations
 from typing import Any, Dict, List
 
 from .decision_support import DECISION_NOTE
-from .domain import (CORRECTED, DAY_NAMES, DERIVED, FEASIBILITY_LABELS, INFERRED, LAYERS,
+from .domain import (FIT_LABELS, STATUS_LABELS, CORRECTED, DAY_NAMES, DERIVED, FEASIBILITY_LABELS, INFERRED, LAYERS,
                      MATCH_LABELS, PERIODS, RECORD, REQUIREMENT_FIELDS, VERIFIED, WEEK,
                      BrokerageResult, MatchEvaluation, Opportunity, Recommendation,
                      VolunteerNeeds, evidence_kind, format_miles, to_jsonable)
@@ -70,8 +70,11 @@ def interpretation_view(vol: VolunteerNeeds, include_statements: bool = True) ->
     hard = [row(k, FIELD_LABELS[k], vol.requirement(k).value,
                 _value_text(k, vol.requirement(k).value), vol.requirement(k))
             for k in REQUIREMENT_FIELDS if vol.requirement(k).known]
-    hard += [row(f"credential.{k}", label(k).capitalize(), f.value, f.value.replace("_", " "), f)
-             for k, f in vol.credentials.items()]
+    for k, f in vol.credentials.items():
+        r = row(f"credential.{k}", label(k).capitalize(), f.value, f.value.replace("_", " "), f)
+        if f.value in ("unknown", "claimed"):   # the volunteer spoke, but the fact is still missing
+            r["kind"] = "missing"
+        hard.append(r)
     hard += [row(f"avoid.{k}", "Rules out", True, label(k), p) for k, p in vol.avoid.items()]
     prefs = [{"field": f"preference.{k}", "label": label(k), "weight": p.weight,
               "source": p.source,
@@ -311,5 +314,207 @@ def present(result: BrokerageResult, audience: str = "panel") -> Dict:
     if audience == "coordinator":
         return base
     base.update({"interpretation": interpretation_view(result.needs), "trace": trace(result),
-                 "layers": layers_view(result), "controls": controls_state(result.needs)})
+                 "layers": layers_view(result), "controls": controls_state(result.needs),
+                 "heard": heard_view(result.needs), "story": story_view(result)})
     return base
+
+
+# ---- the story: six steps, in plain words for the panel ---------------------------
+
+_PLURAL = {"morning": "mornings", "afternoon": "afternoons", "daytime": "daytimes",
+           "evening": "evenings"}
+
+
+def availability_phrase(days, periods) -> str:
+    if days is None and periods is None:
+        return "not stated"
+    if days is not None and tuple(days) == WEEK[:5]:
+        when = "weekday"
+    elif days is not None and tuple(days) == WEEK[5:]:
+        when = "weekend"
+    elif days is not None and tuple(days) == WEEK:
+        when = "any day,"
+    else:
+        when = " and ".join(DAY_NAMES[d] for d in days) if days else "days not stated,"
+    if periods is None:
+        return f"{when} (times not stated)"
+    if tuple(periods) == PERIODS:
+        return f"{when} any time".replace(",,", ",")
+    return f"{when} " + " and ".join(_PLURAL[p] for p in periods)
+
+
+def _mode_phrase(vol: VolunteerNeeds) -> Dict[str, str]:
+    on, ip = vol.requirement("online"), vol.requirement("in_person")
+    words = {(True, True): "online or in person", (True, False): "online only",
+             (False, True): "in person only", (False, False): "neither online nor in person",
+             (True, None): "online (in person not stated)", (None, True): "in person (online not stated)",
+             (False, None): "not online (in person not stated)",
+             (None, False): "not in person (online not stated)", (None, None): "not stated"}
+    note = "In person is assumed from the travel limit, not stated." if ip.source == INFERRED else ""
+    return {"value": words[(on.value, ip.value)], "note": note,
+            "kind": "inferred" if ip.source == INFERRED else ("missing" if on.value is None and ip.value is None
+                                                              else "supplied")}
+
+
+def heard_view(vol: VolunteerNeeds) -> Dict[str, List[Dict[str, str]]]:
+    """Step 1, 'What we heard': requirements (decide feasibility) vs preferences (rank only)."""
+    def quote(r):
+        return r.evidence[0].quote if r.evidence and r.evidence[0].quote else ""
+
+    days, periods = vol.requirement("days"), vol.requirement("periods")
+    dist = vol.requirement("max_distance_miles")
+    mode = _mode_phrase(vol)
+    cred = vol.credential("safeguarding_clearance")
+    elig = {"unknown": "safeguarding status unknown",
+            "claimed": "says they hold safeguarding clearance (not verified)",
+            "verified": "safeguarding clearance verified", "not_held": "no safeguarding clearance",
+            None: "nothing stated"}[cred.value]
+    reqs = [
+        {"label": "Availability", "value": availability_phrase(days.value, periods.value),
+         "kind": "missing" if not (days.known or periods.known) else "supplied",
+         "quote": " / ".join(q for q in (quote(days), quote(periods)) if q), "note": ""},
+        {"label": "Mode", **mode, "quote": quote(vol.requirement("online"))},
+        {"label": "Maximum travel", "value": format_miles(dist.value) if dist.known else "not stated",
+         "kind": "supplied" if dist.known else "missing", "quote": quote(dist), "note": ""},
+        {"label": "Eligibility", "value": elig,
+         "kind": "missing" if cred.value in (None, "unknown", "claimed") else "supplied",
+         "quote": quote(cred), "note": cred.note},
+    ]
+    reqs += [{"label": "Rules out", "value": label(k), "kind": "supplied", "quote": quote(p),
+              "note": ""} for k, p in vol.avoid.items()]
+    prefs = []
+    for k, p in vol.preferences.items():
+        kind_label = ("Activity" if p.weight >= 1 else "Interest") if is_activity(k) else "Prefers"
+        prefs.append({"label": kind_label, "value": label(k), "kind": "derived", "quote": quote(p),
+                      "note": "if possible" if p.weight < 1 else ""})
+    return {"requirements": reqs, "preferences": prefs, "not_understood": vol.unused}
+
+
+STORY_CHECKS = ("availability", "mode", "distance", "eligibility")
+
+
+def story_view(result: BrokerageResult) -> Dict[str, Any]:
+    """Steps 2-6 of the story. Plain words; no concept ids, stems or retriever internals."""
+    cands = [e for e in result.evaluations if e.candidate]
+    considered = [{"title": e.opportunity.title,
+                   "because": [{"need": label(c), "you_said": e.bridges[c].volunteer_said,
+                                "listing_says": e.bridges[c].listing_says}
+                               for c in e.retrieval.shared if c in e.bridges]} for e in cands]
+    not_considered = [{"title": e.opportunity.title,
+                       "about": [label(c) for c in e.concepts] or ["nothing recognised"]}
+                      for e in result.evaluations if not e.candidate]
+    feasibility = []
+    for e in cands:
+        cells = {n: None for n in STORY_CHECKS}
+        for c in e.checks:
+            if c.name in cells and (cells[c.name] is None or c.status != "pass"):
+                cells[c.name] = {"status": c.status.upper(), "detail": c.detail}
+        extra = [{"check": c.name, "status": c.status.upper(), "detail": c.detail}
+                 for c in e.checks if c.name not in STORY_CHECKS and (c.status != "pass" or result.needs.avoid)]
+        feasibility.append({"title": e.opportunity.title, "checks": cells, "extra": extra,
+                            "result": STATUS_LABELS[e.feasibility.status]})
+    reasoning = [{"title": e.opportunity.title, "fit": FIT_LABELS[e.relevance.level],
+                  "supported": [label(c) for c in e.bridges],
+                  "not_supported": [label(c) for c in e.missed],
+                  "conflicts": [f"wants {label(c.preferred)}, but the role involves {label(c.found)} "
+                                f"(\"{c.listing_says}\")" for c in e.conflicts],
+                  "evidence": [f"\"{b.listing_says}\"" for b in e.bridges.values()],
+                  "unknowns": [u.detail for u in e.uncertainties if u.blocks_referral],
+                  "assumptions": e.assumptions,
+                  "outcome": MATCH_LABELS[e.match_level]} for e in cands]
+    recs = [{"rank": r.rank, "title": r.evaluation.opportunity.title,
+             "fit": r.explanation.fit_label, "evidence": r.explanation.evidence,
+             "status": r.explanation.status_label, "when_where": r.explanation.when_where}
+            for r in result.recommendations]
+    actions = [{"title": r.evaluation.opportunity.title, "status": r.explanation.status_label,
+                "confirm": r.brief.confirm_before_referral}
+               for r in result.recommendations if r.brief.confirm_before_referral]
+    return {"considered": considered, "not_considered": not_considered,
+            "feasibility": feasibility, "reasoning": reasoning, "recommendations": recs,
+            "coordinator_actions": actions}
+
+
+# ---- the transition: previous vs new, and why ----------------------------------------
+
+def _change_sentence(field: str, before, after, policy_labels) -> str:
+    if field == "online":
+        return {False: "You can no longer volunteer online.", True: "You can now volunteer online.",
+                None: "Whether you can volunteer online is no longer known."}[after]
+    if field == "in_person":
+        return {False: "You can no longer volunteer in person.",
+                True: "You can now volunteer in person.",
+                None: "Whether you can volunteer in person is no longer known."}[after]
+    if field == "max_distance_miles":
+        return (f"You can now travel up to {format_miles(after)}." if after is not None
+                else "Your travel limit is no longer known.")
+    if field in ("days", "periods"):
+        return f"Your {'days' if field == 'days' else 'times'} changed to {_value_text(field, after)}."
+    if field.startswith("credential."):
+        name = label(field.split(".", 1)[1]).lower()
+        return (f"Your {name} has been verified by a coordinator." if after == "verified"
+                else f"Your {name} is now recorded as {str(after).replace('_', ' ')}.")
+    if field.startswith("preference."):
+        name = label(field.split(".", 1)[1])
+        return f"You now asked for {name}." if after is not None else f"You no longer asked for {name}."
+    if field.startswith("avoid."):
+        return f"You have ruled out {label(field.split('.', 1)[1])}."
+    if field == "policy":
+        return f"The coordinator switched the ranking policy to '{policy_labels.get(after, after)}'."
+    return f"{field} changed."
+
+
+def transition_view(before: BrokerageResult, after: BrokerageResult,
+                    changes: Dict[str, Any]) -> Dict[str, Any]:
+    """The key simulation moment: what changed, previous vs new recommendations, and why."""
+    policy_labels = {k: v["label"] for k, v in POLICIES.items()}
+    what = [_change_sentence(k, v["before"], v["after"], policy_labels)
+            for k, v in changes["fields_changed"].items()]
+    if changes.get("policy"):
+        what.append(_change_sentence("policy", None, changes["policy"]["after"], policy_labels))
+
+    def rows(res):
+        return [{"rank": r.rank, "title": r.evaluation.opportunity.title,
+                 "fit": r.explanation.fit_label, "status": r.explanation.status_label}
+                for r in res.recommendations]
+
+    why = []
+    prev_ids = [r.evaluation.opportunity.id for r in before.recommendations]
+    now_ids = [r.evaluation.opportunity.id for r in after.recommendations]
+    for i in prev_ids:
+        if i in now_ids:
+            continue
+        b, a = before.by_id(i), after.by_id(i)
+        if a.failures:
+            why.append(f"{a.opportunity.title} dropped out. It is still relevant "
+                       f"({FIT_LABELS[a.relevance.level].lower()}), but it is no longer possible: "
+                       f"{a.failures[0].detail}")
+        elif a.relevance.level == "none":
+            why.append(f"{a.opportunity.title} dropped out: it no longer matches anything asked for.")
+        else:
+            why.append(f"{a.opportunity.title} moved below the top three (now #{a.rank}).")
+    for i in now_ids:
+        if i in prev_ids:
+            continue
+        b, a = before.by_id(i), after.by_id(i)
+        if (b.feasibility.status, b.relevance.level) != (a.feasibility.status, a.relevance.level):
+            why.append(f"{a.opportunity.title} moved up: it is now "
+                       f"{FIT_LABELS[a.relevance.level].lower()}, "
+                       f"{STATUS_LABELS[a.feasibility.status].lower()}.")
+        else:
+            why.append(f"{a.opportunity.title} moved into the top three because a role above it "
+                       f"dropped out. Nothing about it changed "
+                       f"({FIT_LABELS[a.relevance.level].lower()}, "
+                       f"{STATUS_LABELS[a.feasibility.status].lower()}).")
+    for i in now_ids:
+        if i in prev_ids:
+            b, a = before.by_id(i), after.by_id(i)
+            if b.rank != a.rank or b.feasibility.status != a.feasibility.status:
+                change = (f"now {STATUS_LABELS[a.feasibility.status].lower()}"
+                          if b.feasibility.status != a.feasibility.status else "")
+                why.append(f"{a.opportunity.title} moved from #{b.rank} to #{a.rank}"
+                           + (f" ({change})" if change else "") + ".")
+    if not why:
+        why.append("The recommendations did not change: no recommended role depended on what "
+                   "changed.")
+    return {"headline": "Your circumstances changed.", "what_changed": what,
+            "previous": rows(before), "now": rows(after), "why": why}
