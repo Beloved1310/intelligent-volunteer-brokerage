@@ -13,7 +13,7 @@ export function JourneyBar() {
   return (
     <div className="journey" aria-live="polite">
       <p>
-        {busy ? <span className="pulse">Updating…</span> : <span className="journey-step">Step {last.number}</span>}
+        {busy ? <span className="pulse">Updating...</span> : <span className="journey-step">Step {last.number}</span>}
         <span className="journey-label" title={last.label}>{last.label}</span>
       </p>
       <div className="journey-actions">

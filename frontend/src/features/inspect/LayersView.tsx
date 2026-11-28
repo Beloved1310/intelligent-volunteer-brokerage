@@ -18,7 +18,7 @@ export function LayersView() {
         <BulletList items={[...L.interpreted.hard.map((h) => `${h.label}: ${h.text} (${h.kind})`), ...L.interpreted.preferences.map((x) => `${x.label} (${x.kind})`)]} />
       </Layer>
       <Layer title={L.labels.record}>
-        {L.record.map((r) => <p key={r.title}><strong>{r.title}</strong><br /><span className="hint">{Object.values(r.record).join(" · ")}</span></p>)}
+        {L.record.map((r) => <p key={r.title}><strong>{r.title}</strong><br /><span className="hint">{Object.values(r.record).join(", ")}</span></p>)}
       </Layer>
       <Layer title={L.labels.derived}>
         {L.derived.map((d) => {

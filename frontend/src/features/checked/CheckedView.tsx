@@ -8,7 +8,7 @@ import { useLatestStep } from "@/state/BrokerProvider";
 
 function Considered({ story }: { story: Story }) {
   return (
-    <Card title="Why these roles came up" note="Your words, matched to the role's words">
+    <Card title="Why these roles matched" note="Phrases from both sides">
       <ul className="plain-list">
         {story.considered.map((c) => (
           <li key={c.title}>
@@ -16,7 +16,7 @@ function Considered({ story }: { story: Story }) {
             {c.because.map((b) => (
               <div key={b.need} className="match-line">
                 <span className="said">{b.from_words ? `“${b.you_said}”` : b.need}</span>
-                <span aria-hidden className="arrow">↔</span>
+                <span className="arrow">matches</span>
                 <span className="says">“{b.listing_says}”</span>
                 <span className="hint">{b.need}</span>
               </div>
@@ -25,7 +25,7 @@ function Considered({ story }: { story: Story }) {
         ))}
       </ul>
       {story.not_considered.length > 0 && (
-        <p className="hint">Skipped, nothing asked for: {story.not_considered.map((n) => n.title).join(", ")}</p>
+        <p className="hint">Not considered because they did not match a stated preference: {story.not_considered.map((n) => n.title).join(", ")}</p>
       )}
     </Card>
   );
@@ -34,7 +34,7 @@ function Considered({ story }: { story: Story }) {
 function Checks({ story }: { story: Story }) {
   const [reasons, setReasons] = useState(false);
   return (
-    <Card title="The four checks" note="Every role, same checks">
+    <Card title="Practical checks" note="Same checks for every role">
       <div className="scroll">
         <table className="checks">
           <thead><tr><th>Role</th>{CHECK_ORDER.map((k) => <th key={k}>{CHECK_LABELS[k]}</th>)}<th>Result</th></tr></thead>

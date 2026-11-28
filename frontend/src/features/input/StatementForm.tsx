@@ -35,7 +35,7 @@ export function StatementForm() {
           <p id="statement-help" className="field-help">Use their own words. You can review and correct what the broker understands next.</p>
           {problem && <p className="error inline" role="alert">{problem}</p>}
           <div className="row">
-            <button type="submit" className="btn primary" disabled={busy}>{busy ? "Finding matches…" : "Find matches →"}</button>
+            <button type="submit" className="btn primary" disabled={busy}>{busy ? "Finding matches..." : "Find matches"}</button>
             {text !== meta.cases.A.statement && (
               <button type="button" className="btn ghost" disabled={busy} onClick={() => setText(meta.cases.A.statement)}>Reset to Case A</button>
             )}
@@ -46,7 +46,7 @@ export function StatementForm() {
         <CommunityIllustration scene="statement" alt="A volunteer tells a coordinator which activities they want to do; the coordinator listens and writes notes." />
         <h2>Start with their own words</h2>
         <p>The volunteer shares what they want to do and what is practical for them. Those words are the starting point for a match.</p>
-        <span className="aside-note"><span aria-hidden="true">✓</span> Nothing is saved in this prototype</span>
+        <span className="aside-note">Demo only. Nothing is saved.</span>
       </aside>
     </div>
   );

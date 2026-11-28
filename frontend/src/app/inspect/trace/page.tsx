@@ -5,5 +5,5 @@ import { pageMetadata } from "@/lib/routes";
 export const metadata = pageMetadata("/inspect/trace");
 
 export default function Page() {
-  return <RoutePage run title="How it decided" caption="Every step of the latest run."><TraceView /></RoutePage>;
+  return <RoutePage run title="How the broker decided" caption="See each step of the latest run."><TraceView /></RoutePage>;
 }

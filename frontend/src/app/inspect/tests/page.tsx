@@ -5,5 +5,5 @@ import { pageMetadata } from "@/lib/routes";
 export const metadata = pageMetadata("/inspect/tests");
 
 export default function Page() {
-  return <RoutePage title="Tests" caption="Eight checks that the logic behaves as designed. Not proof it works in real life."><TestsView /></RoutePage>;
+  return <RoutePage title="Tests" caption="Eight checks of the designed behaviour. They do not prove real-world results."><TestsView /></RoutePage>;
 }

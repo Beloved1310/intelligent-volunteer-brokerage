@@ -1,0 +1,14 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": null,
+  "installCommand": "npm --prefix frontend ci",
+  "buildCommand": "sh scripts/vercel-build.sh",
+  "outputDirectory": "frontend/out",
+  "cleanUrls": true,
+  "functions": {
+    "api/*.py": {
+      "includeFiles": "{app.py,brokerage/**,data/**}",
+      "excludeFiles": "{frontend/**,node_modules/**,tests/**,web/**,docs/**,.husky/**}"
+    }
+  }
+}

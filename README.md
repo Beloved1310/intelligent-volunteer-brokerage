@@ -4,7 +4,7 @@ A small web application that helps match volunteers with community opportunities
 
 The app shows its reasoning. It keeps facts, assumptions and missing information separate, so a coordinator can see what still needs checking before making a referral.
 
-This is a local prototype for the TeamKinetic and NTU KTP exercise. It uses fictional listings and cases; it is not connected to TeamKinetic or intended for live referrals.
+This is a prototype for the TeamKinetic and NTU KTP exercise. It runs locally, or as one Vercel deployment. It uses fictional listings and cases; it is not connected to TeamKinetic or intended for live referrals.
 
 ## Start the app
 
@@ -37,16 +37,16 @@ Then open [http://localhost:3000](http://localhost:3000). The development server
 
 The main pages follow a volunteer's journey:
 
-1. **The idea** explains the motivation behind the project.
-2. **Tell us** starts with the supplied Case A statement. You can edit it.
-3. **Heard** shows the requirements and preferences the app understood, where each came from, and what is uncertain. You can correct the values.
-4. **Checked** shows how the app found and checked opportunities.
-5. **Matches** explains recommendations from the volunteer's or coordinator's point of view.
-6. **Next steps** shows what needs confirming before referral.
-7. **Life changes** applies Case B as a change to the same volunteer's circumstances.
-8. **Limits** explains what the prototype cannot establish and what needs research.
+1. **Where the idea comes from:** the personal motivation, framed as a starting point rather than a claim about every volunteer.
+2. **What the volunteer wants to contribute:** the supplied Case A statement, which you can edit.
+3. **What the broker understood:** hard requirements, preferences and uncertain information, with the source of each value and controls to correct it.
+4. **How it found and checked opportunities:** roles found from what they involve, with availability, mode, distance and eligibility checked.
+5. **Recommendations:** up to three matches, shown from the volunteer's or coordinator's point of view.
+6. **What the coordinator needs to verify:** questions for the organisation and the volunteer.
+7. **When circumstances change:** Case B applied to the same journey, with the before-and-after results.
+8. **Limitations and research:** what the prototype cannot establish and what to learn before a pilot.
 
-The **Behind the scenes** menu contains the keyword-search comparison and inspection pages for the decision trace, evidence layers, design decisions and behaviour checks.
+The **Behind the scenes** menu contains the keyword-search comparison and inspection pages for the decision trace, evidence layers, design decisions and behaviour checks. [docs/DEMO.md](docs/DEMO.md) is the presenter's runbook.
 
 ## API
 
@@ -60,6 +60,36 @@ With the server running, open [http://127.0.0.1:8000/api/docs](http://127.0.0.1:
 | `GET /api/evaluate` | Check the outcomes stated in the demonstration scenarios. |
 
 The API documentation and Swagger UI are stored locally, so they work without a connection to an external service.
+
+## Deploy to Vercel
+
+The whole app deploys as one Vercel project from this GitHub repository: the pages, the API and the API documentation, on one URL.
+
+1. In Vercel, choose **Add New → Project** and import this repository.
+2. Leave **Root Directory** as the repository root. Everything else comes from [vercel.json](vercel.json), so leave the other settings empty.
+3. Deploy. Every push to GitHub then deploys again, with a preview URL for each branch.
+
+After the first deploy, open these to check it:
+
+- `/` the app (it opens on Case A)
+- `/api/docs` the API documentation
+- `/api/meta` raw JSON from the engine
+
+How it fits together:
+
+| Part | Locally (`python app.py`) | On Vercel |
+|---|---|---|
+| Pages | `frontend/out`, served by `app.py` | The same `frontend/out`, served as static files |
+| API | `app.py` | One Python function per route in [api/](api/), each using `app.py`'s request handler |
+| API docs | `app.py` serves `docs/api/` | Copied beside the pages by [scripts/vercel-build.sh](scripts/vercel-build.sh) |
+
+To build the Vercel output locally, run `sh scripts/vercel-build.sh`. `tests/test_deploy.py` checks that every API route has a function, and that the build puts the docs where the Swagger page looks for them.
+
+Before you share the link:
+
+- **It is public.** There is no sign-in. That is fine for the fictional data, but do not put real volunteer details into it.
+- **Hobby plan.** Vercel's free plan is for personal, non-commercial use. Use a Pro plan for anything run on TeamKinetic's behalf.
+- **Logs.** The app never logs or stores requests. Vercel records request metadata such as paths and status codes, but not request bodies.
 
 ## Run the checks
 

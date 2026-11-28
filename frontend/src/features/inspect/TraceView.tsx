@@ -13,14 +13,14 @@ const joined = (xs: string[]) => xs.join(", ") || "–";
 const STAGES: { name: string; about: string; body: (t: Trace) => ReactNode }[] = [
   { name: "Input", about: "what the volunteer said", body: (t) => <BulletList items={t.input} /> },
   {
-    name: "Interpretation", about: "what the broker understood, with the words behind it",
+    name: "Understanding", about: "what the broker understood and why",
     body: (t) => <SimpleTable head={["Need", "Interpreted as", "Kind", "Volunteer's words"]} rows={[
       ...t.interpretation.hard.map((f) => [f.label, f.text, f.kind, q(f.quote)]),
       ...t.interpretation.preferences.map((p) => [p.label, `weight ${p.weight}`, p.kind, q(p.quote)]),
     ]} />,
   },
   {
-    name: "Retrieval", about: "which roles were considered, and why (proposes; never decides)",
+    name: "Role search", about: "which roles were considered and why",
     body: (t) => <SimpleTable head={["Opportunity", "Considered?", "Why", "Concepts derived from the record"]} rows={t.retrieval.map((r) => [
       r.title, r.candidate ? "yes" : "no", r.reason,
       Object.entries(r.derived_concepts).map(([k, v]) => `${k} ("${v[0]}")`).join("; ") || "–",
@@ -55,7 +55,7 @@ const STAGES: { name: string; about: string; body: (t: Trace) => ReactNode }[] =
     name: "Ranking", about: "explicit policy, then tie-breaks",
     body: (t) => <>
       <p>{t.ranking.policy_label}: {t.ranking.policy_description}</p>
-      <p className="hint">Tie-breaks in order: {t.ranking.tie_breaks.join(" → ")}. Distance is not a tie-break, so an online role gets no advantage from having no distance.</p>
+      <p className="hint">Tie-break order: {t.ranking.tie_breaks.join(", then ")}. Distance is not used to rank online roles.</p>
       <SimpleTable head={["#", "Opportunity", "Score", "Why here"]} rows={t.ranking.order.map((o) => [o.rank, o.title, o.score.toFixed(2), o.reason])} />
     </>,
   },

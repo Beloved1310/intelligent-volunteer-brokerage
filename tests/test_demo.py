@@ -1,6 +1,7 @@
 """The demonstration page's words (data/demo_guide.json) and its live examples. Run with:
     python -m unittest discover tests -v
 """
+import json
 import re
 import unittest
 from pathlib import Path
@@ -14,6 +15,17 @@ CATALOGUE = load_catalogue()
 TITLES = [o.title for o in CATALOGUE]
 
 
+# The framing the brief requires (D-65, D-87), shared with frontend/scripts/browser-check.mjs.
+# Exact phrases on purpose: a change to data/required_framing.json is a decision, not a copy edit.
+REQUIRED_FRAMING = {k: v for k, v in json.loads(
+    (ROOT / "data" / "required_framing.json").read_text(encoding="utf-8")).items() if not k.startswith("_")}
+
+
+def framing_problems(idea):
+    return [f"{field}: missing {phrase!r}" for field, phrases in REQUIRED_FRAMING.items()
+            for phrase in phrases if phrase not in idea.get(field, "")]
+
+
 class Guide(unittest.TestCase):
     def test_follows_the_brief_sequence(self):
         self.assertEqual([s["id"] for s in GUIDE["sections"]],
@@ -22,11 +34,35 @@ class Guide(unittest.TestCase):
         self.assertEqual([s["number"] for s in GUIDE["sections"]], list(range(1, 9)))
 
     def test_the_idea_is_framed_honestly(self):
-        idea = GUIDE["idea"]
-        self.assertIn("After moving to the UK", idea["personal"])
-        self.assertIn("not a claim that every volunteer", idea["caveat"])
-        self.assertIn("KTP exercise brief", idea["caveat"])
-        self.assertIn("what remains uncertain", idea["principle"])
+        self.assertEqual(framing_problems(GUIDE["idea"]), [])
+
+    def test_the_home_page_shows_every_required_field(self):
+        """The words must reach the page, not only the data file. The browser check confirms they are visible."""
+        home = (ROOT / "frontend" / "src" / "app" / "page.tsx").read_text(encoding="utf-8")
+        self.assertTrue(re.search(r"<IdeaView\s*/>", home), "the home page no longer shows the idea")
+        view = (ROOT / "frontend" / "src" / "features" / "idea" / "IdeaView.tsx").read_text(encoding="utf-8")
+        for field in REQUIRED_FRAMING:
+            self.assertTrue(re.search(r"\{\s*idea\." + field + r"\s*\}", view), f"IdeaView no longer renders idea.{field}")
+
+    def test_weaker_framing_is_caught(self):
+        """Each of these was once proposed or shipped; every one must fail."""
+        weaker = {
+            "caveat without the 'not every volunteer' claim":
+                {"caveat": "This is one person's experience. The roles and volunteer cases come from the KTP exercise brief."},
+            "caveat that drops where the cases came from":
+                {"caveat": "This is one person's experience, not a claim that every volunteer feels the same."},
+            "caveat that calls it a KTP brief, not an exercise":
+                {"caveat": "This is one person's experience, not a claim that every volunteer feels the same. "
+                           "The roles and volunteer cases come from the KTP brief."},
+            "principle without the relevance contrast":
+                {"principle": "Recommend roles that fit and are practical. Show what still needs checking."},
+            "principle that no longer says what is uncertain":
+                {"principle": "Don't just recommend what sounds relevant. Recommend what is worth pursuing."},
+            "personal story with its origin removed":
+                {"personal": "I wanted to use my technology and teaching skills as a volunteer."},
+        }
+        for name, change in weaker.items():
+            self.assertTrue(framing_problems({**GUIDE["idea"], **change}), f"not caught: {name}")
 
     def test_design_decisions_and_their_log_entries(self):
         log = (ROOT / "docs" / "DECISIONS.md").read_text(encoding="utf-8")

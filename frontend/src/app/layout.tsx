@@ -1,16 +1,16 @@
 import type { Metadata, Viewport } from "next";
 import type { ReactNode } from "react";
-import { Plus_Jakarta_Sans } from "next/font/google";
+import { Commissioner } from "next/font/google";
 import { AppShell } from "@/components/layout/AppShell";
 import { BrokerProvider } from "@/state/BrokerProvider";
 import "./globals.css";
 
 // Download the font at build time; the app makes no font request at runtime.
-const sans = Plus_Jakarta_Sans({ subsets: ["latin"], weight: ["400", "500", "600", "700", "800"], variable: "--font-sans", display: "swap" });
+const commissioner = Commissioner({ subsets: ["latin"], variable: "--font-sans", display: "swap" });
 
 export const metadata: Metadata = {
-  title: { template: "%s · Volunteer Broker", default: "Volunteer Broker" },
-  description: "A TeamKinetic × NTU KTP prototype: an intelligent volunteer broker.",
+  title: { template: "%s | Volunteer Broker", default: "Volunteer Broker" },
+  description: "A prototype that helps match volunteers with community roles.",
   icons: { icon: "/icon.svg" },
 };
 
@@ -21,7 +21,7 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang="en" className={sans.variable}>
+    <html lang="en" className={commissioner.variable}>
       <body>
         <BrokerProvider>
           <AppShell>{children}</AppShell>

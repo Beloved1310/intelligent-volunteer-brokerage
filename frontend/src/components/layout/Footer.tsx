@@ -13,7 +13,7 @@ export function Footer() {
           <span className="footer-mark"><LogoMark size={23} accent /></span>
           <div>
             <p className="footer-name">Volunteer Broker</p>
-            <p className="footer-tagline">Relevant roles. Realistic checks. Human decisions.</p>
+            <p className="footer-tagline">Find suitable roles. Check the details. People decide.</p>
           </div>
         </div>
         <details className="footer-about">
@@ -28,8 +28,8 @@ export function Footer() {
         </details>
       </div>
       <div className="footer-bottom">
-        <span>TeamKinetic × NTU KTP <span aria-hidden="true">·</span> Demonstration only</span>
-        <a href="#content">Back to top <span aria-hidden="true">↑</span></a>
+        <span>A prototype for TeamKinetic and NTU KTP</span>
+        <a href="#content">Back to top</a>
       </div>
     </footer>
   );

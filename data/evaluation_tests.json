@@ -111,7 +111,7 @@
       "title": "Scenario change",
       "input": {"volunteer": "Case A, then \"I can no longer volunteer online.\"",
                 "opportunity": "All seven"},
-      "expected": "The recommendation set changes, and the decision trace shows that the online constraint caused it: mode PASS → FAIL for Digital access buddy.",
+      "expected": "The recommendations change, and the decision trace shows why: the online requirement changes from PASS to FAIL for Digital access buddy.",
       "focus": ["digital_access_buddy"],
       "steps": [
         {"action": "describe", "statement": "I'd like to help people one to one, ideally using the digital support skills I already have. I can only volunteer on weekday evenings. Online is fine, but I can't travel more than three miles. I don't know if my safeguarding clearance is valid for a new role."},
