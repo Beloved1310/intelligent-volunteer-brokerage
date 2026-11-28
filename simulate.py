@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Developer harness: replay a scripted journey through the brokerage pipeline.
 
-This is not the application's interface; it prints what an interface will show
-so the architecture can be checked end to end.
+The interface is app.py (a local web page). This prints the same output in the
+terminal, which is handy for checking the pipeline without a browser.
 
     python simulate.py                    # list scenarios
     python simulate.py case_a_to_b        # replay one
@@ -40,16 +40,18 @@ def show_step(step):
     show_profile(step.result.profile)
     print(f"  Recommended ({out['policy']}):")
     if not out["recommended"]:
-        print("    None. Nothing passes the hard checks and meets a stated preference.")
+        print("    None. Nothing is relevant and free of a failed hard check.")
     for r in out["recommended"]:
         c = r["coordinator"]
-        print(f"    {r['rank']}. {r['volunteer']['title']}  [{c['decision']} · fit {c['fit_score']:.2f}]")
-        print(f"       volunteer:   {' '.join(r['volunteer']['why'])} {r['volunteer']['when_where']}.")
-        for label_, key in (("to check", "to_check"), ("conflict", "conflicts"),
-                            ("assumption", "assumptions")):
-            for line in c[key]:
-                print(f"       {label_ + ':':13}{line}")
-        print(f"       rank:        {c['rank_reason']}")
+        print(f"    {r['rank']}. {r['volunteer']['title']}  [{r['status']} · {c['category']} · "
+              f"fit {c['fit_score']:.2f}]")
+        print(f"       {r['headline']}")
+        print(f"       coordinator: {c['verdict']}")
+        for line in c["actions_before_referral"]:
+            print(f"         - {line}")
+        for line in c["assumptions"]:
+            print(f"         assumption: {line}")
+        print(f"       {c['rank_reason']}")
     for e in out["excluded"]:
         print(f"    x {e['title']}: {e['reason']}")
     if step.changes:
@@ -60,6 +62,9 @@ def show_step(step):
         for r in ch["roles"]:
             print(f"    {r['title']}: {r['category']['before']} #{r['rank']['before']} -> "
                   f"{r['category']['after']} #{r['rank']['after']}  (because {', '.join(r['caused_by'])})")
+    print("  Keyword search vs brokerage:")
+    for f in step.baseline["findings"]:
+        print(f"    - {f}")
 
 
 def main():

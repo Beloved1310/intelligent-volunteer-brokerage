@@ -27,7 +27,15 @@
       "title": "A volunteer who rules something out",
       "steps": [
         {"action": "describe",
-         "statement": "I want to do something digital, but I don't want to work with children. Weekday evenings, in person, up to 3 miles. I have a DBS check."}
+         "statement": "I'd like to help people one to one, maybe something digital, but I don't want to work with children. Weekday evenings, in person, up to 3 miles. I have a DBS check."}
+      ]
+    },
+    {
+      "id": "different_words",
+      "title": "Different words, same need: keyword search vs brokerage",
+      "steps": [
+        {"action": "describe",
+         "statement": "I'd like to help people individually with technology. Weekday evenings suit me, online is fine, and I can get to places within 3 miles."}
       ]
     }
   ]

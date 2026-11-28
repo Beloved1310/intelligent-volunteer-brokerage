@@ -12,6 +12,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Any, Dict, List, Optional
 
+from .baseline import compare_with_brokerage
 from .explain import present
 from .interpret import apply_correction, interpret
 from .knowledge import load_catalogue
@@ -27,10 +28,12 @@ class Step:
     detail: Dict[str, Any]
     result: BrokerageResult
     changes: Optional[Dict[str, Any]]
+    baseline: Dict[str, Any]
 
     def to_dict(self) -> Dict[str, Any]:
         return {"number": self.number, "action": self.action, "detail": self.detail,
-                "changes": self.changes, "output": present(self.result)}
+                "changes": self.changes, "output": present(self.result),
+                "baseline": self.baseline}
 
 
 def compare(before: BrokerageResult, after: BrokerageResult) -> Dict[str, Any]:
@@ -51,8 +54,8 @@ def compare(before: BrokerageResult, after: BrokerageResult) -> Dict[str, Any]:
                 flipped.append({"check": y.name, "before": x.status, "after": y.status,
                                 "detail": y.detail})
                 causes |= {u for u in set(x.uses) | set(y.uses) if u in fields}
-        if (b.fit, b.score) != (a.fit, a.score):
-            causes |= {k for k in fields if k.startswith("preference.")}
+        if (b.fit, b.score, b.candidate) != (a.fit, a.score, a.candidate):
+            causes |= {k for k in fields if k.startswith(("preference.", "avoid."))}
         if before.policy != after.policy:
             causes.add("policy")
         roles.append({"id": a.opportunity.id, "title": a.opportunity.title,
@@ -115,7 +118,8 @@ class Session:
     def _run(self, action: str, detail: Dict[str, Any], profile: VolunteerProfile) -> Step:
         result = broker(profile, self.catalogue, self.policy)
         changes = compare(self.current.result, result) if self.current else None
-        step = Step(len(self.steps) + 1, action, detail, result, changes)
+        step = Step(len(self.steps) + 1, action, detail, result, changes,
+                    compare_with_brokerage(result, self.catalogue))
         self.steps.append(step)
         return step
 
