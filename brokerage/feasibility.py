@@ -1,7 +1,10 @@
-"""Stages 5-7: hard feasibility checks, run before any fit ranking.
+"""Stage 5: deterministic hard feasibility checks on every candidate (FR5).
 
-Each check returns PASS, FAIL or UNKNOWN and names the profile fields it used,
-so a change between simulation steps can be traced back to its cause.
+Each check returns PASS, FAIL or UNKNOWN, names the volunteer fields and the
+opportunity attributes it relied on (so a change between simulation steps can
+be traced to its cause), and, when UNKNOWN, states the action a coordinator
+must take before referral (FR10).
+
 A missing fact on either side (the listing or the volunteer) is UNKNOWN,
 never a pass.
 """
@@ -10,7 +13,8 @@ from __future__ import annotations
 from typing import Dict, List
 
 from .knowledge import label
-from .model import DAY_NAMES, FAIL, PASS, UNKNOWN, Check, Opportunity, VolunteerProfile
+from .model import (CONFIRMED, DAY_NAMES, EXCLUDED_FEAS, FAIL, NEEDS_CHECKING, PASS, UNKNOWN,
+                    Check, Opportunity, VolunteerProfile)
 
 # Which time-of-day slots a volunteer's stated period covers.
 PERIOD_COVERS = {"daytime": {"morning", "afternoon", "daytime"}, "morning": {"morning"},
@@ -27,121 +31,141 @@ def miles(n: float) -> str:
 
 
 def _when(opp: Opportunity) -> str:
-    return f"{DAY_NAMES.get(opp.day, opp.day)} {opp.period}"
+    day = opp.day or ""
+    return f"{DAY_NAMES.get(day, day)} {opp.period}"
 
 
 def check_availability(opp: Opportunity, vol: VolunteerProfile) -> Check:
-    uses = ("days", "periods")
+    uses, ou = ("days", "periods"), ("day", "period")
     if not opp.day or not opp.period:
-        return Check("availability", UNKNOWN, "The listing does not record the day or time.", uses)
+        return Check("availability", UNKNOWN, "The listing does not record the day or time.",
+                     uses, ou, "Ask the provider when the role takes place.")
     days, periods = vol.fact("days"), vol.fact("periods")
     missing = [n for n, f in (("days", days), ("times of day", periods)) if not f.known]
     if missing:
+        what = " or ".join(missing)
         return Check("availability", UNKNOWN,
-                     f"{_when(opp)}; the volunteer has not said which {' or '.join(missing)} "
-                     f"they are free.", uses)
+                     f"{_when(opp)}; the volunteer has not said which {what} they are free.",
+                     uses, ou, f"Ask the volunteer which {what} they are free.")
     if opp.day not in days.value:
         return Check("availability", FAIL,
-                     f"{_when(opp)}: the volunteer is not free on {DAY_NAMES[opp.day]}s.", uses)
+                     f"{_when(opp)}: the volunteer is not free on {DAY_NAMES[opp.day]}s.", uses, ou)
     covered = set().union(*(PERIOD_COVERS[p] for p in periods.value)) if periods.value else set()
     if opp.period in covered:
         return Check("availability", PASS, f"{_when(opp)} is within the volunteer's availability.",
-                     uses)
+                     uses, ou)
     if opp.period == "daytime" and covered & {"morning", "afternoon"}:
         return Check("availability", UNKNOWN,
                      f"{_when(opp)}: the volunteer is free only in the "
-                     f"{' and '.join(sorted(covered))}; confirm the session time.", uses)
+                     f"{' and '.join(sorted(covered))}.", uses, ou,
+                     "Confirm the session time with the provider.")
     return Check("availability", FAIL,
                  f"{_when(opp)} is outside the volunteer's availability "
-                 f"({', '.join(periods.value) or 'no times'}).", uses)
+                 f"({', '.join(periods.value) or 'no times'}).", uses, ou)
 
 
 def check_mode(opp: Opportunity, vol: VolunteerProfile) -> Check:
     if not opp.mode:
         return Check("mode", UNKNOWN, "The listing does not say whether it is online or in person.",
-                     ("online", "in_person"))
+                     ("online", "in_person"), ("mode",),
+                     "Ask the provider whether the role is online or in person.")
     text = "Online" if opp.mode == "online" else "In person"
     fact = vol.fact(opp.mode)
+    uses, ou = (opp.mode,), ("mode",)
     if fact.value is True:
-        return Check("mode", PASS, f"{text}, which the volunteer can do.", (opp.mode,))
+        return Check("mode", PASS, f"{text}, which the volunteer can do.", uses, ou)
     if fact.value is False:
-        return Check("mode", FAIL, f"{text}, which the volunteer cannot do.", (opp.mode,))
+        return Check("mode", FAIL, f"{text}, which the volunteer cannot do.", uses, ou)
     return Check("mode", UNKNOWN,
-                 f"{text}; the volunteer has not said whether they can volunteer "
-                 f"{text.lower()}.", (opp.mode,))
+                 f"{text}; the volunteer has not said whether they can volunteer {text.lower()}.",
+                 uses, ou, f"Ask the volunteer whether they can volunteer {text.lower()}.")
 
 
 def check_distance(opp: Opportunity, vol: VolunteerProfile) -> Check:
-    uses = ("max_distance_miles",)
+    uses, ou = ("max_distance_miles",), ("distance_miles",)
     if opp.mode == "online":
-        return Check("distance", PASS, "Online, so travel distance does not apply.", ())
+        return Check("distance", PASS, "Online, so travel distance does not apply.", (), ("mode",))
     limit = vol.fact("max_distance_miles")
     if opp.distance_miles is None:
-        tail = f"; confirm the venue is within {miles(limit.value)}" if limit.known else ""
-        return Check("distance", UNKNOWN, f"The listing does not record the distance{tail}.", uses)
+        if limit.known:
+            return Check("distance", UNKNOWN, "The listing does not record the distance.", uses, ou,
+                         f"Confirm the venue is within the volunteer's {limit.value:g}-mile limit.")
+        return Check("distance", UNKNOWN,
+                     "Neither the listing's distance nor the volunteer's travel limit is known.",
+                     uses, ou, "Find out the venue's distance and how far the volunteer can travel.")
     if not limit.known:
         return Check("distance", UNKNOWN,
-                     f"{miles(opp.distance_miles)} away; the volunteer has not given a travel "
-                     f"limit.", uses)
+                     f"{miles(opp.distance_miles)} away; the volunteer has not given a travel limit.",
+                     uses, ou, "Ask the volunteer how far they can travel.")
     if opp.distance_miles <= limit.value:
         return Check("distance", PASS,
-                     f"{miles(opp.distance_miles)}, within the {limit.value:g}-mile limit.", uses)
+                     f"{miles(opp.distance_miles)}, within the {limit.value:g}-mile limit.", uses, ou)
     return Check("distance", FAIL,
-                 f"{miles(opp.distance_miles)}, beyond the {limit.value:g}-mile limit.", uses)
+                 f"{miles(opp.distance_miles)}, beyond the {limit.value:g}-mile limit.", uses, ou)
 
 
 def check_eligibility(opp: Opportunity, vol: VolunteerProfile) -> List[Check]:
+    ou = ("requirements",)
     if not opp.requirements:
         return [Check("eligibility", PASS,
-                      "The listing states no extra requirement (this is not proof that none "
-                      "exists).")]
+                      "The listing states no requirement (this is not proof that none exists).",
+                      (), ou)]
     checks = []
     for r in opp.requirements:
+        if r.startswith("unrecognised:"):
+            text = r.split(":", 1)[1]
+            checks.append(Check("eligibility", UNKNOWN,
+                                f"The listing requires \"{text}\", which the system cannot check.",
+                                (), ou, f"Check \"{text}\" with the provider and the volunteer."))
+            continue
         cred, text = REQUIREMENT_TO_CREDENTIAL.get(r, (r, r.replace("_", " ")))
         uses = (f"credential.{cred}",)
         status = vol.credential(cred).value
         if status == "verified":
             checks.append(Check("eligibility", PASS,
-                                f"Role requires {text}; a coordinator has verified it.", uses))
+                                f"Role requires {text}; a coordinator has verified it.", uses, ou))
         elif status == "not_held":
             checks.append(Check("eligibility", FAIL,
-                                f"Role requires {text}; the volunteer does not hold it.", uses))
+                                f"Role requires {text}; the volunteer does not hold it.", uses, ou))
         elif status == "claimed":
             checks.append(Check("eligibility", UNKNOWN,
                                 f"Role requires {text}; the volunteer says they hold it, but it "
-                                f"has not been verified. Verify before referral.", uses))
+                                f"has not been verified.", uses, ou,
+                                f"Verify the volunteer's {text} before referral."))
         elif status == "unknown":
             checks.append(Check("eligibility", UNKNOWN,
                                 f"Role requires {text}; the volunteer does not know whether "
-                                f"theirs is valid for this role. Confirm before referral.", uses))
+                                f"theirs is valid for this role.", uses, ou,
+                                "Check whether the volunteer's existing clearance covers this "
+                                "role, or start a new check, before referral."))
         else:
             checks.append(Check("eligibility", UNKNOWN,
-                                f"Role requires {text}; the volunteer has not mentioned it. "
-                                f"Confirm before referral.", uses))
+                                f"Role requires {text}; the volunteer has not mentioned it.", uses,
+                                ou, f"Ask the volunteer whether they hold {text}."))
     return checks
 
 
-def check_exclusions(opp: Opportunity, vol: VolunteerProfile,
-                     concepts: Dict[str, List[str]]) -> Check:
+def check_exclusions(vol: VolunteerProfile, concepts: Dict[str, List[str]]) -> Check:
     uses = tuple(f"avoid.{c}" for c in vol.avoid)
     for concept, pref in vol.avoid.items():
         if concept in concepts:
             return Check("exclusions", FAIL,
                          f"The volunteer ruled out {label(concept)} (\"{pref.evidence[0].quote}\"); "
-                         f"the listing says \"{concepts[concept][0]}\".", uses)
+                         f"the listing says \"{concepts[concept][0]}\".", uses, ("involves",))
     if not vol.avoid:
         return Check("exclusions", PASS, "The volunteer has not ruled out any kind of activity.",
-                     uses)
-    return Check("exclusions", PASS, "Involves nothing the volunteer ruled out.", uses)
+                     uses, ("involves",))
+    return Check("exclusions", PASS, "Involves nothing the volunteer ruled out.", uses,
+                 ("involves",))
 
 
 def run_checks(opp: Opportunity, vol: VolunteerProfile, concepts: Dict[str, List[str]]) -> List[Check]:
     return [check_availability(opp, vol), check_mode(opp, vol), check_distance(opp, vol),
-            *check_eligibility(opp, vol), check_exclusions(opp, vol, concepts)]
+            *check_eligibility(opp, vol), check_exclusions(vol, concepts)]
 
 
 def feasibility(checks: List[Check]) -> str:
     statuses = {c.status for c in checks}
     if FAIL in statuses:
-        return "excluded"
-    return "unconfirmed" if UNKNOWN in statuses else "confirmed"
+        return EXCLUDED_FEAS
+    return NEEDS_CHECKING if UNKNOWN in statuses else CONFIRMED

@@ -1,16 +1,19 @@
 """Domain model for the brokerage system.
 
 Everything the pipeline produces is one of these plain dataclasses, so every
-stage can be inspected, serialised to JSON for an interface, and compared
+stage can be inspected, serialised to JSON for the interface, and compared
 between simulation steps.
 
-Three ideas run through the model:
-- A volunteer fact is never a bare value. It is a Fact that records where the
-  value came from (stated, inferred, corrected, verified) and the exact words
-  that support it. A value of None means UNKNOWN, never "assume yes".
+Ideas that run through the model:
+- A volunteer fact is never a bare value. A Fact records where the value came
+  from (stated, inferred, corrected, verified) and the exact words behind it.
+  A value of None means UNKNOWN, never "assume yes".
+- An opportunity has two layers: the provider's record, verbatim, and
+  Attributes derived from it. Each Attribute says whether the record states it
+  explicitly (RECORD) or the system derived it (DERIVED), so derived concepts
+  cannot masquerade as provider facts.
 - A hard check is three-valued: PASS, FAIL or UNKNOWN.
-- A recommendation is RELEVANT + FEASIBLE + SUFFICIENTLY EVIDENCED, so each
-  opportunity lands in exactly one category (see CATEGORY_LABELS).
+- A recommendation is RELEVANT + FEASIBLE + SUFFICIENTLY EVIDENCED.
 """
 from __future__ import annotations
 
@@ -20,12 +23,23 @@ from typing import Any, Dict, List, Optional, Tuple
 # Check outcomes
 PASS, FAIL, UNKNOWN = "pass", "fail", "unknown"
 
+# Feasibility of a candidate (FR9)
+CONFIRMED, NEEDS_CHECKING, EXCLUDED_FEAS = "confirmed", "needs_checking", "excluded"
+FEASIBILITY_LABELS = {CONFIRMED: "CONFIRMED", NEEDS_CHECKING: "NEEDS CHECKING",
+                      EXCLUDED_FEAS: "EXCLUDED"}
+
 # Where a volunteer fact came from
 STATED = "stated"            # the volunteer's own words say it
-INFERRED = "inferred"        # follows from what they said (shown as an assumption)
-CORRECTED = "corrected"      # the panel/coordinator edited the interpretation
+INFERRED = "inferred"        # follows from what they said (always surfaced as an assumption)
+CORRECTED = "corrected"      # the panel edited the interpretation
 VERIFIED = "verified"        # a coordinator confirmed it (credentials only)
 NOT_STATED = "not_stated"    # nothing said: the value is UNKNOWN
+
+# Where an opportunity attribute came from
+RECORD = "record"                  # the provider's record says this explicitly
+DERIVED = "derived"                # the system derived it from the record's wording
+NOT_RECORDED = "not_recorded"      # the record does not say
+NOT_APPLICABLE = "not_applicable"  # e.g. travel distance for an online role
 
 WEEK = ("Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun")
 DAY_NAMES = {"Mon": "Monday", "Tue": "Tuesday", "Wed": "Wednesday", "Thu": "Thursday",
@@ -35,19 +49,19 @@ PERIODS = ("morning", "afternoon", "daytime", "evening")
 # The hard-constraint fields of a volunteer profile
 FACT_FIELDS = ("days", "periods", "online", "in_person", "max_distance_miles")
 
-# Recommendation categories
+# Categories
 STRONG = "strong_fit"
 VIABLE = "weaker_viable_fit"
-UNCONFIRMED = "relevant_unconfirmed"
-NOT_RELEVANT = "feasible_not_relevant"
+UNCONFIRMED = "relevant_needs_checking"
 EXCLUDED = "excluded"
+NOT_CANDIDATE = "not_candidate"
 
 CATEGORY_LABELS = {
     STRONG: "Strong fit",
     VIABLE: "Weaker but viable fit",
-    UNCONFIRMED: "Relevant but unconfirmed",
-    NOT_RELEVANT: "Feasible but not relevant",
+    UNCONFIRMED: "Relevant, needs checking",
     EXCLUDED: "Excluded",
+    NOT_CANDIDATE: "Not a candidate",
 }
 
 
@@ -73,7 +87,7 @@ class Fact:
 
 @dataclass
 class Preference:
-    concept: str
+    concept: str        # an activity concept, or a delivery-mode preference
     weight: float
     source: str
     evidence: List[Evidence] = field(default_factory=list)
@@ -107,24 +121,47 @@ class VolunteerProfile:
 
 
 @dataclass(frozen=True)
+class Attribute:
+    """One structured attribute of an opportunity, with its provenance."""
+    value: Any
+    provenance: str     # RECORD / DERIVED / NOT_RECORDED / NOT_APPLICABLE
+    quote: str = ""     # the record's words it rests on
+    note: str = ""
+
+
+@dataclass(frozen=True)
 class Opportunity:
     id: str
     title: str
-    involves: str
-    when_where: str
-    requirement_text: str
-    day: Optional[str]
-    period: Optional[str]
-    mode: Optional[str]
-    distance_miles: Optional[float]
-    requirements: Tuple[str, ...] = ()
+    record: Dict[str, str]            # layer 1: the provider's words, verbatim
+    attributes: Dict[str, Attribute]  # layer 2: structured, each with provenance
 
-    @classmethod
-    def from_record(cls, d: dict) -> "Opportunity":
-        r, s = d["record"], d["structured"]
-        return cls(d["id"], d["title"], r["involves"], r["when_where"], r.get("requirement", ""),
-                   s.get("day"), s.get("period"), s.get("mode"), s.get("distance_miles"),
-                   tuple(s.get("requirements", [])))
+    def attr(self, name: str) -> Attribute:
+        return self.attributes.get(name) or Attribute(None, NOT_RECORDED)
+
+    @property
+    def involves(self) -> str:
+        return self.record.get("involves", "")
+
+    @property
+    def day(self) -> Optional[str]:
+        return self.attr("day").value
+
+    @property
+    def period(self) -> Optional[str]:
+        return self.attr("period").value
+
+    @property
+    def mode(self) -> Optional[str]:
+        return self.attr("mode").value
+
+    @property
+    def distance_miles(self) -> Optional[float]:
+        return self.attr("distance_miles").value
+
+    @property
+    def requirements(self) -> Tuple[str, ...]:
+        return self.attr("requirements").value or ()
 
 
 @dataclass
@@ -132,7 +169,9 @@ class Check:
     name: str
     status: str
     detail: str
-    uses: Tuple[str, ...] = ()   # profile fields this check depended on
+    uses: Tuple[str, ...] = ()       # volunteer profile fields this check depended on
+    opp_uses: Tuple[str, ...] = ()   # opportunity attributes it depended on
+    action: str = ""                 # what a coordinator must do if this is UNKNOWN
 
 
 @dataclass
@@ -153,16 +192,18 @@ class Conflict:
 @dataclass
 class Assessment:
     opportunity: Opportunity
-    concepts: Dict[str, List[str]]
-    checks: List[Check]
-    feasibility: str            # confirmed / unconfirmed / excluded
-    bridges: Dict[str, Bridge]
-    missed: List[str]
+    concepts: Dict[str, List[str]]        # derived from the record's activity text
+    candidate: bool                       # did retrieval put it forward?
+    checks: List[Check]                   # empty when not a candidate
+    feasibility: Optional[str]            # confirmed / needs_checking / excluded / None
+    bridges: Dict[str, Bridge]            # supported preferences
+    missed: List[str]                     # unsupported preferences
     conflicts: List[Conflict]
     score: float
-    fit: str                    # strong / partial / none
+    fit: str                              # strong / partial / none
     category: str
-    band: Optional[int] = None  # position of the category under the ranking policy
+    assumptions: List[str] = field(default_factory=list)  # inferred/derived facts relied on
+    band: Optional[int] = None
     rank: Optional[int] = None
 
     @property
@@ -181,11 +222,15 @@ class BrokerageResult:
     assessments: List[Assessment]
     recommended: List[Assessment]
     also_viable: List[Assessment]
-    not_relevant: List[Assessment]
     excluded: List[Assessment]
+    not_candidates: List[Assessment]
 
     def by_id(self, opp_id: str) -> Assessment:
         return next(a for a in self.assessments if a.opportunity.id == opp_id)
+
+    @property
+    def ranked(self) -> List[Assessment]:
+        return self.recommended + self.also_viable
 
 
 def to_jsonable(obj: Any) -> Any:

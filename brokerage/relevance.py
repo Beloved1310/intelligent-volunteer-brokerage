@@ -1,18 +1,20 @@
-"""Stage 4: find plausible opportunities even when the wording differs.
+"""Stage 6: preference fit, evaluated after the hard checks (FR6).
 
-Both sides are mapped onto the same concepts (knowledge.CONCEPTS). A preference
-is met when the opportunity carries the same concept, whatever words each side
-used, and the Bridge records both sets of words so the link can be challenged.
+For each stated preference: is it supported by this opportunity, not
+supported, or contradicted by a conflicting signal? Activity preferences are
+matched on shared concepts; delivery-mode preferences on the 'mode'
+attribute. Fit never overrides a failed hard check: categorisation in
+ranking.py looks at feasibility first.
 """
 from __future__ import annotations
 
 from typing import Dict, List, Tuple
 
-from .knowledge import CONFLICTS
-from .model import Bridge, Conflict, VolunteerProfile
+from .knowledge import CONFLICTS, MODE_PREFERENCES
+from .model import Bridge, Conflict, Opportunity, VolunteerProfile
 
 
-def assess_relevance(concepts: Dict[str, List[str]], vol: VolunteerProfile
+def assess_relevance(opp: Opportunity, concepts: Dict[str, List[str]], vol: VolunteerProfile
                      ) -> Tuple[Dict[str, Bridge], List[str], List[Conflict], float, str]:
     prefs = vol.preferences
     total = sum(p.weight for p in prefs.values()) or 1.0
@@ -21,8 +23,15 @@ def assess_relevance(concepts: Dict[str, List[str]], vol: VolunteerProfile
     conflicts: List[Conflict] = []
     score = 0.0
     for concept, pref in prefs.items():
-        if concept in concepts:
-            bridges[concept] = Bridge(concept, pref.evidence[0].quote, concepts[concept][0])
+        said = pref.evidence[0].quote if pref.evidence else concept
+        if concept in MODE_PREFERENCES:
+            supported = opp.mode == MODE_PREFERENCES[concept]["mode"]
+            listing = opp.attr("mode").quote
+        else:
+            supported = concept in concepts
+            listing = concepts[concept][0] if supported else ""
+        if supported:
+            bridges[concept] = Bridge(concept, said, listing)
             score += pref.weight / total
         else:
             missed.append(concept)
