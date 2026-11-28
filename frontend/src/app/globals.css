@@ -167,9 +167,6 @@ fieldset.plain { border: 0; margin: 0; padding: 0; min-width: 0; }
 .chips label:has(input:checked) { background: var(--brand-soft); border-color: var(--brand); color: var(--brand-strong); font-weight: 600; }
 .chips input { accent-color: var(--brand); margin: 0; }
 
-.segmented { display: inline-flex; padding: 4px; gap: 4px; border-radius: 999px; background: var(--surface); border: 1px solid var(--line); margin-bottom: 18px; }
-.segmented button { font: inherit; font-weight: 600; font-size: 0.92rem; border: 0; background: none; color: var(--muted); padding: 7px 16px; border-radius: 999px; cursor: pointer; }
-.segmented button[aria-pressed="true"] { background: var(--brand); color: var(--brand-ink); }
 
 /* ---- content blocks -------------------------------------------------------------- */
 .card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 20px 22px; margin-bottom: 16px; box-shadow: var(--shadow); }
@@ -306,3 +303,20 @@ tbody tr:last-child td { border-bottom: 0; }
 @media (max-width: 980px) { .layers { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 560px) { .layers { grid-template-columns: minmax(0, 1fr); } }
 q { color: var(--muted); font-style: italic; }
+
+/* ---- For coordinators: pick an opportunity, see what to do about it (D-88) ---- */
+.facts-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 10px 20px; margin: 0; }
+.facts-list div { min-width: 0; }
+.facts-list dt { font-size: 0.78rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); }
+.facts-list dd { margin: 2px 0 0; }
+.review-layout { display: grid; grid-template-columns: minmax(220px, 300px) minmax(0, 1fr); gap: 16px; align-items: start; margin-bottom: 16px; }
+.review-list section + section { margin-top: 14px; }
+.review-list ul { list-style: none; margin: 6px 0 0; padding: 0; display: grid; gap: 6px; }
+.review-list button { width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 8px; text-align: left; font: inherit; color: var(--ink); background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-sm); padding: 10px 12px; cursor: pointer; }
+.review-list button:hover { border-color: var(--brand); }
+.review-list button[aria-pressed="true"] { border-color: var(--brand); background: var(--brand-soft); box-shadow: inset 3px 0 0 var(--brand); }
+.review-list button:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
+.review-title { display: flex; align-items: center; gap: 8px; min-width: 0; font-weight: 600; }
+.review-detail { margin-bottom: 0; }
+.review-detail h2 { font-size: 1.15rem; margin: 0; }
+@media (max-width: 760px) { .review-layout { grid-template-columns: minmax(0, 1fr); } }

@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
-import { BEHIND, STORY, routeFor, type RouteDef } from "@/lib/routes";
+import { BEHIND, COORDINATOR, STORY, routeFor, type RouteDef } from "@/lib/routes";
 import { LogoMark } from "@/components/ui/LogoMark";
 import { DropdownMenu } from "./DropdownMenu";
 
@@ -17,7 +17,7 @@ function NavLink({ route, active, step }: { route: RouteDef; active?: string; st
   );
 }
 
-/** Main navigation for the journey and inspection pages. */
+/** Main navigation: the volunteer's journey, the coordinator's page, and the inspection pages. */
 export function TopNav() {
   const path = usePathname();
   const active = routeFor(path)?.href;
@@ -40,6 +40,7 @@ export function TopNav() {
             <DropdownMenu label="Journey" className="journey-menu" active={STORY.some((r) => r.href === active)}>
               {STORY.map((r, i) => <NavLink key={r.href} route={r} active={active} step={i + 1} />)}
             </DropdownMenu>
+            {COORDINATOR.map((r) => <NavLink key={r.href} route={r} active={active} />)}
             <DropdownMenu label="Behind the scenes" active={BEHIND.some((r) => r.href === active)}>
               {BEHIND.map((r) => <NavLink key={r.href} route={r} active={active} />)}
             </DropdownMenu>

@@ -84,7 +84,7 @@ When adding an entry, record a change that affects the architecture, data model,
 | D-62 | The demonstration is a guided script over the live run | Superseded by D-65 | Interview demonstration |
 | D-63 | Design decisions and limitations are shown with evidence from the run and the data | Amended by D-65 | Interview demonstration |
 | D-64 | Restrained visual design: a reasoning tool, not an AI dashboard | Amended by D-65, D-73 | Interview demonstration |
-| D-65 | One coherent page in the brief's order, instead of modes and a guided script | Amended by D-72 | Product brief |
+| D-65 | One coherent page in the brief's order, instead of modes and a guided script | Amended by D-72, D-88 | Product brief |
 | D-66 | One engine: the CLI runs the supplied case files through `brokerage/` | Superseded by D-82 | Product brief |
 | D-67 | Every opportunity is checked, so every exclusion has its real reason | Accepted | Product brief |
 | D-68 | Distance is a hard check, not a tie-break | Accepted | Product brief |
@@ -107,6 +107,7 @@ When adding an entry, record a change that affects the architecture, data model,
 | D-85 | Document the API with OpenAPI and a local Swagger UI, tested against the server | Accepted | API documentation |
 | D-86 | Deploy as one Vercel project: static pages plus one Python function per API route | Accepted | Deployment |
 | D-87 | The honest framing is required wording, and its test proves it catches weaker versions | Accepted | Demonstration |
+| D-88 | The coordinator gets their own heading: empty until the volunteer acts, then pick an opportunity | Accepted | Coordinator workflow |
 
 ---
 
@@ -759,7 +760,7 @@ When adding an entry, record a change that affects the architecture, data model,
 *Commit links for this phase will be added once the work is committed.*
 
 ### D-65 · One coherent page in the brief's order, instead of modes and a guided script
-`Amended by D-72` · supersedes D-62 · amends D-49, D-53, D-63 and D-64
+`Amended by D-72, D-88` · supersedes D-62 · amends D-49, D-53, D-63 and D-64
 
 - **Context.** The product brief asks for *one simple, coherent interactive experience rather than a collection of dashboard widgets or unrelated pages*. It also sets out the order the panel should follow: the idea, what the volunteer wants, what was understood, how roles are found and checked, the ranking, what the coordinator verifies, Case B, and the limits. The page had grown six modes plus a twelve-beat guided script.
 - **Decision.**
@@ -1174,7 +1175,7 @@ When adding an entry, record a change that affects the architecture, data model,
   - *Frontend on Vercel and the API elsewhere.* Two deployments, CORS and two URLs, for no gain at this size.
   - *Let Vercel build Next.js natively.* Then Vercel and `app.py` would serve different artefacts.
 - **Consequences.**
-  - Every push can deploy, with a preview URL per branch.
+  - Production is live at [https://intelligent-volunteer-brokerage-fro.vercel.app/](https://intelligent-volunteer-brokerage-fro.vercel.app/). Every push can deploy, with a preview URL per branch.
   - The link is public, with no sign-in: acceptable only for fictional data (D-38 still applies).
   - Vercel's Hobby plan is for non-commercial use.
   - Vercel records request metadata (paths and statuses), though never bodies, because the handler prints nothing. This is weaker than running locally, where nothing is recorded (NFR12).
@@ -1204,6 +1205,40 @@ When adding an entry, record a change that affects the architecture, data model,
 - **Consequences.** These phrases can change only through a new decision entry, not a copy edit. Other guide text stays free to be reworded under D-73.
 - **What no test can catch.** A sentence that keeps every phrase but undermines it ("…not a claim that every volunteer feels the same, though most do"), or an edit that loosens `data/required_framing.json` itself. Both are left to review, which is why changing the file needs a decision entry.
 
+### D-88 · The coordinator gets their own heading: empty until the volunteer acts, then pick an opportunity
+`Accepted` · amends D-65 · commit: (to be added)
+
+- **Context.** The coordinator's view sat in two places: a **For the coordinator** toggle on the volunteer's Matches page, and the "Before referral" step in the journey. The owner wanted the coordinator to have their own heading in the top bar, empty until a volunteer has asked for something, and then able to choose which opportunity to look at.
+
+  The question was whether that needs state. A real coordinator inbox, with requests from many volunteers seen later by someone else, would need server storage, sign-in, consent and retention rules. That reverses NFR12 and D-38, and the brief says "do not add unnecessary personal-data storage". The same workflow inside one browser needs none of that.
+- **Decision.** Build the in-browser version.
+  - **Three headings.** The top bar shows **Journey**, **For coordinators** and **Behind the scenes**. The journey is the volunteer's story, now seven steps. "Before referral" and the coordinator toggle become one page at `/coordinator`, so nothing is shown twice. Matches shows only the volunteer's cards, plus a link to the coordinator page.
+  - **Empty until a person acts.** The app still opens on Case A, already run, so the journey pages have something to show. `BrokerProvider` tracks one flag, `hasVolunteerInput`:
+    - false for the automatic opening and after **Start over**
+    - true after anything a person does: sending a request, correcting a value, applying a change
+
+    It lives in memory like the journey, so nothing is stored or shared.
+  - **Choose an opportunity.** The page shows:
+    - what the broker understood about the volunteer, as values, without their own words (as in the coordinator API audience, NFR12)
+    - every opportunity, grouped as the engine sorted them: matched (by rank), possible but not in the top three, and ruled out
+
+    Choosing one shows what to do about it. A match shows its verdict, what to ask the organisation and the volunteer, why it ranks there, and anything worth confirming. A possible role shows why it isn't recommended and what is open. A ruled-out role shows the hard requirement it fails. The top match is selected first, and the choice survives a rerun as long as that role is still listed.
+  - **The ranking rule moves here.** Choosing a policy is the coordinator's decision, so the control left the volunteer's page.
+  - **The guide.** The journey sections in `data/demo_guide.json` are numbered 1–7. The coordinator section keeps its words, with `"heading": "For coordinators"` instead of a step number.
+- **Checked.** The browser check gained a flow: on a fresh visit the page says "No volunteer to review yet". After the volunteer sends their request, it fills in, reached through the top bar without a reload. The top match is selected first, and choosing a ruled-out role shows its reason (15/15). These were also checked by hand:
+  - **Start over** empties the page again.
+  - A match with open checks shows who to ask.
+  - Matches no longer has the toggle.
+  - The verdict no longer gets a second full stop. The engine's reworded verdict already ends in one, and the old card added another.
+- **Alternatives.**
+  - *Keep "Before referral" in the journey as well.* The same content would appear twice, under two names.
+  - *Empty until the form is submitted, not after any action.* Then a correction or applying Case B would leave the coordinator with nothing, though the volunteer has clearly acted.
+  - *A real coordinator inbox.* That's the product, not the prototype, and it is an open question below.
+- **Consequences.**
+  - The demonstration's order changes: the coordinator is shown from the top bar after Matches. The runbook says so.
+  - One browser still plays both roles. It shows the coordinator's workflow, not the separation between two people.
+- **Revisit when** volunteers and coordinators are different people on different devices. That needs the inbox, storage, sign-in and retention described in Open questions.
+
 ---
 
 ## Open questions and likely next decisions
@@ -1215,5 +1250,12 @@ When adding an entry, record a change that affects the architecture, data model,
 - **Removing `web/`.** Since D-72 the original page is only a fallback for when `frontend/` hasn't been built. Once the Next build is part of the setup, removing `web/` would leave one interface.
 - **Schemas for the other data files.** D-80 covers the cases and the catalogue. `scenarios.json`, `evaluation_tests.json`, `concepts.json`, `ranking_policy.json` and `demo_guide.json` are still checked only by code (D-33, D-51). Moving those checks into schemas would let an editor check every data file.
 - **Interface check in CI.** `npm run build` and `npm run check:browser` (D-79) should join the automated suite once the project has CI, with a pinned Chromium. `python evaluate.py` is already CI-ready (D-41).
+- **A real coordinator inbox.** D-88 shows the coordinator's workflow in one browser. For volunteers and coordinators to be different people, the app needs:
+  - stored requests, with a status (new, reviewed, referred) and the opportunities each matched
+  - sign-in, with roles
+  - the volunteer's consent, and a retention and deletion policy for their statements
+  - a database: Vercel has no disk
+
+  It reverses NFR12 (nothing is stored), so it needs its own decision.
 - **Enforcing audiences.** Audiences are chosen by the viewer (D-38). Tying them to authenticated roles, and storing volunteer statements separately, is the first production change.
 - **An embedding retriever.** The interface exists (D-34). The open question is how its proposals are explained to the panel, for example "proposed because it is semantically close to …", since a proposal is not evidence.

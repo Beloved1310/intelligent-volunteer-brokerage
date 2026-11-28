@@ -16,6 +16,8 @@ python app.py
 
 Open [http://127.0.0.1:8000](http://127.0.0.1:8000). The app opens on Case A. If you have been exploring, choose **Start over** in the journey strip.
 
+Without a local setup, present from the deployed copy at [https://intelligent-volunteer-brokerage-fro.vercel.app/](https://intelligent-volunteer-brokerage-fro.vercel.app/). It runs the same engine. Keep the local server as a fallback in case the venue's network is unreliable.
+
 You can check the demo before presenting:
 
 ```sh
@@ -32,10 +34,10 @@ Use **Next** at the bottom of each page or select a page from the top navigation
 | 2 | Tell us | “Here is Case A in the volunteer's own words.” | The statement. |
 | 3 | Heard | “The app separates must-haves, preferences and things it does not know yet.” | Show where values came from. Edit a value, then open **Compared with the case file**. The difference is how “ideally” is weighted. |
 | 4 | Checked | “Roles are found from what they involve, then checked against the volunteer's needs.” | Point out a shared concept such as “one to one” and “individually”. Open **Show reasons** to inspect checks. |
-| 5 | Matches | “Fit and feasibility are separate. A preference conflict does not automatically exclude a role.” | Show a recommendation with something still to confirm. Switch to **For the coordinator** and open **Ranking rule**. |
-| 6 | Next steps | “Each open question says who can answer it.” | Show which details the organisation must confirm and which to ask the volunteer. |
-| 7 | Life changes | “The same volunteer's circumstances changed; the app reran the same checks.” | Choose **Apply this change**. Compare the before and after results and show the check that changed. |
-| 8 | Limits | “These are the limits of this demonstration and the questions to research before a pilot.” | The evidence figures and research questions. |
+| 5 | Matches | “Fit and feasibility are separate. A preference conflict does not automatically exclude a role.” | Show a recommendation with something still to confirm. |
+| – | For coordinators (top bar) | “The coordinator sees the same run from their side. Each open question says who can answer it.” | Choose **Form-filling volunteer**: the distance to confirm with the organisation. Choose a ruled-out role to show its reason. Open **Ranking rule**. |
+| 6 | Life changes | “The same volunteer's circumstances changed; the app reran the same checks.” | Choose **Apply this change**. Compare the before and after results and show the check that changed. |
+| 7 | Limits | “These are the limits of this demonstration and the questions to research before a pilot.” | The evidence figures and research questions. |
 
 ## Questions you may be asked
 

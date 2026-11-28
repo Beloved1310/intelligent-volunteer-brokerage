@@ -21,9 +21,15 @@ export const NAV: RouteGroup[] = [
       { href: "/understood", label: "What we heard", section: "understood", needsRun: true },
       { href: "/checked", label: "Role checks", section: "checked", needsRun: true },
       { href: "/recommendations", label: "Matches", section: "recommendations", needsRun: true },
-      { href: "/coordinator", label: "Before referral", section: "coordinator", needsRun: true },
       { href: "/change", label: "When circumstances change", section: "change", needsRun: true },
       { href: "/limits", label: "Limits", section: "limits", needsRun: false },
+    ],
+  },
+  {
+    // The coordinator's side of the broker (D-88). One page, so the top bar shows it as a plain link.
+    title: "For coordinators",
+    routes: [
+      { href: "/coordinator", label: "For coordinators", section: "coordinator", needsRun: true },
     ],
   },
   {
@@ -39,8 +45,10 @@ export const NAV: RouteGroup[] = [
 ];
 
 export const ROUTES: RouteDef[] = NAV.flatMap((g) => g.routes);
-export const STORY = NAV[0].routes;
-export const BEHIND = NAV[1].routes;
+const group = (title: string) => NAV.find((g) => g.title === title)?.routes ?? [];
+export const STORY = group("Journey");
+export const COORDINATOR = group("For coordinators");
+export const BEHIND = group("Behind the scenes");
 
 const normalise = (path: string) => (path.length > 1 ? path.replace(/\/+$/, "") : path);
 
@@ -51,7 +59,10 @@ export function neighbours(path: string): { prev?: RouteDef; next?: RouteDef } {
   return i < 0 ? {} : { prev: ROUTES[i - 1], next: ROUTES[i + 1] };
 }
 
-/** Position in the story (1-based), or undefined for "Behind the scenes" pages. */
+/** The heading a page sits under: "Journey", "For coordinators" or "Behind the scenes". */
+export const groupFor = (path: string) => NAV.find((g) => g.routes.some((r) => r.href === normalise(path)))?.title;
+
+/** Position in the story (1-based), or undefined for pages outside the journey. */
 export function storyStep(path: string): number | undefined {
   const i = STORY.findIndex((r) => r.href === normalise(path));
   return i < 0 ? undefined : i + 1;

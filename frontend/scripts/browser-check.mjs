@@ -3,11 +3,15 @@
 //   python app.py                 # in another terminal, after `npm run build`
 //   npm run check:browser         # BROKER_URL and CHROME override the defaults
 //
-// It drives a real page through the flows most likely to break: applying Case B, a failed
-// run (the form must stay put and say why), and an unreachable broker (Try again must recover).
+// It drives a real page through the flows most likely to break:
+//   0. the required framing is visible on the home page (D-87)
+//   1. applying Case B explains the change
+//   2. the coordinator page is empty until the volunteer asks, then lets them pick an opportunity (D-88)
+//   3. a failed run keeps the form in place and says why
+//   4. an unreachable broker offers Try again, which recovers
 // Needs Node 20+ and a local Chrome or Chromium.
 import { spawn } from "node:child_process";
-import { mkdtempSync, rmSync } from "node:fs";
+import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
@@ -59,6 +63,16 @@ const results = [];
 const check = (name, ok, extra = "") => { results.push(ok); console.log(`${ok ? "PASS" : "FAIL"}  ${name}${extra ? "  — " + extra : ""}`); };
 await send("Page.enable"); await send("Runtime.enable");
 
+// 0. The honest framing the brief requires is visible on the home page (D-87). The phrases are
+//    shared with tests/test_demo.py through data/required_framing.json.
+const framing = JSON.parse(readFileSync(new URL("../../data/required_framing.json", import.meta.url), "utf-8"));
+const phrases = Object.entries(framing).filter(([k]) => !k.startsWith("_")).flatMap(([, v]) => v);
+await send("Page.navigate", { url: `${BASE}/` });
+await until("!!document.querySelector('.principle')");
+const home = await evaluate("document.querySelector('main').innerText");   // innerText: only what is visible
+const missing = phrases.filter((p) => !home.includes(p));
+check(`home page shows all ${phrases.length} required framing phrases`, missing.length === 0, missing.join("; "));
+
 // 1. Case B through the page: before/after, and next steps read as complete instructions.
 await send("Page.navigate", { url: `${BASE}/change` });
 await until("[...document.querySelectorAll('button')].some(b => b.innerText.includes('Apply this change'))");
@@ -70,7 +84,22 @@ check("Digital access buddy explained as no longer possible", /Digital access bu
 check("next steps are complete instructions", /\((organisation|volunteer)\): Confirm/.test(changeText) && !/ask the (organisation|volunteer) Confirm/.test(changeText));
 check("still-unknown list comes from the engine", /Form-filling volunteer: .*distance/i.test(changeText));
 
-// 2. A failed run keeps the person on the form and says why.
+// 2. For coordinators (D-88): empty on a fresh visit, filled once the volunteer sends a request.
+await send("Page.navigate", { url: `${BASE}/coordinator` });
+check("coordinator page is empty before any request", await until("document.querySelector('main').innerText.includes('No volunteer to review yet')"));
+await send("Page.navigate", { url: `${BASE}/input` });
+await until("!!document.querySelector('#statement')");
+await sleep(500);
+await evaluate("document.querySelector('form').requestSubmit()");
+await until("location.pathname.startsWith('/understood')");
+// Through the top bar, as a person would: a full reload would start a new, empty journey.
+await evaluate("document.querySelector('.main-nav a[href=\"/coordinator\"]').click()");
+check("coordinator page fills in after the request", await until("!!document.querySelector('.review-detail') && document.querySelector('main').innerText.includes('What the broker understood')"));
+check("the top match is selected first", await until("(document.querySelector('.review-list button[aria-pressed=\"true\"]')||{}).innerText?.includes('Digital access buddy')"));
+const ruledOut = await evaluate("(() => { const b = [...document.querySelectorAll('.review-list section')].find(s => s.textContent.startsWith('Ruled out'))?.querySelector('button'); if (!b) return ''; b.click(); return b.innerText.split('\\n')[0]; })()");
+check("choosing a ruled-out role shows why", !!ruledOut && await until("document.querySelector('.review-detail').innerText.includes('Ruled out by a hard requirement')"), ruledOut);
+
+// 3. A failed run keeps the person on the form and says why.
 await send("Fetch.enable", { patterns: [{ urlPattern: "*/api/run*" }] });
 handlers.push((msg) => {
   if (msg.method === "Fetch.requestPaused") {
@@ -88,7 +117,7 @@ check("stayed on /input after failure", (await evaluate("location.pathname")).st
 await send("Fetch.disable");
 handlers.length = 0;
 
-// 3. If /api/meta fails, the page offers Try again, and it recovers.
+// 4. If /api/meta fails, the page offers Try again, and it recovers.
 let failMeta = true;
 await send("Fetch.enable", { patterns: [{ urlPattern: "*/api/meta*" }] });
 handlers.push((msg) => {

@@ -12,6 +12,10 @@ interface BrokerState {
   views: Views | null;
   /** The journey the current `views` were computed from. */
   steps: Action[];
+  /** False for the automatic Case A opening and after Start over; true once a person has acted
+   *  (sent a request, corrected a value, applied a change). The coordinator page waits for this.
+   *  It lives only in memory, like the journey: nothing is stored (NFR12). */
+  hasVolunteerInput: boolean;
   busy: boolean;
   error: string;
   /** Replace the journey with these steps and rerun. Resolves true if the engine answered. */
@@ -35,6 +39,7 @@ export function BrokerProvider({ children }: { children: ReactNode }) {
   const [meta, setMeta] = useState<Meta | null>(null);
   const [views, setViews] = useState<Views | null>(null);
   const [steps, setSteps] = useState<Action[]>([]);
+  const [hasVolunteerInput, setHasVolunteerInput] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [evaluation, setEvaluation] = useState<Evaluation | null>(null);
@@ -43,8 +48,10 @@ export function BrokerProvider({ children }: { children: ReactNode }) {
   const confirmed = useRef<Action[]>([]);
   const intended = useRef<Action[]>([]);
   const evaluationRequest = useRef<Promise<boolean> | null>(null);
+  const actedOnConfirmed = useRef(false);   // whether the confirmed journey includes a person's input
 
-  const run = useCallback(async (next: Action[]): Promise<boolean> => {
+  /** Replay `next`. `acted`: whether this journey includes something a person did. */
+  const execute = useCallback(async (next: Action[], acted: boolean): Promise<boolean> => {
     if (!meta) return false;
     const id = ++latestRequest.current;
     intended.current = next;
@@ -53,8 +60,10 @@ export function BrokerProvider({ children }: { children: ReactNode }) {
       const result = await runJourney(next, meta.default_policy);
       if (id !== latestRequest.current) return false;   // a newer request superseded this one
       confirmed.current = next;
+      actedOnConfirmed.current = acted;
       setViews(result);
       setSteps(next);
+      setHasVolunteerInput(acted);
       setError("");
       return true;
     } catch (e) {
@@ -68,6 +77,8 @@ export function BrokerProvider({ children }: { children: ReactNode }) {
     }
   }, [meta]);
 
+  const run = useCallback((next: Action[]) => execute(next, true), [execute]);
+
   const push = useCallback((a: Action) => run([...intended.current, a]), [run]);
 
   const undo = useCallback(async () => {
@@ -75,8 +86,9 @@ export function BrokerProvider({ children }: { children: ReactNode }) {
     return current.length > 1 ? run(current.slice(0, -1)) : false;
   }, [run]);
 
+  // The opening, and Start over: Case A on screen, but nobody has asked for anything yet.
   const startCaseA = useCallback(
-    async () => (meta ? run([describe(meta.cases.A.statement)]) : false), [meta, run]);
+    async () => (meta ? execute([describe(meta.cases.A.statement)], false) : false), [meta, execute]);
 
   const loadMeta = useCallback(async () => {
     try {
@@ -90,9 +102,9 @@ export function BrokerProvider({ children }: { children: ReactNode }) {
   const retry = useCallback(async () => {
     setError("");
     if (!meta) await loadMeta();
-    else if (confirmed.current.length) await run(confirmed.current);
+    else if (confirmed.current.length) await execute(confirmed.current, actedOnConfirmed.current);
     else await startCaseA();
-  }, [meta, loadMeta, run, startCaseA]);
+  }, [meta, loadMeta, execute, startCaseA]);
 
   const loadEvaluation = useCallback(() => {
     if (evaluation) return Promise.resolve(true);
@@ -122,9 +134,10 @@ export function BrokerProvider({ children }: { children: ReactNode }) {
   }, [meta, startCaseA]);
 
   const value = useMemo<BrokerState>(() => ({
-    meta, views, steps, busy, error, run, push, undo, startCaseA, retry, clearError,
+    meta, views, steps, hasVolunteerInput, busy, error, run, push, undo, startCaseA, retry, clearError,
     evaluation, loadEvaluation,
-  }), [meta, views, steps, busy, error, run, push, undo, startCaseA, retry, clearError, evaluation, loadEvaluation]);
+  }), [meta, views, steps, hasVolunteerInput, busy, error, run, push, undo, startCaseA, retry, clearError,
+    evaluation, loadEvaluation]);
 
   return <BrokerContext.Provider value={value}>{children}</BrokerContext.Provider>;
 }

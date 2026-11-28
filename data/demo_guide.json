@@ -38,22 +38,22 @@
       "caption": "See up to three matches. Fit and feasibility are shown separately."
     },
     {
-      "id": "coordinator",
-      "number": 6,
-      "title": "Before referral",
-      "caption": "See what needs confirming and who to ask."
-    },
-    {
       "id": "change",
-      "number": 7,
+      "number": 6,
       "title": "When circumstances change",
       "caption": "Case B changes online availability. The broker checks the same roles again."
     },
     {
       "id": "limits",
-      "number": 8,
+      "number": 7,
       "title": "What this prototype cannot do",
       "caption": "See what this prototype cannot confirm and what to learn before a pilot."
+    },
+    {
+      "id": "coordinator",
+      "title": "Review the volunteer's matches",
+      "caption": "Choose an opportunity to see what to confirm, and who to ask, before referral.",
+      "heading": "For coordinators"
     }
   ],
   "understanding_limits": "The broker recognises a fixed set of phrases. It lists other wording as not understood; it does not guess.",

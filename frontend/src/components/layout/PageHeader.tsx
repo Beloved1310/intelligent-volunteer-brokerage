@@ -1,6 +1,6 @@
 "use client";
 import { usePathname } from "next/navigation";
-import { STORY, routeFor, storyStep } from "@/lib/routes";
+import { STORY, groupFor, routeFor, storyStep } from "@/lib/routes";
 import { useBroker } from "@/state/BrokerProvider";
 import { pageArt } from "@/lib/pageArt";
 import { CommunityIllustration } from "@/components/ui/CommunityIllustration";
@@ -21,7 +21,7 @@ export function PageHeader({ title, caption }: { title?: string; caption?: strin
             <span className="eyebrow">Step {step} of {STORY.length}</span>
             <span className="bar"><span style={{ width: `${(step / STORY.length) * 100}%` }} /></span>
           </div>
-        ) : <span className="eyebrow">Behind the scenes</span>}
+        ) : <span className="eyebrow">{groupFor(path) ?? "Behind the scenes"}</span>}
         <h1>{title ?? section?.title ?? route?.label}</h1>
         {text && <p className="caption">{text}</p>}
       </div>

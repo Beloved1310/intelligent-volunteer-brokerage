@@ -4,7 +4,8 @@ export type CheckName = "availability" | "mode" | "distance" | "eligibility";
 
 // ---- /api/meta ---------------------------------------------------------------------
 
-export interface GuideSection { id: string; number: number; title: string; caption?: string }
+/** `number` is the step in the volunteer's journey; sections outside it (For coordinators) have a `heading` instead. */
+export interface GuideSection { id: string; number?: number; heading?: string; title: string; caption?: string }
 export interface DesignDecision { id: string; title: string; rule: string; refs: string[] }
 export interface Limitation { id: string; title: string; detail: string; fact: string; next: string }
 

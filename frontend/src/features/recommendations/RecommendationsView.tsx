@@ -1,30 +1,20 @@
 "use client";
-import { useState } from "react";
+import Link from "next/link";
 import { useLatestStep } from "@/state/BrokerProvider";
-import { CoordinatorCard, NoResult, VolunteerCard } from "./cards";
+import { NoResult, VolunteerCard } from "./cards";
 import { OtherOutcomes } from "./OtherOutcomes";
-import { PolicyPanel } from "./PolicyPanel";
 
-type Perspective = "volunteer" | "coordinator";
-const PERSPECTIVES: [Perspective, string][] = [["volunteer", "For the volunteer"], ["coordinator", "For the coordinator"]];
-
+/** The volunteer's matches. The coordinator's view of the same run has its own page (D-88). */
 export function RecommendationsView() {
   const step = useLatestStep();
   const story = step.output.story;
-  const [perspective, setPerspective] = useState<Perspective>("volunteer");
-  const MatchCard = perspective === "volunteer" ? VolunteerCard : CoordinatorCard;
   return (
     <>
-      <div className="segmented" role="group" aria-label="View">
-        {PERSPECTIVES.map(([k, label]) => (
-          <button key={k} type="button" aria-pressed={perspective === k} onClick={() => setPerspective(k)}>{label}</button>
-        ))}
-      </div>
       {story.recommendations.length
-        ? story.recommendations.map((r) => <MatchCard key={r.title} r={r} />)
+        ? story.recommendations.map((r) => <VolunteerCard key={r.title} r={r} />)
         : <NoResult result={step.output.no_result} />}
-      <PolicyPanel current={step.output.policy} alternative={step.policy_alternative} />
       <OtherOutcomes story={story} />
+      <p className="hint">Coordinators: what to confirm, and who to ask, is under <Link href="/coordinator">For coordinators</Link>.</p>
     </>
   );
 }

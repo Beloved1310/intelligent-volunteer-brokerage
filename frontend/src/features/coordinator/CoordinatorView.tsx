@@ -1,30 +1,49 @@
 "use client";
-import { Badge } from "@/components/ui/Badge";
-import { BulletList } from "@/components/ui/BulletList";
-import { useLatestStep, useMeta } from "@/state/BrokerProvider";
+// The coordinator's page (D-88): empty until a volunteer has asked for something, then the
+// volunteer's needs, every opportunity to choose from, and what to do about the chosen one.
+// Everything shown is the engine's; the page only groups it and remembers which one is open.
+import Link from "next/link";
+import { useState } from "react";
+import { Card } from "@/components/ui/Card";
+import { useBroker, useLatestStep, useMeta } from "@/state/BrokerProvider";
+import { OpportunityDetail } from "./OpportunityDetail";
+import { OpportunityList } from "./OpportunityList";
+import { PolicyPanel } from "./PolicyPanel";
+import { VolunteerSummary } from "./VolunteerSummary";
+import { opportunitiesOf } from "./opportunities";
+
+function NothingYet() {
+  return (
+    <Card title="No volunteer to review yet">
+      <p>When a volunteer sends their request, their matches appear here, with what to confirm and who to ask before referral.</p>
+      <Link className="btn primary" href="/input">Go to the volunteer request</Link>
+    </Card>
+  );
+}
 
 export function CoordinatorView() {
-  const recs = useLatestStep().output.story.recommendations;
+  const { hasVolunteerInput } = useBroker();
+  if (!hasVolunteerInput) return <NothingYet />;
+  return <Review />;
+}
+
+function Review() {
+  const step = useLatestStep();
   const rule = useMeta().guide.design_decisions.find((d) => d.id === "human_confirmation")?.rule;
-  if (!recs.length) return <p className="muted">No suitable roles to review.</p>;
+  const items = opportunitiesOf(step.output.story);
+  const [chosen, setChosen] = useState<string>();
+  // Keep the choice while it still exists; after a change, fall back to the top match.
+  const selected = items.find((o) => o.title === chosen) ?? items[0];
   return (
     <>
-      <div className="stack">
-        {recs.map((r) => {
-          const ready = !r.check_with_organisation.length && !r.ask_the_volunteer.length;
-          return (
-            <article key={r.title} className="card todo">
-              <div className="match-head"><span className="rank">{r.rank}</span><h3>{r.title}</h3><Badge label={r.status} /></div>
-              {ready ? <p className="ok">No open checks. A coordinator can decide whether to refer.</p> : (
-                <div className="grid2">
-                  <div><p className="label">Ask the organisation</p><BulletList items={r.check_with_organisation} empty="Nothing." /></div>
-                  <div><p className="label">Ask the volunteer</p><BulletList items={r.ask_the_volunteer} empty="Nothing." /></div>
-                </div>
-              )}
-            </article>
-          );
-        })}
-      </div>
+      <VolunteerSummary heard={step.output.heard} />
+      {items.length ? (
+        <div className="review-layout">
+          <OpportunityList items={items} selected={selected?.title} onSelect={setChosen} />
+          {selected && <OpportunityDetail o={selected} />}
+        </div>
+      ) : <p className="muted">No opportunities to review.</p>}
+      <PolicyPanel current={step.output.policy} alternative={step.policy_alternative} />
       {rule && <p className="hint">{rule}</p>}
     </>
   );

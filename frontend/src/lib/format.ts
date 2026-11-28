@@ -36,6 +36,12 @@ export function describeValue(v: unknown): string {
 
 export const capitalise = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
+/** Text from the engine as a sentence: a full stop is added only if it doesn't end in one. */
+export function asSentence(s: string): string {
+  const text = s.trim();
+  return [".", "!", "?"].some((end) => text.endsWith(end)) ? text : `${text}.`;
+}
+
 export const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
 
 /** Fill {placeholders} in a guide sentence with figures the server computed. */

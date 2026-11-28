@@ -6,6 +6,8 @@ The app shows its reasoning. It keeps facts, assumptions and missing information
 
 This is a prototype for the TeamKinetic and NTU KTP exercise. It runs locally, or as one Vercel deployment. It uses fictional listings and cases; it is not connected to TeamKinetic or intended for live referrals.
 
+**Live demo:** [intelligent-volunteer-brokerage-fro.vercel.app](https://intelligent-volunteer-brokerage-fro.vercel.app/) · [API docs](https://intelligent-volunteer-brokerage-fro.vercel.app/api/docs)
+
 ## Start the app
 
 You need Python 3.9 or later and Node.js 18.18 or later.
@@ -41,16 +43,17 @@ The main pages follow a volunteer's journey:
 2. **What the volunteer wants to contribute:** the supplied Case A statement, which you can edit.
 3. **What the broker understood:** hard requirements, preferences and uncertain information, with the source of each value and controls to correct it.
 4. **How it found and checked opportunities:** roles found from what they involve, with availability, mode, distance and eligibility checked.
-5. **Recommendations:** up to three matches, shown from the volunteer's or coordinator's point of view.
-6. **What the coordinator needs to verify:** questions for the organisation and the volunteer.
-7. **When circumstances change:** Case B applied to the same journey, with the before-and-after results.
-8. **Limitations and research:** what the prototype cannot establish and what to learn before a pilot.
+5. **Recommendations:** up to three matches, in the volunteer's own terms.
+6. **When circumstances change:** Case B applied to the same journey, with the before-and-after results.
+7. **Limitations and research:** what the prototype cannot establish and what to learn before a pilot.
+
+**For coordinators**, in the top bar, is the coordinator's side of the same run. It stays empty until a volunteer sends a request or changes something. It then shows what the broker understood about the volunteer, and every opportunity to choose from: matched, possible but not in the top three, or ruled out. Choosing one shows what to do about it: the verdict, what to ask the organisation and the volunteer, why it ranks where it does, and the ranking rule. It reads the journey in this browser only. Nothing is stored or shared between people (D-88).
 
 The **Behind the scenes** menu contains the keyword-search comparison and inspection pages for the decision trace, evidence layers, design decisions and behaviour checks. [docs/DEMO.md](docs/DEMO.md) is the presenter's runbook.
 
 ## API
 
-With the server running, open [http://127.0.0.1:8000/api/docs](http://127.0.0.1:8000/api/docs) for interactive API documentation. The OpenAPI file is at [docs/api/openapi.json](docs/api/openapi.json).
+With the server running, open [http://127.0.0.1:8000/api/docs](http://127.0.0.1:8000/api/docs) for interactive API documentation, or use the deployed copy at [intelligent-volunteer-brokerage-fro.vercel.app/api/docs](https://intelligent-volunteer-brokerage-fro.vercel.app/api/docs). The OpenAPI file is at [docs/api/openapi.json](docs/api/openapi.json).
 
 | Route | Purpose |
 |---|---|
@@ -63,17 +66,17 @@ The API documentation and Swagger UI are stored locally, so they work without a 
 
 ## Deploy to Vercel
 
-The whole app deploys as one Vercel project from this GitHub repository: the pages, the API and the API documentation, on one URL.
+The whole app deploys as one Vercel project from this GitHub repository: the pages, the API and the API documentation, on one URL. The production deployment is at [https://intelligent-volunteer-brokerage-fro.vercel.app/](https://intelligent-volunteer-brokerage-fro.vercel.app/).
 
 1. In Vercel, choose **Add New → Project** and import this repository.
 2. Leave **Root Directory** as the repository root. Everything else comes from [vercel.json](vercel.json), so leave the other settings empty.
 3. Deploy. Every push to GitHub then deploys again, with a preview URL for each branch.
 
-After the first deploy, open these to check it:
+After a deploy, open these to check it:
 
-- `/` the app (it opens on Case A)
-- `/api/docs` the API documentation
-- `/api/meta` raw JSON from the engine
+- [`/`](https://intelligent-volunteer-brokerage-fro.vercel.app/) the app (it opens on Case A)
+- [`/api/docs`](https://intelligent-volunteer-brokerage-fro.vercel.app/api/docs) the API documentation
+- [`/api/meta`](https://intelligent-volunteer-brokerage-fro.vercel.app/api/meta) raw JSON from the engine
 
 How it fits together:
 
