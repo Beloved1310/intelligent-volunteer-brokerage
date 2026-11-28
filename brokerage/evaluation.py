@@ -1,4 +1,16 @@
-"""Replay scenarios and check their expected results. Unknown expectation keys fail validation."""
+"""Replay scenarios and check their expected results. Unknown expectation keys fail validation.
+
+Expectation keys (one checker each, registered with @expectation):
+  top, includes, not_recommended          which roles are (or are not) recommended
+  match_level, relevance, feasibility     {id: level} / {id: status}
+  check, flipped                          check results, and changes at this step
+  entered, left, caused_by                top-three changes and the fields that caused them
+  candidate, bridge, conflict             retrieval and preference fit evidence
+  eligibility, confirm_contains           what the coordinator is told to confirm
+  no_online_recommended, no_result, all_candidates_excluded
+  text_contains, text_excludes            phrases over every sentence about a role
+  keyword_misses, keyword_returns_unsuitable   the keyword-search comparison
+"""
 from __future__ import annotations
 
 import json
