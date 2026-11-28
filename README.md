@@ -6,14 +6,18 @@ Python 3.9 or later, standard library only. No account, API key, internet connec
 
 ## The simulation application (new)
 
-An interactive brokerage simulation, built in `brokerage/`, with a local web interface:
+An interactive brokerage simulation, built in `brokerage/`, with a local web interface. It opens on a volunteer already run through the pipeline and tells the story in six steps: what we heard, opportunities considered, feasibility, match reasoning, recommendation, and coordinator action.
+
+Press **Change circumstance** (online volunteering → not available) and the same pipeline reruns. The page then shows the previous and new recommendations and explains why they changed. You can also switch to the **coordinator view**, **compare with simple search**, the **full decision trace**, or the **evaluation** panel. The evaluation panel has eight tests of designed behaviour, with each test's expected and actual behaviour, its result and its limits.
 
 ```
-python app.py        # then open http://127.0.0.1:8000
-python evaluate.py   # replay every demonstration scenario and check its stated outcomes
+python app.py           # then open http://127.0.0.1:8000
+python evaluate.py -v   # the evaluation panel and every scenario's stated outcomes
 ```
 
-Describe a volunteer in ordinary words, change their circumstances (for example, Case A → Case B), correct the interpretation, and inspect every stage: interpreted needs → candidates → hard checks → preference fit → uncertainty → ranking → recommendation → explanation. It includes a coordinator view and a side-by-side comparison with naive keyword search. See [ARCHITECTURE.md](ARCHITECTURE.md) for how each requirement maps onto the code, and [docs/DECISIONS.md](docs/DECISIONS.md) for the engineering decisions behind it and the alternatives that were rejected.
+These tests show that the prototype behaves as designed, on fictional data. They don't show that it works in the real world.
+
+See [ARCHITECTURE.md](ARCHITECTURE.md) for the pipeline, the domain model and how each requirement maps onto the code, and [docs/DECISIONS.md](docs/DECISIONS.md) for the engineering decisions behind it and the alternatives that were rejected.
 
 The command-line prototype below is the earlier version. It is kept for comparison.
 
