@@ -1,10 +1,9 @@
 "use strict";
 // Presentation only. The page keeps the journey as a list of actions, sends it to
-// /api/run, and renders the three audience payloads the server returns into four
-// areas: volunteer view, scenario controls, coordinator view and decision trace.
-// It makes no matching, feasibility or ranking decision of its own (NFR5).
+// /api/run, and renders what the brokerage returns. It makes no matching,
+// feasibility or ranking decision of its own (NFR5): every sentence, status and
+// reason on the page comes from the server.
 
-const EXAMPLE = "I would like to help people one to one, ideally using my digital skills. I can only volunteer weekday evenings. Online is fine, but I cannot travel more than three miles.";
 const STAGES = [
   ["input", "INPUT", "What the volunteer said"],
   ["interpretation", "INTERPRETATION", "What the system understood, with the words behind it"],
@@ -16,22 +15,27 @@ const STAGES = [
   ["explanation", "EXPLANATION", "Evidence-based reasons"],
   ["decision_support", "DECISION SUPPORT", "What the coordinator must do before referral"],
 ];
-const CHECKS = ["availability", "mode", "distance", "eligibility", "exclusions"];
+const CHECKS = ["availability", "mode", "distance", "eligibility"];
+const CHANGE_OFF = "I can no longer volunteer online.";
+const CHANGE_ON = "I can volunteer online again.";
 
 let META = null;
 let STEPS = [];
-let VIEWS = null;   // {volunteer, coordinator, panel}: one replay, three payloads
+let VIEWS = null;   // {coordinator, panel}: one replay, payloads shaped separately
 let VIEW = -1;
+let MODE = "journey";
 const TITLES = {};
 
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const badge = (text, cls = "") => `<span class="badge ${cls}">${esc(text)}</span>`;
-const confClass = (s) => ({ "CONFIRMED": "confirmed", "NEEDS CHECKING": "needs", "EXCLUDED": "excluded", "Confirmed": "confirmed", "To be confirmed by a coordinator": "needs" }[s] || "");
-const levelClass = (lvl) => ({ "Strong match": "pass", "Feasible, weaker match": "record", "Relevant, needs confirmation": "unknown", "Relevant, but not possible": "fail" }[lvl] || "");
-const kindBadge = (kind) => badge(kind, { supplied: "record", derived: "derived", inferred: "inferred", missing: "unknown" }[kind] || "");
+const statusCls = (s) => ({ "Confirmed": "confirmed", "CONFIRMED": "confirmed", "Needs checking": "needs", "NEEDS CHECKING": "needs", "Not possible": "excluded", "EXCLUDED": "excluded", "PASS": "pass", "FAIL": "fail", "UNKNOWN": "unknown" }[s] || "");
+const fitCls = (f) => ({ "Strong fit": "strongfit", "Partial fit": "partialfit" }[f] || "");
+const levelCls = (l) => ({ "Strong match": "pass", "Feasible, weaker match": "record", "Relevant, needs confirmation": "unknown", "Relevant, but not possible": "fail" }[l] || "");
+const kindBadge = (k) => badge(k, { supplied: "record", derived: "derived", inferred: "inferred", missing: "unknown" }[k] || "");
 const list = (items, cls = "") => items && items.length ? `<ul class="${cls}">${items.map((i) => `<li>${esc(i)}</li>`).join("")}</ul>` : `<p class="muted">None.</p>`;
 const fmt = (v) => v === null || v === undefined ? "unknown" : Array.isArray(v) ? (v.length ? v.join(", ") : "none") : typeof v === "boolean" ? (v ? "yes" : "no") : String(v);
+const section = (n, title, body, hint = "") => `<section class="step"><h2><span class="tag">${n}</span>${esc(title)}${hint ? ` <span class="hint">${esc(hint)}</span>` : ""}</h2>${body}</section>`;
 
 async function api(path, body) {
   const opts = body ? { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) } : {};
@@ -40,31 +44,30 @@ async function api(path, body) {
   if (!r.ok) throw new Error(j.error || r.statusText);
   return j;
 }
-
 function showError(msg) { $("error").textContent = msg; $("error").hidden = !msg; }
 
 async function run(steps) {
   try {
     if (!steps.length) { STEPS = []; VIEWS = null; VIEW = -1; showError(""); render(); return; }
-    VIEWS = await api("/api/run", { steps, audiences: ["volunteer", "coordinator", "panel"], policy: META.default_policy });
+    VIEWS = await api("/api/run", { steps, audiences: ["coordinator", "panel"], policy: META.default_policy });
     STEPS = steps; VIEW = VIEWS.panel.steps.length - 1; showError(""); render();
   } catch (e) { showError(e.message); }
 }
 const push = (action) => run([...STEPS, action]);
 const step = (aud) => VIEWS[aud].steps[VIEW];
-const latestControls = () => VIEWS.panel.steps[VIEWS.panel.steps.length - 1].output.controls;
+const latest = () => VIEWS.panel.steps[VIEWS.panel.steps.length - 1];
+const storyScenario = () => META.scenarios.find((s) => s.id === "volunteer_story") || META.scenarios[0];
 
 // ---- wiring ----------------------------------------------------------------
 
 function wire() {
-  $("describe").onclick = () => {
+  $("run").onclick = () => {
     const text = $("statement").value.trim();
-    if (!text) { showError("Type what the volunteer is looking for first."); return; }
-    $("statement").value = "";
-    push({ action: "describe", statement: text });
+    if (!text) { showError("Type what the volunteer says first."); return; }
+    run([{ action: "describe", statement: text }]);   // a fresh journey from this statement
   };
-  $("use-example").onclick = () => { $("statement").value = EXAMPLE; $("statement").focus(); };
-  $("ctl-online").onclick = () => push({ action: "correct", field: "online", value: latestControls().online !== true });
+  $("restart").onclick = startStory;
+  $("change-online").onclick = () => push({ action: "describe", statement: latest().output.controls.online === false ? CHANGE_ON : CHANGE_OFF });
   $("ctl-distance").addEventListener("click", (e) => {
     const b = e.target.closest("button[data-miles]");
     if (b && !b.disabled) push({ action: "correct", field: "max_distance_miles", value: Number(b.dataset.miles) });
@@ -77,21 +80,21 @@ function wire() {
     ? { action: "verify_credential", credential: "safeguarding_clearance", status: "verified" }
     : { action: "correct", field: "credential.safeguarding_clearance", value: e.target.value });
   $("ctl-policy").onchange = (e) => push({ action: "set_policy", policy: e.target.value });
-  $("reset").onclick = () => run([]);
   $("scenario").onchange = describeScenario;
   $("load-scenario").onclick = () => {
     const sc = META.scenarios.find((s) => s.id === $("scenario").value);
-    if (sc) run(sc.steps.slice());
+    if (sc) { $("statement").value = sc.steps[0].statement || ""; run(sc.steps.slice()); }
   };
+  document.querySelectorAll(".modes button").forEach((b) => { b.onclick = () => { MODE = b.dataset.mode; render(); }; });
   $("timeline").onclick = (e) => {
     const b = e.target.closest("button[data-step]");
     if (b) { VIEW = Number(b.dataset.step); render(); }
   };
-  $("coordinator-out").addEventListener("click", (e) => {
+  $("view-coordinator").addEventListener("click", (e) => {
     const b = e.target.closest("button[data-verify]");
     if (b) push({ action: "verify_credential", credential: b.dataset.verify, status: "verified" });
   });
-  $("trace-out").addEventListener("click", (e) => {
+  $("view-inspect").addEventListener("click", (e) => {
     const b = e.target.closest("button[data-scenario]");
     if (b) { const sc = META.scenarios.find((s) => s.id === b.dataset.scenario); if (sc) run(sc.steps.slice()); }
     if (e.target.closest("#run-checklist")) renderChecklist();
@@ -113,165 +116,178 @@ function fillStatic() {
   describeScenario();
 }
 
+function startStory() {
+  const first = storyScenario().steps[0];
+  $("statement").value = first.statement;
+  run([{ action: "describe", statement: first.statement }]);
+}
+
 // ---- render ------------------------------------------------------------------
 
 function render() {
-  const has = !!VIEWS;
-  $("describe").textContent = has ? "Tell us about a change" : "Find opportunities";
-  $("statement-label").textContent = has ? "Anything changed? Tell us in your own words." : "What are you looking for?";
-  renderControls(has);
+  document.querySelectorAll(".modes button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.mode === MODE)));
+  ["journey", "coordinator", "compare", "inspect"].forEach((m) => { $("view-" + m).hidden = m !== MODE; });
+  renderControls();
   renderTimeline();
-  if (!has) {
-    $("volunteer-out").innerHTML = "";
-    $("coordinator-out").innerHTML = `<div class="panel muted">The coordinator's decision support appears here once the volunteer has said what they're looking for.</div>`;
-    $("trace-out").innerHTML = `<div class="panel muted">${STAGES.map((s) => s[1]).join(" → ")}</div>`;
-    return;
-  }
-  $("volunteer-out").innerHTML = volunteerHtml(step("volunteer"));
-  $("coordinator-out").innerHTML = coordinatorHtml(step("coordinator"), VIEW === VIEWS.panel.steps.length - 1);
-  $("trace-out").innerHTML = traceHtml(step("panel"));
+  if (!VIEWS) { $("transition").innerHTML = ""; $("view-journey").innerHTML = `<div class="panel muted">Run the brokerage to begin.</div>`; return; }
+  const p = step("panel");
+  $("transition").innerHTML = transitionHtml(p.transition);
+  if (MODE === "journey") $("view-journey").innerHTML = journeyHtml(p.output);
+  if (MODE === "coordinator") $("view-coordinator").innerHTML = coordinatorHtml(step("coordinator").output, VIEW === VIEWS.panel.steps.length - 1);
+  if (MODE === "compare") $("view-compare").innerHTML = compareHtml(p.baseline);
+  if (MODE === "inspect") $("view-inspect").innerHTML = traceHtml(p);
 }
 
-function renderControls(has) {
-  ["ctl-online", "ctl-availability", "ctl-clearance", "ctl-policy"].forEach((id) => { $(id).disabled = !has; });
+function renderControls() {
+  const has = !!VIEWS;
+  ["change-online", "ctl-availability", "ctl-clearance", "ctl-policy"].forEach((id) => { $(id).disabled = !has; });
   document.querySelectorAll("#ctl-distance button").forEach((b) => { b.disabled = !has; });
-  if (!has) { $("ctl-online-note").textContent = ""; $("ctl-policy-note").textContent = ""; return; }
-  const c = latestControls();
-  $("ctl-online").setAttribute("aria-pressed", String(c.online === true));
-  $("ctl-online-note").textContent = c.online === null ? "Not stated by the volunteer" : "";
+  if (!has) { $("change-online").textContent = "Online volunteering → not available"; return; }
+  const c = latest().output.controls;
+  $("change-online").textContent = c.online === false ? "Online volunteering → available again" : "Online volunteering → not available";
   document.querySelectorAll("#ctl-distance button").forEach((b) => b.setAttribute("aria-pressed", String(Number(b.dataset.miles) === c.max_distance_miles)));
   $("ctl-availability").value = c.availability && META.controls.availability[c.availability] ? c.availability : "";
   $("ctl-clearance").value = c.safeguarding_clearance || "unknown";
-  const policy = VIEWS.panel.steps[VIEWS.panel.steps.length - 1].output.policy;
-  $("ctl-policy").value = policy;
-  $("ctl-policy-note").textContent = META.policies[policy].description;
+  $("ctl-policy").value = latest().output.policy;
 }
 
 function renderTimeline() {
   const steps = VIEWS ? VIEWS.panel.steps : [];
-  $("journey-count").textContent = steps.length ? `(${steps.length} step${steps.length > 1 ? "s" : ""})` : "";
   $("timeline").innerHTML = steps.length ? steps.map((s, i) =>
     `<li><button data-step="${i}" ${i === VIEW ? 'aria-current="step"' : ""}>${esc(s.label)}<span class="what">→ ${esc(s.top.join(", ") || "no recommendation")}</span></button></li>`).join("")
     : `<li class="muted">No steps yet.</li>`;
 }
 
-// ---- 1. volunteer view ---------------------------------------------------------
+// ---- the key moment ---------------------------------------------------------------
 
-function volunteerHtml(s) {
-  const out = s.output;
-  const recs = out.recommendations.length ? out.recommendations.map((r) => `<article class="card">
-      <div class="title">${badge(r.match_level, levelClass(r.match_level))}${badge(r.confirmation, confClass(r.confirmation))}</div>
-      <h3 class="rec-title">${esc(r.title)}</h3>
-      <p class="when"><strong>When and where:</strong> ${esc(r.when_where)}</p>
-      <p class="field-label">Why it matches</p>${list(r.why)}
-      <p class="next">${esc(r.next_step)}</p></article>`).join("")
-    : `<div class="card"><p>${esc(out.message)}</p></div>`;
-  const changes = s.changes && s.changes.length ? `<div class="panel changes"><p class="field-label">What's changed</p>${list(s.changes)}</div>` : "";
-  return `<div class="panel"><h3>What we understood</h3>${list(out.understood)}
-      ${out.unsure.length ? `<h3>What we're not sure about</h3>${list(out.unsure)}` : ""}</div>
-    ${changes}<h3 class="section-title">Recommended opportunities</h3>${recs}`;
+function recRows(rows) {
+  return rows.length ? `<ol class="recrows">${rows.map((r) => `<li><strong>${esc(r.title)}</strong> ${badge(r.fit, fitCls(r.fit))} ${badge(r.status, statusCls(r.status))}</li>`).join("")}</ol>` : `<p class="muted">No recommendation.</p>`;
 }
 
-// ---- 3. coordinator view -------------------------------------------------------------
-
-function needsHtml(n) {
-  const row = (f, value) => `<tr><th>${esc(f.label)}</th><td>${esc(value)} ${kindBadge(f.kind)}${f.quote ? ` <q title="what the volunteer said">${esc(f.quote)}</q>` : ""}${f.note ? `<div class="hint">${esc(f.note)}</div>` : ""}</td></tr>`;
-  return `<details class="panel" open><summary><strong>Volunteer requirements</strong> <span class="hint">interpreted from what the volunteer said</span></summary>
-    <div class="cols3">
-      <div><h4>Hard requirements</h4><table>${n.hard.map((f) => row(f, f.text)).join("") || "<tr><td class='muted'>None stated.</td></tr>"}</table></div>
-      <div><h4>Preferences</h4><table>${n.preferences.map((p) => row(p, `weight ${p.weight}`)).join("") || "<tr><td class='muted'>None stated.</td></tr>"}</table></div>
-      <div><h4>Unknown or uncertain</h4><table>${n.unknown.map((u) => row(u, u.text)).join("") || "<tr><td class='muted'>Nothing outstanding.</td></tr>"}</table></div>
-    </div></details>`;
+function transitionHtml(t) {
+  if (!t) return "";
+  return `<section class="transition" aria-label="Your circumstances changed">
+    <h2>${esc(t.headline)}</h2>
+    ${list(t.what_changed, "changed")}
+    <div class="cols2">
+      <div class="before"><p class="field-label">Previous recommendation</p>${recRows(t.previous)}</div>
+      <div class="after"><p class="field-label">New recommendation</p>${recRows(t.now)}</div>
+    </div>
+    <p class="field-label">Why the recommendation changed</p>${list(t.why)}
+  </section>`;
 }
 
-function changesHtml(c) {
-  if (!c) return "";
-  const fields = Object.entries(c.fields_changed).map(([k, v]) => `${k}: ${fmt(v.before)} → ${fmt(v.after)}`);
-  if (c.policy) fields.push(`policy: ${c.policy.before} → ${c.policy.after}`);
-  const roles = c.roles.map((r) => {
-    const dims = [];
-    if (r.relevance.before !== r.relevance.after) dims.push(`relevance ${r.relevance.before} → ${r.relevance.after}`);
-    if (r.feasibility.before !== r.feasibility.after) dims.push(`feasibility ${fmt(r.feasibility.before)} → ${fmt(r.feasibility.after)}`);
-    dims.push(`rank #${r.rank.before ?? "–"} → #${r.rank.after ?? "–"}`);
-    return `<li><strong>${esc(r.title)}</strong>: ${esc(dims.join("; "))} <span class="muted">because ${esc(r.caused_by.join(", "))}</span></li>`;
-  }).join("");
-  return `<div class="panel changes"><p class="field-label">What changed at this step, and why</p>
-    <p>Input: ${esc(fields.join("; ") || "nothing")}. Entered the top three: ${esc(c.recommendations.entered.map((i) => TITLES[i]).join(", ") || "none")}. Left: ${esc(c.recommendations.left.map((i) => TITLES[i]).join(", ") || "none")}.</p>
-    ${roles ? `<ul>${roles}</ul>` : ""}</div>`;
+// ---- volunteer journey: steps 1-6 ------------------------------------------------------
+
+function heardRows(rows) {
+  return `<table class="heard">${rows.map((r) => `<tr><th>${esc(r.label)}</th><td><strong>${esc(r.value)}</strong>${r.note ? ` <span class="hint">(${esc(r.note)})</span>` : ""}</td><td>${kindBadge(r.kind)}</td><td>${r.quote ? `<q>${esc(r.quote)}</q>` : ""}</td></tr>`).join("")}</table>`;
 }
+
+function journeyHtml(out) {
+  const h = out.heard, s = out.story;
+  const step1 = `<div class="cols2">
+      <div class="panel"><p class="field-label">Requirements <span class="hint">decide what is possible</span></p>${heardRows(h.requirements)}</div>
+      <div class="panel"><p class="field-label">Preferences <span class="hint">decide what fits best</span></p>${h.preferences.length ? heardRows(h.preferences) : `<p class="muted">None stated.</p>`}</div>
+    </div>${h.not_understood.length ? `<p class="hint">Not used: ${esc(h.not_understood.join(" "))}</p>` : ""}`;
+  const step2 = `<div class="panel"><p class="hint">Found from what each role <em>involves</em>, linking different words for the same need. Not a search of titles.</p>
+      <ul class="considered">${s.considered.map((c) => `<li><strong>${esc(c.title)}</strong>${c.because.map((b) => `<div class="because">${esc(b.need)}: you said <q>${esc(b.you_said)}</q>, the role says <q>${esc(b.listing_says)}</q></div>`).join("")}</li>`).join("")}</ul>
+      ${s.not_considered.length ? `<p class="hint">Not considered: ${esc(s.not_considered.map((n) => `${n.title} (${n.about.join(", ")})`).join("; "))}</p>` : ""}</div>`;
+  const step3 = s.feasibility.length ? `<div class="panel scroll"><table class="feas"><tr><th>Opportunity</th>${CHECKS.map((c) => `<th>${c[0].toUpperCase() + c.slice(1)}</th>`).join("")}<th>Result</th></tr>${s.feasibility.map((f) => `<tr><td><strong>${esc(f.title)}</strong>${f.extra.map((x) => `<div class="hint">${esc(x.check)}: ${badge(x.status, statusCls(x.status))} ${esc(x.detail)}</div>`).join("")}</td>${CHECKS.map((n) => { const c = f.checks[n]; return `<td>${c ? `${badge(c.status, statusCls(c.status))}<div class="hint">${esc(c.detail)}</div>` : "–"}</td>`; }).join("")}<td>${badge(f.result, statusCls(f.result))}</td></tr>`).join("")}</table></div>` : `<p class="muted">No opportunities to check.</p>`;
+  const step4 = `<div class="reasoning">${s.reasoning.map((r) => `<div class="panel">
+      <p><strong>${esc(r.title)}</strong> ${badge(r.fit, fitCls(r.fit))} <span class="hint">→ ${esc(r.outcome)}</span></p>
+      <p class="mini"><span class="field-label">Preference match</span>${r.supported.map((x) => `✓ ${esc(x)}`).join("<br>")}${r.not_supported.length ? "<br>" + r.not_supported.map((x) => `✗ ${esc(x)}`).join("<br>") : ""}</p>
+      <p class="mini"><span class="field-label">Evidence</span>${esc(r.evidence.join(", ") || "none")}</p>
+      ${r.conflicts.length ? `<p class="mini"><span class="field-label">Conflicts</span>${esc(r.conflicts.join("; "))}</p>` : ""}
+      ${r.unknowns.length ? `<p class="mini"><span class="field-label">Unknowns</span>${esc(r.unknowns.join(" "))}</p>` : ""}
+    </div>`).join("")}</div>`;
+  const step5 = s.recommendations.length ? s.recommendations.map((r) => `<article class="card rec">
+      <div class="title"><span class="rank">#${r.rank}</span><h3 class="rec-title">${esc(r.title)}</h3></div>
+      <dl class="recdl"><dt>Match</dt><dd>${badge(r.fit, fitCls(r.fit))}</dd><dt>Evidence</dt><dd>${esc(r.evidence)}</dd><dt>Status</dt><dd>${badge(r.status, statusCls(r.status))}</dd></dl>
+    </article>`).join("") : `<div class="card"><p>No recommendation. No opportunity is both relevant and possible, and the system does not pad the list.</p></div>`;
+  const step6 = s.coordinator_actions.length ? s.coordinator_actions.map((a) => `<div class="panel action"><p><strong>${esc(a.title)}</strong> ${badge(a.status, statusCls(a.status))}</p><p class="field-label">Before referral, confirm…</p>${list(a.confirm)}</div>`).join("") : `<p class="muted">Nothing to confirm: every recommendation is confirmed from the record.</p>`;
+  return section(1, "What we heard", step1) + section(2, "Opportunities considered", step2) +
+    section(3, "Feasibility", step3, "can the volunteer actually take it up?") +
+    section(4, "Match reasoning", step4, "how well does it fit?") +
+    section(5, "Recommendation", step5, "up to three") + section(6, "Coordinator action", step6);
+}
+
+// ---- coordinator view -----------------------------------------------------------------
 
 function coordinatorCard(r, live) {
   const b = r.brief;
   const verify = live ? b.resolvable_credentials.map((k) => `<button class="small" data-verify="${esc(k)}">Record ${esc(k.replace(/_/g, " "))} as verified</button>`).join(" ") : "";
   return `<article class="card">
-    <div class="title"><span class="rank">#${r.rank}</span><h3 class="rec-title">${esc(r.title)}</h3>${badge(r.match_label, levelClass(r.match_label))}${badge(r.confirmation, confClass(r.confirmation))}</div>
-    <p class="headline"><strong>Recommendation reason:</strong> ${esc(r.headline)}</p>
+    <div class="title"><span class="rank">#${r.rank}</span><h3 class="rec-title">${esc(r.title)}</h3>${badge(r.match_label, levelCls(r.match_label))}${badge(r.confirmation, statusCls(r.confirmation))}</div>
+    <p class="verdict">${esc(b.verdict)} <span class="hint">· Eligibility: ${esc(b.eligibility)}</span></p>
     <div class="cols2">
       <div>
-        <p class="verdict">${esc(b.verdict)}</p>
-        <p><strong>Eligibility:</strong> ${esc(b.eligibility)}</p>
-        <h4>Outstanding checks</h4>${b.actions.length ? `<ol class="actions">${b.actions.map((a) => `<li>${esc(a)}</li>`).join("")}</ol>` : `<p class="muted">None: every hard check is confirmed from the record.</p>`}
+        <h4>Why it was considered</h4><p>${esc(b.why_considered)}</p>
+        <h4>Why it ranked here</h4><p>${esc(b.rank_reason)}</p><p class="hint">Fit score ${esc(b.score_explained)}</p>
+        <h4>Evidence that supports the match</h4>${list(b.why_matched)}
+        <details><summary class="hint">What the record says vs what the system derived</summary>
+          <table>${Object.entries(b.record_says).map(([k, v]) => `<tr><th>${esc(k.replace(/_/g, " "))} ${kindBadge("supplied")}</th><td>${esc(v)}</td></tr>`).join("")}</table>
+          <p class="field-label">Derived ${kindBadge("derived")}</p>${list(b.system_derived)}</details>
+      </div>
+      <div>
+        <h4>What remains uncertain</h4>${list([...b.outstanding, ...b.conflicts, ...b.assumptions])}
+        <h4>What must be confirmed</h4>${b.confirm_before_referral.length ? `<p class="field-label">Before referral, confirm…</p>${list(b.confirm_before_referral)}` : `<p class="muted">Nothing: ready for the coordinator to refer.</p>`}
         ${verify}
         <h4>Checks</h4><ul class="checks">${b.checks.map((x) => `<li>${badge(x.display, x.status)} <strong>${esc(x.check)}</strong>: ${esc(x.detail)}</li>`).join("")}</ul>
       </div>
-      <div>
-        <h4>Preference fit</h4>
-        <p>Satisfied: ${esc(b.preferences_satisfied.join(", ") || "none")}<br>Not satisfied: ${esc(b.preferences_not_satisfied.join(", ") || "none")}</p>
-        <p class="hint">Fit score ${esc(b.score_explained)}</p>
-        ${list(b.why_matched)}
-        <h4>Conflicts</h4>${list(b.conflicts)}
-        <h4>Assumptions relied on</h4>${list(b.assumptions)}
-      </div>
     </div>
-    <details><summary><strong>Opportunity evidence</strong> <span class="hint">what the record says vs what the system derived</span></summary>
-      <div class="cols2">
-        <div><h4>What the record says ${kindBadge("supplied")}</h4><table>${Object.entries(b.record_says).map(([k, v]) => `<tr><th>${esc(k.replace(/_/g, " "))}</th><td>${esc(v)}</td></tr>`).join("")}</table></div>
-        <div><h4>What the system derived ${kindBadge("derived")}</h4>${list(b.system_derived)}</div>
-      </div>
-    </details>
-    <p class="hint">${esc(b.rank_reason)} ${esc(b.decision_note)}</p>
+    <p class="hint">${esc(b.decision_note)}</p>
   </article>`;
 }
 
-function coordinatorHtml(s, live) {
-  const out = s.output;
+function coordinatorHtml(out, live) {
+  const n = out.needs;
+  const needs = `<details class="panel"><summary><strong>Volunteer requirements</strong> <span class="hint">interpreted; the raw statement is not shown here</span></summary>
+    <ul>${[...n.hard.map((f) => `${f.label}: ${f.text} (${f.kind})`), ...n.preferences.map((p) => `Prefers ${p.label} (weight ${p.weight})`), ...n.unknown.map((u) => `${u.label}: ${u.text} (${u.kind})`)].map((x) => `<li>${esc(x)}</li>`).join("")}</ul></details>`;
   const recs = out.recommendations.length ? out.recommendations.map((r) => coordinatorCard(r, live)).join("")
-    : `<div class="card"><h3>No recommendation</h3><p>No opportunity is both relevant and free of a failed hard check. The system does not pad the list to reach three.</p></div>`;
-  const also = out.also_viable.length ? `<div class="card"><h4>Also viable, beyond the top three</h4><ul>${out.also_viable.map((r) => `<li>${badge(r.match_label, levelClass(r.match_label))} <strong>${esc(r.title)}</strong>: ${esc(r.headline)}</li>`).join("")}</ul></div>` : "";
-  const excl = out.excluded.length ? `<div class="card"><h4>Relevant, but not possible</h4><ul>${out.excluded.map((e) => `<li>${badge("EXCLUDED", "excluded")} <strong>${esc(e.title)}</strong> <span class="muted">(would match ${esc(e.would_have_matched.join(", "))})</span>: ${esc(e.reason)}</li>`).join("")}</ul></div>` : "";
-  const nr = out.not_relevant.length ? `<div class="card"><h4>Not relevant</h4><ul>${out.not_relevant.map((n) => `<li><strong>${esc(n.title)}</strong> <span class="muted">is about ${esc(n.about.join(", ") || "nothing recognised")}, which the volunteer did not ask for.${n.feasibility ? ` Feasibility: ${esc(n.feasibility)}.` : ""}</span></li>`).join("")}</ul></div>` : "";
-  return changesHtml(s.changes) + needsHtml(out.needs) + `<h3 class="section-title">Recommendations</h3>` + recs + also + excl + nr;
+    : `<div class="card"><p>No recommendation. Nothing is both relevant and possible.</p></div>`;
+  const excl = out.excluded.length ? `<div class="card"><h4>Relevant, but not possible</h4><ul>${out.excluded.map((e) => `<li><strong>${esc(e.title)}</strong> <span class="muted">(would match ${esc(e.would_have_matched.join(", "))})</span>: ${esc(e.reason)}</li>`).join("")}</ul></div>` : "";
+  return needs + recs + excl;
 }
 
-// ---- 4. decision trace ---------------------------------------------------------------
+// ---- compare with simple search --------------------------------------------------------
+
+function compareHtml(b) {
+  const verdict = (lvl) => lvl === "relevant_but_infeasible" ? ["Not possible", "excluded"] : lvl === "not_relevant" ? ["Not relevant", "unknown"] : lvl === "relevant_but_uncertain" ? ["Needs checking", "needs"] : ["OK", "confirmed"];
+  const kw = b.keyword_results.length ? `<ol>${b.keyword_results.map((k) => { const [t, c] = verdict(k.brokerage_match_level); return `<li><strong>${esc(k.title)}</strong> <span class="hint">matched ${esc(k.hits.join(", "))}</span><div>Brokerage says: ${badge(t, c)}</div></li>`; }).join("")}</ol>` : `<p class="muted">No listing contains the words.</p>`;
+  const br = b.brokerage_results.length ? `<ol>${b.brokerage_results.map((r) => `<li><strong>${esc(r.title)}</strong> ${badge(r.fit, fitCls(r.fit))} ${badge(r.status, statusCls(r.status))}</li>`).join("")}</ol>` : `<p class="muted">No recommendation.</p>`;
+  return `<section class="step"><h2>Compare with simple search</h2>
+    <p class="hint">Same statement, same seven opportunity records. Keyword search counts exact words in each role's title and description. Query words: ${esc(b.query_words.join(", "))}</p>
+    <div class="cols2"><div class="panel"><p class="field-label">Keyword search result</p>${kw}</div><div class="panel"><p class="field-label">Brokerage result</p>${br}</div></div>
+    <div class="cols2">
+      <div class="panel lesson"><h3>Relevance ≠ feasibility</h3>${list(b.lessons.relevance_is_not_feasibility)}</div>
+      <div class="panel lesson"><h3>Keyword matching ≠ intelligent brokerage</h3>${list(b.lessons.keyword_is_not_brokerage)}</div>
+    </div>
+    <p class="hint">Tip: press <em>Online volunteering → not available</em> and compare again.</p></section>`;
+}
+
+// ---- full decision trace (for the panel) ------------------------------------------------
 
 function tbl(head, rows) {
   return `<div class="scroll"><table><tr>${head.map((h) => `<th>${esc(h)}</th>`).join("")}</tr>${rows.join("")}</table></div>`;
 }
 
-function stageBody(key, t, out) {
+function stageBody(key, t) {
   if (key === "input") return list(t.input);
   if (key === "interpretation") {
     const it = t.interpretation;
     const row = (f, v) => `<tr><td>${esc(f.label)}</td><td>${esc(v)}</td><td>${kindBadge(f.kind)}</td><td>${f.quote ? `<q>${esc(f.quote)}</q>` : "–"}</td></tr>`;
-    return tbl(["Need", "Interpreted as", "Kind", "What the volunteer said"],
-      [...it.hard.map((f) => row(f, f.text)), ...it.preferences.map((p) => row(p, `prefers (weight ${p.weight})`)), ...it.unknown.map((u) => row(u, u.text))]) +
-      (it.not_understood.length ? `<p class="field-label">Not understood (not used)</p>${list(it.not_understood)}` : "");
+    return tbl(["Need", "Interpreted as", "Kind", "What the volunteer said"], [...it.hard.map((f) => row(f, f.text)), ...it.preferences.map((p) => row(p, `prefers (weight ${p.weight})`)), ...it.unknown.map((u) => row(u, u.text))]);
   }
-  if (key === "retrieval") return tbl(["Opportunity", "Proposed?", "Why", "Concepts derived from the record"], t.retrieval.map((r) =>
-    `<tr><td>${esc(r.title)}</td><td>${r.candidate ? badge("proposed", "pass") : badge("no")}</td><td>${esc(r.reason)}</td><td>${Object.entries(r.derived_concepts).map(([k, v]) => `${esc(k)} <q>${esc(v[0])}</q>`).join("; ") || "–"}</td></tr>`));
-  if (key === "feasibility") return t.feasibility.length ? tbl(["Candidate", ...CHECKS, "Result"], t.feasibility.map((h) =>
-    `<tr><td>${esc(h.title)}</td>${CHECKS.map((n) => `<td>${h.checks.filter((c) => c.check === n).map((c) => `${badge(c.status, c.status)}<div class="hint">${esc(c.detail)}</div>`).join("")}</td>`).join("")}<td>${badge(h.status, confClass(h.status))}</td></tr>`)) : `<p class="muted">No candidates to check.</p>`;
-  if (key === "fit") return t.fit.length ? tbl(["Candidate", "Relevance", "Score", "Supported", "Not supported", "Conflicts", "Match level (relevance × feasibility)"], t.fit.map((p) =>
-    `<tr><td>${esc(p.title)}</td><td>${esc(p.relevance)}</td><td>${p.score.toFixed(2)}</td><td>${esc(p.supported.join(", ") || "–")}</td><td>${esc(p.unsupported.join(", ") || "–")}</td><td>${esc(p.conflicts.join(", ") || "–")}</td><td>${badge(p.match_level, levelClass(p.match_level))}</td></tr>`)) : `<p class="muted">No candidates.</p>`;
+  if (key === "retrieval") return tbl(["Opportunity", "Proposed?", "Why", "Concepts derived from the record"], t.retrieval.map((r) => `<tr><td>${esc(r.title)}</td><td>${r.candidate ? badge("proposed", "pass") : badge("no")}</td><td>${esc(r.reason)}</td><td>${Object.entries(r.derived_concepts).map(([k, v]) => `${esc(k)} <q>${esc(v[0])}</q>`).join("; ") || "–"}</td></tr>`));
+  if (key === "feasibility") return t.feasibility.length ? tbl(["Candidate", "availability", "mode", "distance", "eligibility", "exclusions", "Result"], t.feasibility.map((h) => `<tr><td>${esc(h.title)}</td>${["availability", "mode", "distance", "eligibility", "exclusions"].map((n) => `<td>${h.checks.filter((c) => c.check === n).map((c) => `${badge(c.status, c.status)}<div class="hint">${esc(c.detail)}</div>`).join("")}</td>`).join("")}<td>${badge(h.status, statusCls(h.status))}</td></tr>`)) : `<p class="muted">No candidates.</p>`;
+  if (key === "fit") return t.fit.length ? tbl(["Candidate", "Relevance", "Score", "Supported", "Not supported", "Conflicts", "Match level"], t.fit.map((p) => `<tr><td>${esc(p.title)}</td><td>${esc(p.relevance)}</td><td>${p.score.toFixed(2)}</td><td>${esc(p.supported.join(", ") || "–")}</td><td>${esc(p.unsupported.join(", ") || "–")}</td><td>${esc(p.conflicts.join(", ") || "–")}</td><td>${badge(p.match_level, levelCls(p.match_level))}</td></tr>`)) : `<p class="muted">No candidates.</p>`;
   if (key === "uncertainty") return t.uncertainty.length ? t.uncertainty.map((u) => `<p class="field-label">${esc(u.title)}</p>${tbl(["Kind", "Side", "What", "Action", "Blocks referral?"], u.items.map((i) => `<tr><td>${esc(i.kind.replace("_", " "))}</td><td>${esc(i.side)}</td><td>${esc(i.detail)}</td><td>${esc(i.action || "–")}</td><td>${i.blocks_referral ? "yes" : "no"}</td></tr>`))}`).join("") : `<p class="muted">Nothing uncertain.</p>`;
   if (key === "ranking") {
     const rk = t.ranking;
     return `<p><strong>${esc(rk.policy_label)}</strong>: ${esc(rk.policy_description)}</p><p class="hint">Within a band: ${esc(rk.tie_breaks.join(" → "))}</p>` +
-      (rk.order.length ? tbl(["#", "Opportunity", "Match level", "Score", "Why here"], rk.order.map((o) => `<tr><td>${o.rank}</td><td>${esc(o.title)}</td><td>${esc(o.match_level)}</td><td>${o.score.toFixed(2)}</td><td>${esc(o.reason)}</td></tr>`)) : `<p class="muted">Nothing to rank.</p>`) +
-      (rk.not_ranked.length ? `<p class="hint">Not ranked: ${esc(rk.not_ranked.map((n) => `${n.title} (${n.match_level})`).join("; "))}</p>` : "");
+      (rk.order.length ? tbl(["#", "Opportunity", "Match level", "Score", "Why here"], rk.order.map((o) => `<tr><td>${o.rank}</td><td>${esc(o.title)}</td><td>${esc(o.match_level)}</td><td>${o.score.toFixed(2)}</td><td>${esc(o.reason)}</td></tr>`)) : `<p class="muted">Nothing to rank.</p>`);
   }
-  if (key === "explanation") return t.explanation.length ? `<ol>${t.explanation.map((x) => `<li><strong>${esc(x.title)}</strong>: ${esc(x.headline)}</li>`).join("")}</ol>` : `<p class="muted">No recommendation to explain.</p>`;
+  if (key === "explanation") return t.explanation.length ? `<ol>${t.explanation.map((x) => `<li><strong>${esc(x.title)}</strong>: ${esc(x.headline)}</li>`).join("")}</ol>` : `<p class="muted">Nothing to explain.</p>`;
   if (key === "decision_support") return t.decision_support.length ? `<ul>${t.decision_support.map((d) => `<li><strong>${esc(d.title)}</strong>: ${esc(d.verdict)}${list(d.actions)}</li>`).join("")}</ul>` : `<p class="muted">Nothing to support.</p>`;
   return "";
 }
@@ -286,25 +302,14 @@ function layersHtml(L) {
   </div>`;
 }
 
-function baselineHtml(b) {
-  const verdict = (lvl) => lvl === "relevant_but_infeasible" ? ["EXCLUDED", "excluded"] : lvl === "not_relevant" ? ["NOT RELEVANT", "unknown"] : ["OK", "pass"];
-  return `<div class="cols2">
-      <div><h4>Naive keyword search (top 3)</h4>${b.keyword_results.length ? `<ol>${b.keyword_results.map((k) => { const [t, c] = verdict(k.brokerage_match_level); return `<li><strong>${esc(k.title)}</strong> <span class="hint">matched ${esc(k.hits.join(", "))}</span><div>${badge(t, c)} <span class="hint">${esc(k.brokerage)}</span></div></li>`; }).join("")}</ol>` : `<p class="muted">No listing contains the words.</p>`}</div>
-      <div><h4>Intelligent brokerage (top 3)</h4>${b.brokerage_results.length ? `<ol>${b.brokerage_results.map((r) => `<li><strong>${esc(r.title)}</strong> ${badge(r.match_level, levelClass(r.match_level))}</li>`).join("")}</ol>` : `<p class="muted">No recommendation.</p>`}</div>
-    </div><p class="field-label">What the comparison shows</p>${list(b.findings)}<p class="hint">Query words: ${esc(b.query_words.join(", "))}</p>`;
-}
-
 function traceHtml(s) {
-  const out = s.output, t = out.trace;
-  const stages = STAGES.map(([key, name, hint], i) =>
-    `<details class="stage"><summary><span class="n">${i + 1}</span><strong>${name}</strong> <span class="hint">${esc(hint)}</span></summary>${stageBody(key, t, out)}</details>`).join(`<div class="arrow" aria-hidden="true">↓</div>`);
-  return `<div class="panel trace">
-    <p class="hint">Step ${s.number}: ${esc(s.label)}. Expand any stage.</p>
-    ${stages}
-    <details class="stage extra"><summary><strong>Evidence layers</strong> <span class="hint">said · interpreted · record says · derived, kept apart</span></summary>${layersHtml(out.layers)}</details>
-    <details class="stage extra"><summary><strong>Keyword search vs brokerage</strong> <span class="hint">same input, simpler approach</span></summary>${baselineHtml(s.baseline)}</details>
+  const t = s.output.trace;
+  const stages = STAGES.map(([key, name, hint], i) => `<details class="stage"><summary><span class="n">${i + 1}</span><strong>${name}</strong> <span class="hint">${esc(hint)}</span></summary>${stageBody(key, t)}</details>`).join(`<div class="arrow" aria-hidden="true">↓</div>`);
+  return `<section class="step"><h2>Full decision trace <span class="hint">for the interview panel</span></h2>
+    <div class="panel trace"><p class="hint">Step ${s.number}: ${esc(s.label)}. Expand any stage.</p>${stages}
+    <details class="stage extra"><summary><strong>Evidence layers</strong> <span class="hint">said · interpreted · record says · derived</span></summary>${layersHtml(s.output.layers)}</details>
     <details class="stage extra"><summary><strong>Demo checklist</strong> <span class="hint">every scenario's stated outcomes</span></summary><div id="checklist"><button id="run-checklist" class="small">Run all scenarios</button></div></details>
-  </div>`;
+    </div></section>`;
 }
 
 async function renderChecklist() {
@@ -322,6 +327,6 @@ async function renderChecklist() {
     META = await api("/api/meta");
     fillStatic();
     wire();
-    render();
+    startStory();   // the initial state: the story's volunteer, already run through the pipeline
   } catch (e) { showError("Could not reach the brokerage server: " + e.message); }
 })();
