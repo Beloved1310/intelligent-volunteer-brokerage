@@ -6,14 +6,14 @@
     "confirmed_first": {
       "label": "Confirmed first",
       "description": "A role the system can fully confirm outranks a stronger fit that still needs checking. Safer for referral.",
-      "band_order": [["strong", "confirmed"], ["partial", "confirmed"],
-                     ["strong", "needs_checking"], ["partial", "needs_checking"]]
+      "band_order": [["strong", "confirmed"], ["weak", "confirmed"],
+                     ["strong", "needs_checking"], ["weak", "needs_checking"]]
     },
     "fit_first": {
       "label": "Fit first",
       "description": "A role that meets every preference outranks a confirmed partial fit, even if a coordinator must check something first.",
       "band_order": [["strong", "confirmed"], ["strong", "needs_checking"],
-                     ["partial", "confirmed"], ["partial", "needs_checking"]]
+                     ["weak", "confirmed"], ["weak", "needs_checking"]]
     }
   },
   "tie_breaks": ["fit_score", "conflicts", "checks_needed", "assumptions", "supporting_evidence",

@@ -26,7 +26,7 @@ import re
 from pathlib import Path
 from typing import Dict, List, Optional, Protocol, Tuple
 
-from .model import (DERIVED, NOT_APPLICABLE, NOT_RECORDED, PERIODS, RECORD, WEEK, Attribute,
+from .domain import (DERIVED, NOT_APPLICABLE, NOT_RECORDED, PERIODS, RECORD, WEEK, Attribute,
                     Opportunity)
 
 DATA = Path(__file__).resolve().parent.parent / "data"

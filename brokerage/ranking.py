@@ -1,52 +1,48 @@
-"""Ranking layer: categorise candidates, then order them under an explicit policy (FR7).
+"""Stage: ranking. Orders viable evaluations under an explicit policy (FR7).
 
-The policy itself is data (data/ranking_policy.json, NFR8): which (fit,
-feasibility) bands exist and in what order, which tie-breaks apply and in what
-order, and how many recommendations to return. This module only knows how to
-compute each named tie-break criterion.
+Ranking is separate from relevance and feasibility: it never changes either,
+and it only sees evaluations whose match level is viable (strong_and_feasible,
+feasible_but_weakly_relevant or relevant_but_uncertain). Relevant but
+infeasible and not-relevant roles are never ranked.
 
-Category = feasibility first, then evidence of fit:
-  not_candidate              retrieval did not propose it
-  excluded                   a hard check FAILED (fit cannot rescue it)
-  proposed_without_evidence  proposed, feasible or not, but no preference is supported
-                             (a retriever's say-so is not a reason; never recommended)
-  strong_fit                 every preference supported, every hard check PASS
-  weaker_viable_fit          some preferences supported, every hard check PASS
-  relevant_needs_checking    some or all supported, at least one check UNKNOWN
+The policy is data (data/ranking_policy.json, NFR8): the order of the
+(relevance, feasibility) bands, the order of tie-breaks, and how many to
+recommend. This module only knows how to compute each named criterion, and it
+writes the reason each role sits above the next into its RankingDecision.
 """
 from __future__ import annotations
 
 import json
-from typing import Any, Callable, Dict, List, Tuple
+from typing import Any, Callable, Dict, List, Optional, Tuple
 
+from .domain import (FEASIBILITY_LABELS, NOT_RELEVANT, RELEVANT_INFEASIBLE, UNKNOWN,
+                     MatchEvaluation, RankingDecision)
 from .knowledge import DATA
-from .model import (CONFIRMED, EXCLUDED, EXCLUDED_FEAS, NOT_CANDIDATE, STRONG, UNCONFIRMED,
-                    UNKNOWN, UNSUPPORTED, VIABLE, Assessment)
 
 DEFAULT_POLICY_FILE = DATA / "ranking_policy.json"
 
 
-def _distance(a: Assessment) -> float:
-    o = a.opportunity
+def _distance(e: MatchEvaluation) -> float:
+    o = e.opportunity
     if o.mode == "online":
         return 0.0
     return o.distance_miles if o.distance_miles is not None else 99.0
 
 
 # name -> (label, meaning, key). Smaller keys rank higher.
-CRITERIA: Dict[str, Tuple[str, str, Callable[[Assessment], Any]]] = {
+CRITERIA: Dict[str, Tuple[str, str, Callable[[MatchEvaluation], Any]]] = {
     "fit_score": ("fit score", "higher weighted share of the volunteer's preferences supported",
-                  lambda a: -a.score),
-    "conflicts": ("conflicts", "fewer conflicting signals", lambda a: len(a.conflicts)),
+                  lambda e: -e.score),
+    "conflicts": ("conflicts", "fewer conflicting signals", lambda e: len(e.conflicts)),
     "checks_needed": ("checks needed", "fewer facts left to confirm",
-                      lambda a: sum(c.status == UNKNOWN for c in a.checks)),
+                      lambda e: sum(c.status == UNKNOWN for c in e.checks)),
     "assumptions": ("assumptions", "fewer inferred or derived facts relied on",
-                    lambda a: len(a.assumptions)),
+                    lambda e: len(e.assumptions)),
     "supporting_evidence": ("supporting evidence", "more listing phrases supporting the match",
-                            lambda a: -sum(len(a.concepts.get(c, [])) for c in a.bridges)),
+                            lambda e: -sum(len(e.concepts.get(c, [])) for c in e.bridges)),
     "distance": ("distance", "closer (online counts as 0)", _distance),
     "title": ("title", "alphabetical, so the order is always deterministic",
-              lambda a: a.opportunity.title),
+              lambda e: e.opportunity.title),
 }
 
 
@@ -57,11 +53,10 @@ def load_policy(path=DEFAULT_POLICY_FILE) -> Dict[str, Any]:
     unknown = [c for c in cfg["tie_breaks"] if c not in CRITERIA]
     if unknown:
         raise ValueError(f"Unknown tie-break criteria in {path}: {unknown}")
-    policies = {}
-    for name, p in cfg["policies"].items():
-        policies[name] = {"label": p["label"], "description": p["description"],
-                          "bands": {(fit, feas): i for i, (fit, feas)
-                                    in enumerate(p["band_order"], start=1)}}
+    policies = {name: {"label": p["label"], "description": p["description"],
+                       "bands": {(rel, feas): i for i, (rel, feas)
+                                 in enumerate(p["band_order"], start=1)}}
+                for name, p in cfg["policies"].items()}
     if cfg["default"] not in policies:
         raise ValueError(f"Default policy {cfg['default']!r} is not defined in {path}")
     return {"policies": policies, "default": cfg["default"], "tie_breaks": cfg["tie_breaks"],
@@ -73,31 +68,42 @@ POLICIES: Dict[str, Dict[str, Any]] = _CFG["policies"]
 DEFAULT_POLICY: str = _CFG["default"]
 MAX_RECOMMENDATIONS: int = _CFG["max"]
 TIE_BREAK_ORDER: List[str] = _CFG["tie_breaks"]
-TIE_BREAKS = [(CRITERIA[c][0], CRITERIA[c][1]) for c in TIE_BREAK_ORDER]   # for explanations
+TIE_BREAKS = [(CRITERIA[c][0], CRITERIA[c][1]) for c in TIE_BREAK_ORDER]
 
 
-def categorise(candidate: bool, fit: str, feasibility) -> str:
-    if not candidate:
-        return NOT_CANDIDATE
-    if feasibility == EXCLUDED_FEAS:
-        return EXCLUDED
-    if fit == "none":
-        return UNSUPPORTED
-    if feasibility == CONFIRMED:
-        return STRONG if fit == "strong" else VIABLE
-    return UNCONFIRMED
+def band(e: MatchEvaluation, policy: str) -> Optional[int]:
+    if e.match_level in (NOT_RELEVANT, RELEVANT_INFEASIBLE):
+        return None
+    return POLICIES[policy]["bands"].get((e.relevance.level, e.feasibility.status))
 
 
-def band(fit: str, feasibility, policy: str):
-    return POLICIES[policy]["bands"].get((fit, feasibility))
+def _key(e: MatchEvaluation, b: int) -> Tuple:
+    return (b, *(CRITERIA[c][2](e) for c in TIE_BREAK_ORDER))
 
 
-def sort_key(a: Assessment) -> Tuple:
-    return (a.band, *(CRITERIA[c][2](a) for c in TIE_BREAK_ORDER))
+def _reason(a: MatchEvaluation, ka: Tuple, below: Optional[MatchEvaluation], kb: Optional[Tuple],
+            policy: str) -> str:
+    if below is None or kb is None:
+        return "Nothing viable ranks below it."
+    name = below.opportunity.title
+    if ka[0] != kb[0]:
+        return (f"Above {name}: {a.relevance.level} relevance + "
+                f"{FEASIBILITY_LABELS[a.feasibility.status].lower()} comes before "
+                f"{below.relevance.level} relevance + "
+                f"{FEASIBILITY_LABELS[below.feasibility.status].lower()} under the "
+                f"'{POLICIES[policy]['label']}' policy.")
+    for i, (criterion, meaning) in enumerate(TIE_BREAKS, start=1):
+        if ka[i] != kb[i]:
+            extra = f" ({a.score:.2f} vs {below.score:.2f})" if criterion == "fit score" else ""
+            return f"Above {name} on {criterion}: {meaning}{extra}."
+    return f"Level with {name}."
 
 
-def rank(assessments: List[Assessment]) -> List[Assessment]:
-    ranked = sorted((a for a in assessments if a.band is not None), key=sort_key)
-    for i, a in enumerate(ranked, 1):
-        a.rank = i
-    return ranked
+def rank(evaluations: List[MatchEvaluation], policy: str) -> List[MatchEvaluation]:
+    """Return viable evaluations in order, each with its RankingDecision filled in."""
+    keyed = [(e, _key(e, b)) for e in evaluations for b in [band(e, policy)] if b is not None]
+    keyed.sort(key=lambda x: x[1])
+    for i, (e, k) in enumerate(keyed):
+        below = keyed[i + 1] if i + 1 < len(keyed) else (None, None)
+        e.ranking = RankingDecision(policy, k[0], i + 1, _reason(e, k, below[0], below[1], policy))
+    return [e for e, _ in keyed]

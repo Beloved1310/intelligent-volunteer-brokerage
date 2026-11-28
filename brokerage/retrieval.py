@@ -18,27 +18,16 @@ explanation or the interface.
 """
 from __future__ import annotations
 
-from dataclasses import dataclass
-from typing import Dict, List, Optional, Protocol
+from typing import List, Optional, Protocol
 
+from .domain import Opportunity, Retrieval, VolunteerNeeds
 from .knowledge import DEFAULT_MAP, ConceptMap, label
-from .model import Opportunity, VolunteerProfile
-
-
-@dataclass
-class Retrieval:
-    opportunity: Opportunity
-    concepts: Dict[str, List[str]]   # activity concepts derived from the record (for fit/explanations)
-    shared: List[str]                # activity concepts the volunteer also asked for
-    candidate: bool                  # proposed for checking?
-    reason: str                      # why, in words
-    method: str = "concept"          # which retriever proposed it
 
 
 class Retriever(Protocol):
     name: str
 
-    def retrieve(self, catalogue: List[Opportunity], vol: VolunteerProfile) -> List[Retrieval]:
+    def retrieve(self, catalogue: List[Opportunity], vol: VolunteerNeeds) -> List[Retrieval]:
         ...
 
 
@@ -53,7 +42,7 @@ class ConceptRetriever:
     def __init__(self, cmap: Optional[ConceptMap] = None):
         self.cmap = cmap or DEFAULT_MAP
 
-    def retrieve(self, catalogue: List[Opportunity], vol: VolunteerProfile) -> List[Retrieval]:
+    def retrieve(self, catalogue: List[Opportunity], vol: VolunteerNeeds) -> List[Retrieval]:
         wanted = [c for c in vol.preferences if self.cmap.is_activity(c)]
         out = []
         for opp in catalogue:
@@ -73,6 +62,6 @@ class ConceptRetriever:
         return out
 
 
-def retrieve(catalogue: List[Opportunity], vol: VolunteerProfile,
+def retrieve(catalogue: List[Opportunity], vol: VolunteerNeeds,
              retriever: Optional[Retriever] = None) -> List[Retrieval]:
     return (retriever or ConceptRetriever()).retrieve(catalogue, vol)

@@ -1,0 +1,315 @@
+"""Views: shape a BrokerageResult for one audience. Formatting only, no decisions.
+
+    volunteer    "What we understood" and "Recommended opportunities", in ordinary
+                 language: match level, title, why it matches, when/where, confirmation.
+                 No concepts, weights, scores, ids or field names (NFR13).
+    coordinator  volunteer requirements, opportunity evidence (record vs derived),
+                 checks, preference fit, conflicts, reason and outstanding checks.
+                 Never the volunteer's raw statement (NFR12).
+    panel        everything above, plus the decision trace (input -> interpretation ->
+                 retrieval -> feasibility -> fit -> uncertainty -> ranking ->
+                 explanation -> decision support), the four evidence layers, and the
+                 state of the scenario controls.
+"""
+from __future__ import annotations
+
+from typing import Any, Dict, List
+
+from .decision_support import DECISION_NOTE
+from .domain import (CORRECTED, DAY_NAMES, DERIVED, FEASIBILITY_LABELS, INFERRED, LAYERS,
+                     MATCH_LABELS, PERIODS, RECORD, REQUIREMENT_FIELDS, VERIFIED, WEEK,
+                     BrokerageResult, MatchEvaluation, Opportunity, Recommendation,
+                     VolunteerNeeds, evidence_kind, format_miles, to_jsonable)
+from .knowledge import is_activity, label, opportunity_concepts
+from .ranking import POLICIES, TIE_BREAKS
+
+AUDIENCES = ("volunteer", "coordinator", "panel")
+FIELD_LABELS = {"days": "Days available", "periods": "Times of day", "online": "Can volunteer online",
+                "in_person": "Can volunteer in person", "max_distance_miles": "Travel limit"}
+
+# Scenario-control presets: what the panel can switch between, and how a set of
+# needs maps back onto them. Presentation vocabulary, not matching logic.
+AVAILABILITY_PRESETS = {
+    "weekday_evenings": {"label": "Weekday evenings", "days": list(WEEK[:5]), "periods": ["evening"]},
+    "weekday_daytime": {"label": "Weekday daytime", "days": list(WEEK[:5]), "periods": ["daytime"]},
+    "weekends": {"label": "Weekends, any time", "days": list(WEEK[5:]), "periods": list(PERIODS)},
+    "any_time": {"label": "Any day, any time", "days": list(WEEK), "periods": list(PERIODS)},
+}
+DISTANCE_PRESETS = [3, 5, 10]
+
+
+def _value_text(field: str, value) -> str:
+    if value is None:
+        return "unknown"
+    if field == "days":
+        return ", ".join(DAY_NAMES[d] for d in value) or "none"
+    if field == "periods":
+        return ", ".join(value) or "none"
+    if field == "max_distance_miles":
+        return format_miles(value)
+    if isinstance(value, bool):
+        return "yes" if value else "no"
+    return str(value)
+
+
+def _lower_first(s: str) -> str:
+    return s[:1].lower() + s[1:]
+
+
+# ---- what the system interpreted -------------------------------------------------
+
+def interpretation_view(vol: VolunteerNeeds, include_statements: bool = True) -> Dict:
+    def evid(f):
+        return f.evidence[0].quote if f.evidence else ""
+
+    def row(field, lab, value, text, f):
+        return {"field": field, "label": lab, "value": value, "text": text, "source": f.source,
+                "kind": evidence_kind(f.source), "quote": evid(f), "note": f.note,
+                "carried": f.carried}
+
+    hard = [row(k, FIELD_LABELS[k], vol.requirement(k).value,
+                _value_text(k, vol.requirement(k).value), vol.requirement(k))
+            for k in REQUIREMENT_FIELDS if vol.requirement(k).known]
+    hard += [row(f"credential.{k}", label(k).capitalize(), f.value, f.value.replace("_", " "), f)
+             for k, f in vol.credentials.items()]
+    hard += [row(f"avoid.{k}", "Rules out", True, label(k), p) for k, p in vol.avoid.items()]
+    prefs = [{"field": f"preference.{k}", "label": label(k), "weight": p.weight,
+              "source": p.source,
+              "kind": "supplied" if p.source in (CORRECTED, VERIFIED) else "derived",
+              "quote": evid(p), "note": p.note, "carried": p.carried}
+             for k, p in vol.preferences.items()]
+    unknown = [{"field": k, "label": FIELD_LABELS[k], "kind": "missing", "text": "Not stated"}
+               for k in REQUIREMENT_FIELDS if not vol.requirement(k).known]
+    unknown += [{"field": k, "label": FIELD_LABELS[k], "kind": "inferred",
+                 "text": vol.requirement(k).note}
+                for k in REQUIREMENT_FIELDS if vol.requirement(k).source == INFERRED]
+    unknown += [{"field": f"credential.{k}", "label": label(k).capitalize(), "kind": "missing",
+                 "text": f.note} for k, f in vol.credentials.items()
+                if f.value in ("unknown", "claimed")]
+    if not any(is_activity(k) for k in vol.preferences):
+        unknown.append({"field": "preferences", "label": "Activity", "kind": "missing",
+                        "text": "The volunteer has not said what they would like to do."})
+    out = {"hard": hard, "preferences": prefs, "unknown": unknown}
+    if include_statements:
+        out.update({"statements": vol.statements, "not_understood": vol.unused})
+    return out
+
+
+def _days_text(days) -> str:
+    if tuple(days) == WEEK[:5]:
+        return "weekdays"
+    if tuple(days) == WEEK:
+        return "any day"
+    return ", ".join(DAY_NAMES[d] for d in days) or "no days"
+
+
+def volunteer_summary(vol: VolunteerNeeds) -> Dict[str, List[str]]:
+    """'What we understood' and 'what we're not sure about', in ordinary language."""
+    understood: List[str] = []
+    unsure: List[str] = []
+    days, periods = vol.requirement("days"), vol.requirement("periods")
+    if days.known or periods.known:
+        when = []
+        if days.known:
+            when.append(f"on {_days_text(days.value)}")
+        if periods.known:
+            when.append("in the " + " and ".join(periods.value) if periods.value else "at no time")
+        understood.append("You are free " + ", ".join(when) + ".")
+    if not days.known:
+        unsure.append("You didn't say which days you are free.")
+    if not periods.known:
+        unsure.append("You didn't say what time of day suits you.")
+    for key, can, cannot in (("online", "You can volunteer online.", "You can't volunteer online."),
+                             ("in_person", "You can volunteer in person.",
+                              "You can't volunteer in person.")):
+        f = vol.requirement(key)
+        if f.source == INFERRED:
+            unsure.append(f"We assumed {_lower_first(can)[:-1]}, because you gave a travel limit. "
+                          f"Tell us if that's wrong.")
+        elif f.known:
+            understood.append(can if f.value else cannot)
+        else:
+            unsure.append(f"You didn't say whether you can volunteer "
+                          f"{'online' if key == 'online' else 'in person'}.")
+    dist = vol.requirement("max_distance_miles")
+    if dist.known:
+        understood.append(f"You can travel up to {format_miles(dist.value)}.")
+    elif vol.requirement("in_person").value is not False:
+        unsure.append("You didn't say how far you can travel.")
+    if vol.preferences:
+        wishes = [label(c) + (" (if possible)" if p.weight < 1 else "")
+                  for c, p in vol.preferences.items()]
+        understood.append("You'd like: " + ", ".join(wishes) + ".")
+    if not any(is_activity(c) for c in vol.preferences):
+        unsure.append("You didn't say what kind of volunteering you'd like to do.")
+    if vol.avoid:
+        understood.append("You don't want: " + ", ".join(label(c) for c in vol.avoid) + ".")
+    for name, f in vol.credentials.items():
+        thing = label(name).lower()
+        if f.value == "verified":
+            understood.append(f"Your {thing} has been confirmed by a coordinator.")
+        elif f.value == "not_held":
+            understood.append(f"You don't currently hold a {thing}.")
+        elif f.value == "claimed":
+            unsure.append(f"You said you have a {thing}; a coordinator will check it.")
+        else:
+            unsure.append(f"You weren't sure whether your {thing} is still valid; a coordinator "
+                          f"will check it.")
+    unsure += [f"We didn't use this part: \"{s}\"" for s in vol.unused]
+    return {"understood": understood, "unsure": unsure}
+
+
+# ---- what the record says, and what the system derived ----------------------------
+
+def opportunity_view(opp: Opportunity) -> Dict:
+    return {
+        "id": opp.id, "title": opp.title, "record": opp.record,
+        "attributes": [{"name": k, "value": to_jsonable(a.value), "provenance": a.provenance,
+                        "kind": evidence_kind(a.provenance), "quote": a.quote, "note": a.note}
+                       for k, a in opp.attributes.items()],
+        "derived_concepts": [{"concept": c, "label": label(c), "phrases": ph,
+                              "provenance": DERIVED, "kind": "derived"}
+                             for c, ph in opportunity_concepts(opp).items()],
+    }
+
+
+def layers_view(result: BrokerageResult) -> Dict:
+    """The four information layers, side by side and never mixed."""
+    vol = result.needs
+    said = [{"quote": e.quote, "context": e.context}
+            for r in list(vol.requirements.values()) + list(vol.credentials.values())
+            for e in r.evidence if r.source != CORRECTED]
+    said += [{"quote": e.quote, "context": e.context}
+             for p in list(vol.preferences.values()) + list(vol.avoid.values()) for e in p.evidence
+             if p.source != CORRECTED]
+    interpreted = interpretation_view(vol, include_statements=False)
+    record, derived = [], []
+    for e in result.evaluations:
+        o = e.opportunity
+        record.append({"title": o.title, "record": o.record,
+                       "transcribed": {k: to_jsonable(a.value) for k, a in o.attributes.items()
+                                       if a.provenance == RECORD}})
+        derived.append({"title": o.title,
+                        "attributes": {k: {"value": to_jsonable(a.value), "from": a.quote,
+                                           "note": a.note}
+                                       for k, a in o.attributes.items() if a.provenance == DERIVED},
+                        "concepts": {label(c): ph for c, ph in e.concepts.items()}})
+    return {"labels": LAYERS, "said": {"statements": vol.statements, "quotes": said},
+            "interpreted": interpreted, "record": record, "derived": derived}
+
+
+# ---- the decision trace ------------------------------------------------------------
+
+def trace(result: BrokerageResult) -> Dict:
+    evs = result.evaluations
+    cands = [e for e in evs if e.candidate]
+    return {
+        "input": result.needs.statements,
+        "interpretation": interpretation_view(result.needs),
+        "retrieval": [{"id": e.opportunity.id, "title": e.opportunity.title,
+                       "candidate": e.candidate, "method": e.retrieval.method,
+                       "reason": e.retrieval.reason,
+                       "derived_concepts": {label(c): ph for c, ph in e.concepts.items()}}
+                      for e in evs],
+        "feasibility": [{"id": e.opportunity.id, "title": e.opportunity.title,
+                         "status": FEASIBILITY_LABELS[e.feasibility.status],
+                         "checks": [{"check": c.name, "status": c.status, "detail": c.detail}
+                                    for c in e.checks]} for e in cands],
+        "fit": [{"id": e.opportunity.id, "title": e.opportunity.title,
+                 "relevance": e.relevance.level, "score": e.score,
+                 "supported": [label(c) for c in e.bridges],
+                 "unsupported": [label(c) for c in e.missed],
+                 "conflicts": [f"{label(c.preferred)} vs {label(c.found)}" for c in e.conflicts],
+                 "match_level": MATCH_LABELS[e.match_level]} for e in cands],
+        "uncertainty": [{"id": e.opportunity.id, "title": e.opportunity.title,
+                         "items": [to_jsonable(u) for u in e.uncertainties]}
+                        for e in cands if e.uncertainties],
+        "ranking": {"policy": result.policy, "policy_label": POLICIES[result.policy]["label"],
+                    "policy_description": POLICIES[result.policy]["description"],
+                    "tie_breaks": [f"{c}: {m}" for c, m in TIE_BREAKS],
+                    "order": [{"rank": e.rank, "title": e.opportunity.title,
+                               "match_level": MATCH_LABELS[e.match_level], "score": e.score,
+                               "reason": e.ranking.reason} for e in result.ranked],
+                    "not_ranked": [{"title": e.opportunity.title,
+                                    "match_level": MATCH_LABELS[e.match_level]}
+                                   for e in evs if e.ranking is None]},
+        "explanation": [{"title": r.evaluation.opportunity.title, "headline": r.explanation.headline}
+                        for r in result.recommendations],
+        "decision_support": [{"title": r.evaluation.opportunity.title, "verdict": r.brief.verdict,
+                              "actions": r.brief.actions}
+                             for r in result.recommendations],
+        "recommended_ids": [r.evaluation.opportunity.id for r in result.recommendations],
+    }
+
+
+# ---- scenario controls ------------------------------------------------------------
+
+def controls_state(vol: VolunteerNeeds) -> Dict[str, Any]:
+    """Where each scenario control currently sits, read from the needs."""
+    days, periods = vol.requirement("days").value, vol.requirement("periods").value
+    preset = next((k for k, p in AVAILABILITY_PRESETS.items()
+                   if days is not None and periods is not None
+                   and list(days) == p["days"] and list(periods) == p["periods"]), None)
+    return {"online": vol.requirement("online").value,
+            "max_distance_miles": vol.requirement("max_distance_miles").value,
+            "availability": preset or ("custom" if days or periods else None),
+            "availability_text": (f"{_value_text('days', days)}; {_value_text('periods', periods)}"
+                                  if days is not None or periods is not None else "not stated"),
+            "safeguarding_clearance": vol.credential("safeguarding_clearance").value}
+
+
+# ---- one payload per audience -----------------------------------------------------
+
+def _volunteer_rec(r: Recommendation) -> Dict:
+    x = r.explanation
+    return {"match_level": x.match_label, "title": r.evaluation.opportunity.title,
+            "why": x.why, "when_where": x.when_where,
+            "confirmation": "Confirmed" if x.confirmation == "CONFIRMED"
+            else "To be confirmed by a coordinator",
+            "heading": x.volunteer_heading, "next_step": x.next_step}
+
+
+def _coordinator_rec(r: Recommendation) -> Dict:
+    e = r.evaluation
+    return {"id": e.opportunity.id, "rank": r.rank, "title": e.opportunity.title,
+            "match_level": e.match_level, "match_label": r.explanation.match_label,
+            "confirmation": r.explanation.confirmation, "headline": r.explanation.headline,
+            "relevance": e.relevance.level, "brief": to_jsonable(r.brief),
+            "volunteer_sees": _volunteer_rec(r)}
+
+
+def _excluded(e: MatchEvaluation) -> Dict:
+    return {"id": e.opportunity.id, "title": e.opportunity.title, "status": "EXCLUDED",
+            "reason": " ".join(c.detail for c in e.failures),
+            "would_have_matched": [label(c) for c in e.bridges]}
+
+
+def _not_relevant(e: MatchEvaluation) -> Dict:
+    return {"id": e.opportunity.id, "title": e.opportunity.title,
+            "about": [label(c) for c in e.concepts], "proposed": e.candidate,
+            "feasibility": e.feasibility.status and FEASIBILITY_LABELS[e.feasibility.status]}
+
+
+def present(result: BrokerageResult, audience: str = "panel") -> Dict:
+    if audience not in AUDIENCES:
+        raise ValueError(f"Unknown audience {audience!r}; choose from {list(AUDIENCES)}")
+    if audience == "volunteer":
+        recs = [_volunteer_rec(r) for r in result.recommendations]
+        return {"audience": audience, **volunteer_summary(result.needs), "recommendations": recs,
+                "message": ("" if recs else "We couldn't find a suitable opportunity right now. "
+                            "A coordinator can talk through other options with you.")}
+    base = {
+        "audience": audience,
+        "policy": result.policy,
+        "decision_note": DECISION_NOTE,
+        "needs": interpretation_view(result.needs, include_statements=False),
+        "recommendations": [_coordinator_rec(r) for r in result.recommendations],
+        "also_viable": [_coordinator_rec(r) for r in result.also_viable],
+        "excluded": [_excluded(e) for e in result.excluded],
+        "not_relevant": [_not_relevant(e) for e in result.not_relevant],
+    }
+    if audience == "coordinator":
+        return base
+    base.update({"interpretation": interpretation_view(result.needs), "trace": trace(result),
+                 "layers": layers_view(result), "controls": controls_state(result.needs)})
+    return base

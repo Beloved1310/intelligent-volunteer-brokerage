@@ -1,4 +1,4 @@
-"""Stage 2: interpret an ordinary-language statement into a VolunteerProfile.
+"""Stage 2: interpret an ordinary-language statement into a VolunteerNeeds.
 
 Rules-based and deliberately small. Every value it sets carries the words that
 justify it, and anything the statement does not cover stays UNKNOWN (None).
@@ -26,8 +26,8 @@ import re
 from typing import Dict, Iterable, List, Optional, Set, Tuple
 
 from .knowledge import DEFAULT_MAP, ConceptMap, label
-from .model import (CORRECTED, INFERRED, PERIODS, STATED, VERIFIED, WEEK, Evidence, Fact,
-                    Preference, VolunteerProfile)
+from .domain import (SCENARIO_CONTROL, CORRECTED, INFERRED, PERIODS, STATED, VERIFIED, WEEK, Evidence, Requirement,
+                    Preference, VolunteerNeeds)
 
 # ---- vocabulary ----------------------------------------------------------
 
@@ -124,7 +124,7 @@ def _ordered(values: Iterable[str], universe: Tuple[str, ...]) -> Tuple[str, ...
 
 # ---- rules ---------------------------------------------------------------
 
-def _availability(segs, prior: Optional[Fact], terms, universe, rule) -> Tuple[Optional[Fact], Set[int]]:
+def _availability(segs, prior: Optional[Requirement], terms, universe, rule) -> Tuple[Optional[Requirement], Set[int]]:
     pos: Set[str] = set()
     neg: Set[str] = set()
     evidence, used, additive = [], set(), False
@@ -147,9 +147,9 @@ def _availability(segs, prior: Optional[Fact], terms, universe, rule) -> Tuple[O
         value = set(base)
         note = "Removed from what they said earlier."
     else:
-        return Fact(None, STATED, evidence,
+        return Requirement(None, STATED, evidence,
                     note="They said what they cannot do, but not what they can."), used
-    return Fact(_ordered(value - neg, universe), STATED, evidence, note), used
+    return Requirement(_ordered(value - neg, universe), STATED, evidence, note), used
 
 
 def _number(word: str) -> float:
@@ -157,9 +157,9 @@ def _number(word: str) -> float:
     return float(n if n is not None else word)
 
 
-def _carry(prior: VolunteerProfile) -> VolunteerProfile:
+def _carry(prior: VolunteerNeeds) -> VolunteerNeeds:
     p = copy.deepcopy(prior)
-    for f in list(p.facts.values()) + list(p.credentials.values()):
+    for f in list(p.requirements.values()) + list(p.credentials.values()):
         f.carried = True
     for pref in list(p.preferences.values()) + list(p.avoid.values()):
         pref.carried = True
@@ -198,16 +198,16 @@ def _read_mode(segs, used: Set[int]):
     return online, in_person
 
 
-def _read_distance(segs, used: Set[int]) -> Optional[Fact]:
+def _read_distance(segs, used: Set[int]) -> Optional[Requirement]:
     for i, seg in segs:
         m = DISTANCE.search(seg)
         if m:
             used.add(i)
-            return Fact(_number(m.group(1)), STATED, [Evidence(m.group(0), "travel limit", seg)])
+            return Requirement(_number(m.group(1)), STATED, [Evidence(m.group(0), "travel limit", seg)])
     return None
 
 
-def _read_credentials(sentences: List[str], profile: VolunteerProfile, used: Set[int]) -> None:
+def _read_credentials(sentences: List[str], profile: VolunteerNeeds, used: Set[int]) -> None:
     for i, s in enumerate(sentences):
         for cred, pat in CREDENTIAL_TERMS.items():
             m = pat.search(s)
@@ -222,7 +222,7 @@ def _read_credentials(sentences: List[str], profile: VolunteerProfile, used: Set
                 status, note = "claimed", "The volunteer says they hold it; not yet verified."
             else:
                 status, note = "unknown", "Mentioned, but its status is unclear."
-            profile.credentials[cred] = Fact(status, STATED,
+            profile.credentials[cred] = Requirement(status, STATED,
                                              [Evidence(m.group(0), "credential", s)], note)
 
 
@@ -234,7 +234,7 @@ def _offer(new_prefs: Dict[str, Preference], concept: str, weight: float, ev: Ev
         new_prefs[concept] = Preference(concept, weight, STATED, [ev], note)
 
 
-def _read_preferences(sentences: List[str], profile: VolunteerProfile, used: Set[int],
+def _read_preferences(sentences: List[str], profile: VolunteerNeeds, used: Set[int],
                       cmap: ConceptMap) -> Dict[str, Preference]:
     """Activity and delivery-mode preferences (soft); ruled-out activities (hard)."""
     new_prefs: Dict[str, Preference] = {}
@@ -267,11 +267,11 @@ def _read_preferences(sentences: List[str], profile: VolunteerProfile, used: Set
     return new_prefs
 
 
-def interpret(statement: str, prior: Optional[VolunteerProfile] = None,
-              cmap: Optional[ConceptMap] = None) -> VolunteerProfile:
+def interpret(statement: str, prior: Optional[VolunteerNeeds] = None,
+              cmap: Optional[ConceptMap] = None) -> VolunteerNeeds:
     """Interpret a statement, updating `prior` if this is a later step of the journey."""
     cmap = cmap or DEFAULT_MAP
-    prior = prior or VolunteerProfile()
+    prior = prior or VolunteerNeeds()
     profile = _carry(prior)
     profile.statements.append(statement)
 
@@ -282,26 +282,26 @@ def interpret(statement: str, prior: Optional[VolunteerProfile] = None,
     # Hard: availability
     for name, terms, universe, rule in (("days", DAY_TERMS, WEEK, "day words"),
                                         ("periods", PERIOD_TERMS, PERIODS, "time-of-day words")):
-        fact, hit = _availability(segs, prior.facts.get(name), terms, universe, rule)
+        fact, hit = _availability(segs, prior.requirements.get(name), terms, universe, rule)
         used |= hit
         if fact:
-            profile.facts[name] = fact
+            profile.requirements[name] = fact
 
     # Hard: delivery mode and travel limit
     online, in_person = _read_mode(segs, used)
     distance = _read_distance(segs, used)
     if distance:
-        profile.facts["max_distance_miles"] = distance
+        profile.requirements["max_distance_miles"] = distance
         if in_person is None:
-            profile.facts["in_person"] = Fact(
+            profile.requirements["in_person"] = Requirement(
                 True, INFERRED,
                 [Evidence(distance.evidence[0].quote, "travel limit implies in person",
                           distance.evidence[0].context)],
                 note="Inferred, not stated: a travel limit implies they can volunteer in person.")
     if online:
-        profile.facts["online"] = Fact(online[0], STATED, [online[1]])
+        profile.requirements["online"] = Requirement(online[0], STATED, [online[1]])
     if in_person:
-        profile.facts["in_person"] = Fact(in_person[0], STATED, [in_person[1]])
+        profile.requirements["in_person"] = Requirement(in_person[0], STATED, [in_person[1]])
 
     # Hard: credentials
     _read_credentials(sentences, profile, used)
@@ -315,7 +315,7 @@ def interpret(statement: str, prior: Optional[VolunteerProfile] = None,
     for concept, key in (("prefers_online", "online"), ("prefers_in_person", "in_person")):
         if concept in new_prefs and not (online if key == "online" else in_person):
             ev = new_prefs[concept].evidence[0]
-            profile.facts[key] = Fact(True, STATED, [Evidence(ev.quote, "mode preference",
+            profile.requirements[key] = Requirement(True, STATED, [Evidence(ev.quote, "mode preference",
                                                               ev.context)])
 
     for i, s in enumerate(sentences):
@@ -327,10 +327,10 @@ def interpret(statement: str, prior: Optional[VolunteerProfile] = None,
 
 # ---- corrections ---------------------------------------------------------
 
-EDITED = "Edited by the panel."
+EDITED = "Set in the scenario controls, not said by the volunteer."
 
 
-def apply_correction(profile: VolunteerProfile, field_name: str, value) -> VolunteerProfile:
+def apply_correction(profile: VolunteerNeeds, field_name: str, value) -> VolunteerNeeds:
     """Return a copy of `profile` with one field edited by the panel or a coordinator.
 
     field_name is one of: days, periods, online, in_person, max_distance_miles,
@@ -338,12 +338,13 @@ def apply_correction(profile: VolunteerProfile, field_name: str, value) -> Volun
     avoid.<concept> (True to add, None to remove).
     """
     p = copy.deepcopy(profile)
-    ev = [Evidence(str(value), "edited in the simulation")]
+    # No quote: nobody said this. Keeps "what the volunteer said" clean (four-layer rule).
+    ev = [Evidence("", "scenario control", origin=SCENARIO_CONTROL)]
     if field_name.startswith("credential."):
         name = field_name.split(".", 1)[1]
         source = VERIFIED if value == "verified" else CORRECTED
         note = "Confirmed by a coordinator." if value == "verified" else EDITED
-        p.credentials[name] = Fact(value, source, ev, note)
+        p.credentials[name] = Requirement(value, source, ev, note)
     elif field_name.startswith("preference."):
         concept = field_name.split(".", 1)[1]
         if value is None:
@@ -361,12 +362,12 @@ def apply_correction(profile: VolunteerProfile, field_name: str, value) -> Volun
             p.preferences.pop(concept, None)
     elif field_name in ("days", "periods"):
         universe = WEEK if field_name == "days" else PERIODS
-        p.facts[field_name] = Fact(None if value is None else _ordered(value, universe),
+        p.requirements[field_name] = Requirement(None if value is None else _ordered(value, universe),
                                    CORRECTED, ev, EDITED)
     elif field_name in ("online", "in_person"):
-        p.facts[field_name] = Fact(value if value is None else bool(value), CORRECTED, ev, EDITED)
+        p.requirements[field_name] = Requirement(value if value is None else bool(value), CORRECTED, ev, EDITED)
     elif field_name == "max_distance_miles":
-        p.facts[field_name] = Fact(value if value is None else float(value), CORRECTED, ev,
+        p.requirements[field_name] = Requirement(value if value is None else float(value), CORRECTED, ev,
                                    EDITED)
     else:
         raise ValueError(f"Unknown profile field: {field_name}")

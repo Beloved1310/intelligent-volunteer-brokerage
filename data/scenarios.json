@@ -6,12 +6,24 @@
       "title": "Case A: online or in person",
       "demonstrates": "Case A",
       "steps": [
-        {"action": "describe",
-         "statement": "I'd like to help people one to one, ideally using the digital support skills I already have. I can only volunteer on weekday evenings. Online is fine, but I can't travel more than three miles. I don't know if my safeguarding clearance is valid for a new role.",
-         "expect": {"top": "digital_access_buddy",
-                    "category": {"digital_access_buddy": "strong_fit",
-                                 "digital_skills_facilitator": "weaker_viable_fit",
-                                 "form_filling_volunteer": "relevant_needs_checking"}}}
+        {
+          "action": "describe",
+          "statement": "I'd like to help people one to one, ideally using the digital support skills I already have. I can only volunteer on weekday evenings. Online is fine, but I can't travel more than three miles. I don't know if my safeguarding clearance is valid for a new role.",
+          "expect": {
+            "top": "digital_access_buddy",
+            "match_level": {
+              "digital_access_buddy": "strong_and_feasible",
+              "digital_skills_facilitator": "feasible_but_weakly_relevant",
+              "form_filling_volunteer": "relevant_but_uncertain"
+            },
+            "relevance": {
+              "food_parcel_packer": "none"
+            },
+            "feasibility": {
+              "food_parcel_packer": null
+            }
+          }
+        }
       ]
     },
     {
@@ -19,16 +31,110 @@
       "title": "Case B: the same volunteer can no longer volunteer online",
       "demonstrates": "Case B",
       "steps": [
-        {"action": "describe",
-         "statement": "I'd like to help people one to one, ideally using the digital support skills I already have. I can only volunteer on weekday evenings. Online is fine, but I can't travel more than three miles. I don't know if my safeguarding clearance is valid for a new role."},
-        {"action": "describe",
-         "statement": "I can no longer volunteer online. Everything else stays the same.",
-         "expect": {"top": "digital_skills_facilitator",
-                    "left": ["digital_access_buddy"],
-                    "category": {"digital_access_buddy": "excluded"},
-                    "check": {"digital_access_buddy": {"mode": "fail"}},
-                    "caused_by": {"digital_access_buddy": ["online"]},
-                    "no_online_recommended": true}}
+        {
+          "action": "describe",
+          "statement": "I'd like to help people one to one, ideally using the digital support skills I already have. I can only volunteer on weekday evenings. Online is fine, but I can't travel more than three miles. I don't know if my safeguarding clearance is valid for a new role."
+        },
+        {
+          "action": "describe",
+          "statement": "I can no longer volunteer online. Everything else stays the same.",
+          "expect": {
+            "top": "digital_skills_facilitator",
+            "left": [
+              "digital_access_buddy"
+            ],
+            "match_level": {
+              "digital_access_buddy": "relevant_but_infeasible"
+            },
+            "check": {
+              "digital_access_buddy": {
+                "mode": "fail"
+              }
+            },
+            "caused_by": {
+              "digital_access_buddy": [
+                "online"
+              ]
+            },
+            "no_online_recommended": true,
+            "relevance": {
+              "digital_access_buddy": "strong"
+            },
+            "feasibility": {
+              "digital_access_buddy": "excluded"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "scenario_controls",
+      "title": "Scenario controls: switch online off, widen travel, change availability",
+      "demonstrates": "scenario controls rerun the same pipeline",
+      "steps": [
+        {
+          "action": "describe",
+          "statement": "I'd like to help people one to one, ideally using the digital support skills I already have. I can only volunteer on weekday evenings. Online is fine, but I can't travel more than three miles. I don't know if my safeguarding clearance is valid for a new role."
+        },
+        {
+          "action": "correct",
+          "field": "online",
+          "value": false,
+          "expect": {
+            "top": "digital_skills_facilitator",
+            "left": [
+              "digital_access_buddy"
+            ],
+            "match_level": {
+              "digital_access_buddy": "relevant_but_infeasible"
+            },
+            "caused_by": {
+              "digital_access_buddy": [
+                "online"
+              ]
+            },
+            "no_online_recommended": true
+          }
+        },
+        {
+          "action": "correct",
+          "field": "max_distance_miles",
+          "value": 5,
+          "expect": {
+            "entered": [
+              "conversation_partner"
+            ],
+            "check": {
+              "conversation_partner": {
+                "distance": "pass"
+              }
+            }
+          }
+        },
+        {
+          "action": "set_availability",
+          "days": [
+            "Sat",
+            "Sun"
+          ],
+          "periods": [
+            "morning",
+            "afternoon",
+            "daytime",
+            "evening"
+          ],
+          "expect": {
+            "top": null,
+            "match_level": {
+              "digital_skills_facilitator": "relevant_but_infeasible"
+            },
+            "check": {
+              "digital_skills_facilitator": {
+                "availability": "fail"
+              }
+            }
+          }
+        }
       ]
     },
     {
@@ -36,16 +142,42 @@
       "title": "A changed constraint: the volunteer can now travel five miles",
       "demonstrates": "a changed constraint",
       "steps": [
-        {"action": "describe",
-         "statement": "I'd like to help people one to one, ideally using the digital support skills I already have. I can only volunteer on weekday evenings. Online is fine, but I can't travel more than three miles.",
-         "expect": {"category": {"conversation_partner": "excluded"},
-                    "check": {"conversation_partner": {"distance": "fail"}}}},
-        {"action": "describe",
-         "statement": "Actually, I can travel up to 5 miles.",
-         "expect": {"entered": ["conversation_partner"],
-                    "category": {"conversation_partner": "weaker_viable_fit"},
-                    "check": {"conversation_partner": {"distance": "pass"}},
-                    "caused_by": {"conversation_partner": ["max_distance_miles"]}}}
+        {
+          "action": "describe",
+          "statement": "I'd like to help people one to one, ideally using the digital support skills I already have. I can only volunteer on weekday evenings. Online is fine, but I can't travel more than three miles.",
+          "expect": {
+            "match_level": {
+              "conversation_partner": "relevant_but_infeasible"
+            },
+            "check": {
+              "conversation_partner": {
+                "distance": "fail"
+              }
+            }
+          }
+        },
+        {
+          "action": "describe",
+          "statement": "Actually, I can travel up to 5 miles.",
+          "expect": {
+            "entered": [
+              "conversation_partner"
+            ],
+            "match_level": {
+              "conversation_partner": "feasible_but_weakly_relevant"
+            },
+            "check": {
+              "conversation_partner": {
+                "distance": "pass"
+              }
+            },
+            "caused_by": {
+              "conversation_partner": [
+                "max_distance_miles"
+              ]
+            }
+          }
+        }
       ]
     },
     {
@@ -53,11 +185,23 @@
       "title": "An unknown opportunity fact: a distance the listing does not record",
       "demonstrates": "an unknown opportunity fact",
       "steps": [
-        {"action": "describe",
-         "statement": "I'd like to help people one to one with online forms. Weekday evenings, and I can travel up to 3 miles.",
-         "expect": {"includes": ["form_filling_volunteer"],
-                    "category": {"form_filling_volunteer": "relevant_needs_checking"},
-                    "check": {"form_filling_volunteer": {"distance": "unknown"}}}}
+        {
+          "action": "describe",
+          "statement": "I'd like to help people one to one with online forms. Weekday evenings, and I can travel up to 3 miles.",
+          "expect": {
+            "includes": [
+              "form_filling_volunteer"
+            ],
+            "match_level": {
+              "form_filling_volunteer": "relevant_but_uncertain"
+            },
+            "check": {
+              "form_filling_volunteer": {
+                "distance": "unknown"
+              }
+            }
+          }
+        }
       ]
     },
     {
@@ -65,12 +209,22 @@
       "title": "A semantic wording difference: keyword search vs brokerage",
       "demonstrates": "a semantic wording difference",
       "steps": [
-        {"action": "describe",
-         "statement": "I'd like to help people individually with technology. Weekday evenings suit me, online is fine, and I can get to places within 3 miles.",
-         "expect": {"top": "digital_access_buddy",
-                    "includes": ["digital_skills_facilitator"],
-                    "keyword_misses": ["digital_skills_facilitator"],
-                    "keyword_returns_unsuitable": ["conversation_partner"]}}
+        {
+          "action": "describe",
+          "statement": "I'd like to help people individually with technology. Weekday evenings suit me, online is fine, and I can get to places within 3 miles.",
+          "expect": {
+            "top": "digital_access_buddy",
+            "includes": [
+              "digital_skills_facilitator"
+            ],
+            "keyword_misses": [
+              "digital_skills_facilitator"
+            ],
+            "keyword_returns_unsuitable": [
+              "conversation_partner"
+            ]
+          }
+        }
       ]
     },
     {
@@ -78,14 +232,32 @@
       "title": "A failed hard constraint: the volunteer can no longer do Wednesdays",
       "demonstrates": "a failed hard constraint",
       "steps": [
-        {"action": "describe",
-         "statement": "I'd like to help people one to one, ideally using the digital support skills I already have. I can only volunteer on weekday evenings. Online is fine, but I can't travel more than three miles."},
-        {"action": "describe",
-         "statement": "I can no longer do Wednesdays.",
-         "expect": {"left": ["digital_access_buddy"],
-                    "category": {"digital_access_buddy": "excluded"},
-                    "check": {"digital_access_buddy": {"availability": "fail"}},
-                    "caused_by": {"digital_access_buddy": ["days"]}}}
+        {
+          "action": "describe",
+          "statement": "I'd like to help people one to one, ideally using the digital support skills I already have. I can only volunteer on weekday evenings. Online is fine, but I can't travel more than three miles."
+        },
+        {
+          "action": "describe",
+          "statement": "I can no longer do Wednesdays.",
+          "expect": {
+            "left": [
+              "digital_access_buddy"
+            ],
+            "match_level": {
+              "digital_access_buddy": "relevant_but_infeasible"
+            },
+            "check": {
+              "digital_access_buddy": {
+                "availability": "fail"
+              }
+            },
+            "caused_by": {
+              "digital_access_buddy": [
+                "days"
+              ]
+            }
+          }
+        }
       ]
     },
     {
@@ -93,19 +265,50 @@
       "title": "A ranking change: clearance verified, then the ranking policy switched",
       "demonstrates": "a ranking change",
       "steps": [
-        {"action": "describe",
-         "statement": "I'd like to help people one to one, ideally using the digital support skills I already have. I can only volunteer on weekday evenings. Online is fine, but I can't travel more than three miles. I don't know if my safeguarding clearance is valid for a new role."},
-        {"action": "describe",
-         "statement": "I can no longer volunteer online. Everything else stays the same.",
-         "expect": {"top": "digital_skills_facilitator",
-                    "check": {"youth_reading_mentor": {"eligibility": "unknown"}}}},
-        {"action": "verify_credential", "credential": "safeguarding_clearance", "status": "verified",
-         "expect": {"top": "youth_reading_mentor",
-                    "category": {"youth_reading_mentor": "weaker_viable_fit"},
-                    "caused_by": {"youth_reading_mentor": ["credential.safeguarding_clearance"]}}},
-        {"action": "set_policy", "policy": "fit_first",
-         "expect": {"top": "form_filling_volunteer",
-                    "caused_by": {"form_filling_volunteer": ["policy"]}}}
+        {
+          "action": "describe",
+          "statement": "I'd like to help people one to one, ideally using the digital support skills I already have. I can only volunteer on weekday evenings. Online is fine, but I can't travel more than three miles. I don't know if my safeguarding clearance is valid for a new role."
+        },
+        {
+          "action": "describe",
+          "statement": "I can no longer volunteer online. Everything else stays the same.",
+          "expect": {
+            "top": "digital_skills_facilitator",
+            "check": {
+              "youth_reading_mentor": {
+                "eligibility": "unknown"
+              }
+            }
+          }
+        },
+        {
+          "action": "verify_credential",
+          "credential": "safeguarding_clearance",
+          "status": "verified",
+          "expect": {
+            "top": "youth_reading_mentor",
+            "match_level": {
+              "youth_reading_mentor": "feasible_but_weakly_relevant"
+            },
+            "caused_by": {
+              "youth_reading_mentor": [
+                "credential.safeguarding_clearance"
+              ]
+            }
+          }
+        },
+        {
+          "action": "set_policy",
+          "policy": "fit_first",
+          "expect": {
+            "top": "form_filling_volunteer",
+            "caused_by": {
+              "form_filling_volunteer": [
+                "policy"
+              ]
+            }
+          }
+        }
       ]
     },
     {
@@ -113,15 +316,42 @@
       "title": "A vague statement: what the system will not assume",
       "demonstrates": "missing information stays missing",
       "steps": [
-        {"action": "describe", "statement": "I'd love to help kids with reading. I'm free on Saturday mornings.",
-         "expect": {"top": null}},
-        {"action": "describe", "statement": "Actually I can do Thursday evenings too.",
-         "expect": {"top": "youth_reading_mentor",
-                    "category": {"youth_reading_mentor": "relevant_needs_checking"},
-                    "check": {"youth_reading_mentor": {"mode": "unknown", "distance": "unknown",
-                                                       "eligibility": "unknown"}}}},
-        {"action": "correct", "field": "max_distance_miles", "value": 5,
-         "expect": {"check": {"youth_reading_mentor": {"distance": "pass"}}}}
+        {
+          "action": "describe",
+          "statement": "I'd love to help kids with reading. I'm free on Saturday mornings.",
+          "expect": {
+            "top": null
+          }
+        },
+        {
+          "action": "describe",
+          "statement": "Actually I can do Thursday evenings too.",
+          "expect": {
+            "top": "youth_reading_mentor",
+            "match_level": {
+              "youth_reading_mentor": "relevant_but_uncertain"
+            },
+            "check": {
+              "youth_reading_mentor": {
+                "mode": "unknown",
+                "distance": "unknown",
+                "eligibility": "unknown"
+              }
+            }
+          }
+        },
+        {
+          "action": "correct",
+          "field": "max_distance_miles",
+          "value": 5,
+          "expect": {
+            "check": {
+              "youth_reading_mentor": {
+                "distance": "pass"
+              }
+            }
+          }
+        }
       ]
     },
     {
@@ -129,10 +359,20 @@
       "title": "A volunteer who rules something out",
       "demonstrates": "a volunteer's 'no' is a hard constraint",
       "steps": [
-        {"action": "describe",
-         "statement": "I'd like to help people one to one, maybe something digital, but I don't want to work with children. Weekday evenings, in person, up to 3 miles. I have a DBS check.",
-         "expect": {"category": {"youth_reading_mentor": "excluded"},
-                    "check": {"youth_reading_mentor": {"exclusions": "fail"}}}}
+        {
+          "action": "describe",
+          "statement": "I'd like to help people one to one, maybe something digital, but I don't want to work with children. Weekday evenings, in person, up to 3 miles. I have a DBS check.",
+          "expect": {
+            "match_level": {
+              "youth_reading_mentor": "relevant_but_infeasible"
+            },
+            "check": {
+              "youth_reading_mentor": {
+                "exclusions": "fail"
+              }
+            }
+          }
+        }
       ]
     }
   ]

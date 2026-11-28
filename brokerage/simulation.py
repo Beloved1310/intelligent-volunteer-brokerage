@@ -1,9 +1,9 @@
 """Stage 12: the simulated volunteer journey.
 
 A Session is what an interface drives. Each action (describe, correct,
-verify a credential, change policy) produces a new profile, reruns the same
+verify a credential, set availability, change policy) produces new VolunteerNeeds, reruns the same
 brokerage pipeline, and records a Step with a structured diff against the
-previous step: which profile fields changed, which recommendations entered or
+previous step: which fields of the needs changed, which recommendations entered or
 left, and, for each role that moved, which checks flipped and which changed
 field caused it.
 """
@@ -13,10 +13,10 @@ from dataclasses import dataclass
 from typing import Any, Dict, List, Optional
 
 from .baseline import compare_with_brokerage
-from .explain import AUDIENCES, present
+from .views import AUDIENCES, present
 from .interpret import apply_correction, interpret
 from .knowledge import ConceptMap, label, load_catalogue
-from .model import BrokerageResult, Opportunity, VolunteerProfile
+from .domain import BrokerageResult, Opportunity, VolunteerNeeds
 from .pipeline import broker
 from .retrieval import Retriever
 from .ranking import DEFAULT_POLICY, POLICIES
@@ -44,6 +44,9 @@ class Step:
                     else f"Interpretation corrected: {d['field']}")
         if self.action == "verify_credential":
             return f"Coordinator recorded {label(d['credential']).lower()} as {d['status']}"
+        if self.action == "set_availability":
+            return ("Your availability changed" if audience == "volunteer"
+                    else f"Availability set to {', '.join(d['days'])}; {', '.join(d['periods'])}")
         if self.action == "set_policy":
             return ("The coordinator reviewed the options" if audience == "volunteer"
                     else f"Ranking policy: {POLICIES[d['policy']]['label']}")
@@ -68,23 +71,23 @@ class Step:
 def volunteer_changes(changes: Optional[Dict[str, Any]], result: BrokerageResult) -> List[str]:
     if not changes:
         return []
-    title = {a.opportunity.id: a.opportunity.title for a in result.assessments}
+    title = {a.opportunity.id: a.opportunity.title for a in result.evaluations}
     rec = changes["recommendations"]
     return ([f"New suggestion: {title[i]}." for i in rec["entered"]]
             + [f"No longer suggested: {title[i]}." for i in rec["left"]])
 
 
 def compare(before: BrokerageResult, after: BrokerageResult) -> Dict[str, Any]:
-    fa, fb = before.profile.flat(), after.profile.flat()
+    fa, fb = before.needs.flat(), after.needs.flat()
     fields = {k: {"before": fa.get(k), "after": fb.get(k)}
               for k in sorted(set(fa) | set(fb)) if fa.get(k) != fb.get(k)}
     rb = [a.opportunity.id for a in before.recommended]
     ra = [a.opportunity.id for a in after.recommended]
 
     roles = []
-    for a in after.assessments:
+    for a in after.evaluations:
         b = before.by_id(a.opportunity.id)
-        if (b.category, b.rank, b.score) == (a.category, a.rank, a.score):
+        if (b.match_level, b.rank, b.score) == (a.match_level, a.rank, a.score):
             continue
         flipped, causes = [], set()
         for x, y in zip(b.checks, a.checks):
@@ -92,12 +95,14 @@ def compare(before: BrokerageResult, after: BrokerageResult) -> Dict[str, Any]:
                 flipped.append({"check": y.name, "before": x.status, "after": y.status,
                                 "detail": y.detail})
                 causes |= {u for u in set(x.uses) | set(y.uses) if u in fields}
-        if (b.fit, b.score, b.candidate) != (a.fit, a.score, a.candidate):
+        if (b.relevance.level, b.score, b.candidate) != (a.relevance.level, a.score, a.candidate):
             causes |= {k for k in fields if k.startswith(("preference.", "avoid."))}
         if before.policy != after.policy:
             causes.add("policy")
         roles.append({"id": a.opportunity.id, "title": a.opportunity.title,
-                      "category": {"before": b.category, "after": a.category},
+                      "match_level": {"before": b.match_level, "after": a.match_level},
+                      "relevance": {"before": b.relevance.level, "after": a.relevance.level},
+                      "feasibility": {"before": b.feasibility.status, "after": a.feasibility.status},
                       "rank": {"before": b.rank, "after": a.rank},
                       "fit_score": {"before": b.score, "after": a.score},
                       "checks_flipped": flipped,
@@ -123,8 +128,8 @@ class Session:
         self.steps: List[Step] = []
 
     @property
-    def profile(self) -> Optional[VolunteerProfile]:
-        return self.steps[-1].result.profile if self.steps else None
+    def needs(self) -> Optional[VolunteerNeeds]:
+        return self.steps[-1].result.needs if self.steps else None
 
     @property
     def current(self) -> Optional[Step]:
@@ -132,31 +137,37 @@ class Session:
 
     def describe(self, statement: str) -> Step:
         """The volunteer says something, first time or as a change in circumstances."""
-        return self._run("describe", {"statement": statement}, interpret(statement, self.profile, self.cmap))
+        return self._run("describe", {"statement": statement}, interpret(statement, self.needs, self.cmap))
 
     def correct(self, field: str, value: Any) -> Step:
         """The panel corrects one field of the interpretation."""
         return self._run("correct", {"field": field, "value": value},
-                         apply_correction(self._require_profile(), field, value))
+                         apply_correction(self._require_needs(), field, value))
 
     def verify_credential(self, name: str, status: str = "verified") -> Step:
         """A coordinator resolves an uncertain credential."""
         return self._run("verify_credential", {"credential": name, "status": status},
-                         apply_correction(self._require_profile(), f"credential.{name}", status))
+                         apply_correction(self._require_needs(), f"credential.{name}", status))
 
     def set_policy(self, policy: str) -> Step:
         if policy not in POLICIES:
             raise ValueError(f"Unknown policy {policy!r}; choose from {list(POLICIES)}")
         self.policy = policy
-        return self._run("set_policy", {"policy": policy}, self._require_profile())
+        return self._run("set_policy", {"policy": policy}, self._require_needs())
 
-    def _require_profile(self) -> VolunteerProfile:
-        if self.profile is None:
+    def set_availability(self, days: List[str], periods: List[str]) -> Step:
+        """A scenario control: change when the volunteer is free, in one step."""
+        needs = apply_correction(self._require_needs(), "days", days)
+        return self._run("set_availability", {"days": list(days), "periods": list(periods)},
+                         apply_correction(needs, "periods", periods))
+
+    def _require_needs(self) -> VolunteerNeeds:
+        if self.needs is None:
             raise RuntimeError("Describe the volunteer first.")
-        return self.profile
+        return self.needs
 
-    def _run(self, action: str, detail: Dict[str, Any], profile: VolunteerProfile) -> Step:
-        result = broker(profile, self.catalogue, self.policy, retriever=self.retriever,
+    def _run(self, action: str, detail: Dict[str, Any], needs: VolunteerNeeds) -> Step:
+        result = broker(needs, self.catalogue, self.policy, retriever=self.retriever,
                         cmap=self.cmap)
         changes = compare(self.current.result, result) if self.current else None
         step = Step(len(self.steps) + 1, action, detail, result, changes,
@@ -184,6 +195,8 @@ def run_scenario(scenario: Dict[str, Any], catalogue=None, retriever: Optional[R
             s.correct(step["field"], step["value"])
         elif action == "verify_credential":
             s.verify_credential(step["credential"], step.get("status", "verified"))
+        elif action == "set_availability":
+            s.set_availability(step["days"], step["periods"])
         elif action == "set_policy":
             s.set_policy(step["policy"])
         else:

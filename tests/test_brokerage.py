@@ -9,8 +9,9 @@ from pathlib import Path
 from brokerage import Session, broker, interpret, load_catalogue, present, run_scenario
 from brokerage.baseline import compare_with_brokerage, keyword_search
 from brokerage.knowledge import find_concepts, load_raw_catalogue
-from brokerage.model import (CONFIRMED, DERIVED, EXCLUDED, INFERRED, NEEDS_CHECKING, NOT_CANDIDATE,
-                             RECORD, STRONG, UNCONFIRMED, UNKNOWN, VIABLE)
+from brokerage.domain import (CONFIRMED, DERIVED, INFERRED, NEEDS_CHECKING, NOT_RELEVANT, RECORD,
+                             RELEVANT_INFEASIBLE, RELEVANT_UNCERTAIN, STRONG_AND_FEASIBLE,
+                             UNKNOWN, WEAK_AND_FEASIBLE)
 from brokerage.retrieval import retrieve
 
 DATA = Path(__file__).resolve().parent.parent / "data"
@@ -39,22 +40,22 @@ class FR1_FR2_Interpretation(unittest.TestCase):
 
     def test_fr1_example_statement(self):
         p = interpret(FR1_EXAMPLE)
-        self.assertEqual(p.fact("days").value, ("Mon", "Tue", "Wed", "Thu", "Fri"))
-        self.assertEqual(p.fact("max_distance_miles").value, 3)
-        self.assertIs(p.fact("online").value, True)
+        self.assertEqual(p.requirement("days").value, ("Mon", "Tue", "Wed", "Thu", "Fri"))
+        self.assertEqual(p.requirement("max_distance_miles").value, 3)
+        self.assertIs(p.requirement("online").value, True)
         self.assertEqual(set(p.preferences), {"one_to_one", "digital_support"})
         self.assertEqual(p.unused, [])
 
     def test_curly_apostrophes(self):
         p = interpret("I can’t travel more than two miles and I’d like to help with reading.")
-        self.assertEqual(p.fact("max_distance_miles").value, 2)
+        self.assertEqual(p.requirement("max_distance_miles").value, 2)
 
     def test_hard_constraints_read_from_words(self):
-        self.assertEqual(self.p.fact("periods").value, ("evening",))
-        self.assertIs(self.p.fact("online").value, True)
+        self.assertEqual(self.p.requirement("periods").value, ("evening",))
+        self.assertIs(self.p.requirement("online").value, True)
 
     def test_inference_is_labelled_and_listed_as_uncertain(self):
-        f = self.p.fact("in_person")
+        f = self.p.requirement("in_person")
         self.assertEqual((f.value, f.source), (True, INFERRED))
         unknown = present(broker(self.p, CATALOGUE))["interpretation"]["unknown"]
         self.assertIn("in_person", [u["field"] for u in unknown])
@@ -69,18 +70,18 @@ class FR1_FR2_Interpretation(unittest.TestCase):
     def test_mode_can_be_a_preference(self):
         p = interpret("I would prefer to volunteer online, helping with computers.")
         self.assertIn("prefers_online", p.preferences)
-        self.assertIs(p.fact("online").value, True)
-        self.assertIsNone(p.fact("in_person").value)
+        self.assertIs(p.requirement("online").value, True)
+        self.assertIsNone(p.requirement("in_person").value)
 
     def test_preferring_not_is_not_a_preference(self):
         p = interpret("I'd rather not volunteer online.")
         self.assertNotIn("prefers_online", p.preferences)
-        self.assertIs(p.fact("online").value, False)
+        self.assertIs(p.requirement("online").value, False)
 
     def test_cannot_travel_does_not_infer_online(self):
         p = interpret("I can't travel at all.")
-        self.assertIs(p.fact("in_person").value, False)
-        self.assertIsNone(p.fact("online").value)
+        self.assertIs(p.requirement("in_person").value, False)
+        self.assertIsNone(p.requirement("online").value)
 
     def test_delivery_mode_is_not_an_activity(self):
         self.assertNotIn("digital_support", interpret("Online is fine.").preferences)
@@ -88,21 +89,21 @@ class FR1_FR2_Interpretation(unittest.TestCase):
     def test_nothing_invented_from_silence(self):
         p = interpret("I'd love to help with reading.")
         for name in ("days", "periods", "online", "in_person", "max_distance_miles"):
-            self.assertIsNone(p.fact(name).value, name)
+            self.assertIsNone(p.requirement(name).value, name)
 
     def test_unused_words_are_reported(self):
         self.assertEqual(interpret("My cat is called Biscuit.").unused, ["My cat is called Biscuit."])
 
     def test_update_carries_over_and_overrides(self):
         p = interpret(CASE_B_UPDATE, prior=self.p)
-        self.assertIs(p.fact("online").value, False)
-        self.assertTrue(p.fact("days").carried)
+        self.assertIs(p.requirement("online").value, False)
+        self.assertTrue(p.requirement("days").carried)
         self.assertEqual(p.unused, [])
 
     def test_additive_availability(self):
         p = interpret("Actually I can do Thursday evenings too.",
                       prior=interpret("I'm free on Saturday mornings."))
-        self.assertEqual(p.fact("days").value, ("Thu", "Sat"))
+        self.assertEqual(p.requirement("days").value, ("Thu", "Sat"))
 
     def test_claimed_credential_is_not_verified(self):
         self.assertEqual(interpret("I have a DBS check.").credential("safeguarding_clearance").value,
@@ -144,15 +145,15 @@ class FR4_Retrieval(unittest.TestCase):
         rs = {r.opportunity.id: r for r in retrieve(CATALOGUE, interpret(CASE_A))}
         self.assertTrue(rs["digital_access_buddy"].shared)
         self.assertFalse(rs["food_parcel_packer"].shared)
-        self.assertEqual(broker(interpret(CASE_A), CATALOGUE).by_id("food_parcel_packer").category,
-                         NOT_CANDIDATE)
+        self.assertEqual(broker(interpret(CASE_A), CATALOGUE).by_id("food_parcel_packer").match_level,
+                         NOT_RELEVANT)
 
 
 class FR5_Feasibility(unittest.TestCase):
     def test_missing_distance_is_unknown_not_pass(self):
         a = broker(interpret(CASE_A), CATALOGUE).by_id("form_filling_volunteer")
         self.assertEqual(check(a, "distance").status, UNKNOWN)
-        self.assertEqual(a.feasibility, NEEDS_CHECKING)
+        self.assertEqual(a.feasibility.status, NEEDS_CHECKING)
 
     def test_no_travel_limit_means_unknown(self):
         a = broker(interpret("I like reading. I can do in person on Thursday evenings."),
@@ -160,15 +161,15 @@ class FR5_Feasibility(unittest.TestCase):
         self.assertEqual(check(a, "distance").status, UNKNOWN)
 
     def test_distance_limit_fails(self):
-        self.assertEqual(broker(interpret(CASE_A), CATALOGUE).by_id("conversation_partner").category,
-                         EXCLUDED)
+        self.assertEqual(broker(interpret(CASE_A), CATALOGUE).by_id("conversation_partner").match_level,
+                         RELEVANT_INFEASIBLE)
 
     def test_ruled_out_activity_excludes(self):
         r = broker(interpret("I'd like to help people one to one, but I don't want to work with "
                              "children. Weekday evenings, in person, up to 3 miles."), CATALOGUE)
         a = r.by_id("youth_reading_mentor")
         self.assertTrue(a.candidate)                 # relevant: one to one
-        self.assertEqual(a.category, EXCLUDED)       # but ruled out by the volunteer
+        self.assertEqual(a.match_level, RELEVANT_INFEASIBLE)  # but ruled out by the volunteer
         self.assertEqual(check(a, "exclusions").status, "fail")
 
 
@@ -177,15 +178,31 @@ class FR6_FR7_FitAndRanking(unittest.TestCase):
         self.r = broker(interpret(CASE_A), CATALOGUE)
 
     def test_four_categories(self):
-        self.assertEqual(self.r.by_id("digital_access_buddy").category, STRONG)
-        self.assertEqual(self.r.by_id("digital_skills_facilitator").category, VIABLE)
-        self.assertEqual(self.r.by_id("form_filling_volunteer").category, UNCONFIRMED)
-        self.assertEqual(self.r.by_id("conversation_partner").category, EXCLUDED)
+        self.assertEqual(self.r.by_id("digital_access_buddy").match_level, STRONG_AND_FEASIBLE)
+        self.assertEqual(self.r.by_id("digital_skills_facilitator").match_level, WEAK_AND_FEASIBLE)
+        self.assertEqual(self.r.by_id("form_filling_volunteer").match_level, RELEVANT_UNCERTAIN)
+        self.assertEqual(self.r.by_id("conversation_partner").match_level, RELEVANT_INFEASIBLE)
+
+    def test_match_level_is_relevance_times_feasibility(self):
+        from brokerage.domain import match_level_of
+        table = {("strong", "excluded"): RELEVANT_INFEASIBLE,      # relevant but infeasible
+                 ("strong", "needs_checking"): RELEVANT_UNCERTAIN,  # relevant but uncertain
+                 ("weak", "confirmed"): WEAK_AND_FEASIBLE,         # feasible but weakly relevant
+                 ("strong", "confirmed"): STRONG_AND_FEASIBLE,      # strongly relevant and feasible
+                 ("none", "confirmed"): NOT_RELEVANT}               # feasible, but not relevant
+        for (rel, feas), level in table.items():
+            self.assertEqual(match_level_of(True, rel, feas), level, (rel, feas))
+        self.assertEqual(match_level_of(False, "strong", None), NOT_RELEVANT)
+
+    def test_relevance_and_feasibility_are_separate(self):
+        a = self.r.by_id("conversation_partner")        # relevant, but 5 miles > 3
+        self.assertEqual((a.relevance.level, a.feasibility.status), ("weak", "excluded"))
+        self.assertIsNone(a.ranking)                     # infeasible roles are never ranked
 
     def test_fit_cannot_override_failure(self):
         a = broker(interpret(CASE_A + " " + CASE_B_UPDATE), CATALOGUE).by_id("digital_access_buddy")
-        self.assertEqual(a.fit, "strong")
-        self.assertEqual(a.category, EXCLUDED)
+        self.assertEqual(a.relevance.level, "strong")
+        self.assertEqual(a.match_level, RELEVANT_INFEASIBLE)
 
     def test_supported_unsupported_conflict(self):
         a = self.r.by_id("digital_skills_facilitator")
@@ -204,14 +221,14 @@ class FR6_FR7_FitAndRanking(unittest.TestCase):
         plain = broker(interpret(base + " Online is fine."), CATALOGUE)
         pref = broker(interpret(base + " I'd prefer to volunteer online."), CATALOGUE)
         self.assertEqual(rec_ids(pref)[0], "digital_access_buddy")
-        self.assertEqual(plain.by_id("digital_access_buddy").fit, "strong")
-        self.assertEqual(pref.by_id("digital_skills_facilitator").fit, "partial")
+        self.assertEqual(plain.by_id("digital_access_buddy").relevance.level, "strong")
+        self.assertEqual(pref.by_id("digital_skills_facilitator").relevance.level, "weak")
 
 
 class FR8_FR9_FR10_Explanation(unittest.TestCase):
     def setUp(self):
         self.out = present(broker(interpret(CASE_A), CATALOGUE))
-        self.recs = {r["id"]: r for r in self.out["recommended"]}
+        self.recs = {r["id"]: r for r in self.out["recommendations"]}
 
     def test_strong_fit_headline_is_grounded(self):
         h = self.recs["digital_access_buddy"]["headline"]
@@ -221,7 +238,7 @@ class FR8_FR9_FR10_Explanation(unittest.TestCase):
 
     def test_uncertainty_headline(self):
         r = self.recs["form_filling_volunteer"]
-        self.assertEqual(r["status"], "NEEDS CHECKING")
+        self.assertEqual(r["confirmation"], "NEEDS CHECKING")
         self.assertIn("does not record the distance", r["headline"])
         self.assertIn("3-mile limit", r["headline"])
 
@@ -230,16 +247,16 @@ class FR8_FR9_FR10_Explanation(unittest.TestCase):
         self.assertNotIn("in person", h)  # record says only "1 mile"
 
     def test_coordinator_view_answers_what_to_do(self):
-        c = self.recs["form_filling_volunteer"]["coordinator"]
+        c = self.recs["form_filling_volunteer"]["brief"]
         self.assertEqual(c["verdict"], "Needs confirmation before referral")
-        self.assertTrue(c["actions_before_referral"])
-        self.assertTrue(c["constraints_checked"])
-        c2 = self.recs["digital_skills_facilitator"]["coordinator"]
+        self.assertTrue(c["actions"])
+        self.assertTrue(c["checks"])
+        c2 = self.recs["digital_skills_facilitator"]["brief"]
         self.assertTrue(c2["conflicts"])
         self.assertEqual(c2["verdict"], "Discuss with the volunteer before referring")
 
     def test_statuses(self):
-        self.assertEqual({r["status"] for r in self.out["recommended"]},
+        self.assertEqual({r["confirmation"] for r in self.out["recommendations"]},
                          {"CONFIRMED", "NEEDS CHECKING"})
         self.assertTrue(all(e["status"] == "EXCLUDED" for e in self.out["excluded"]))
 
@@ -259,7 +276,7 @@ class FR11_FR12_Simulation(unittest.TestCase):
     def test_verification_resolves_unknown(self):
         s = run_scenario(SCENARIOS["ranking_change"])
         verify = s.steps[2]
-        self.assertEqual(verify.result.by_id("youth_reading_mentor").feasibility, CONFIRMED)
+        self.assertEqual(verify.result.by_id("youth_reading_mentor").feasibility.status, CONFIRMED)
         moved = next(r for r in verify.changes["roles"] if r["id"] == "youth_reading_mentor")
         self.assertEqual(moved["caused_by"], ["credential.safeguarding_clearance"])
 
@@ -272,8 +289,8 @@ class FR11_FR12_Simulation(unittest.TestCase):
 
     def test_trace_has_every_stage(self):
         t = present(broker(interpret(CASE_A), CATALOGUE))["trace"]
-        for stage in ("statement", "interpreted", "candidates", "hard_checks", "preference_fit",
-                      "uncertainty", "ranking", "recommendation"):
+        for stage in ("input", "interpretation", "retrieval", "feasibility", "fit",
+                      "uncertainty", "ranking", "explanation", "decision_support"):
             self.assertIn(stage, t)
 
     def test_deterministic(self):
@@ -288,7 +305,7 @@ class FR13_Baseline(unittest.TestCase):
         cmp = compare_with_brokerage(r, CATALOGUE)
         kw = {k["id"]: k for k in cmp["keyword_results"]}
         self.assertIn("digital_access_buddy", kw)                     # still shown by keyword
-        self.assertEqual(kw["digital_access_buddy"]["brokerage_category"], EXCLUDED)
+        self.assertEqual(kw["digital_access_buddy"]["brokerage_match_level"], RELEVANT_INFEASIBLE)
 
     def test_keyword_misses_different_wording(self):
         statement = "I'd like to help people with technology. Weekday evenings, online is fine."

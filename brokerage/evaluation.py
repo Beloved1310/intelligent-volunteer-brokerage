@@ -5,7 +5,8 @@ is one observable claim about the brokerage output:
 
   top                         id ranked first (null = no recommendation)
   includes                    ids that must be among the recommendations
-  category                    {id: category}
+  relevance / feasibility     {id: level} / {id: status}, checked separately
+  match_level                 {id: match level}
   check                       {id: {check name: pass/fail/unknown}}
   entered / left              ids that must enter / leave the top three at this step
   caused_by                   {id: [changed fields that must be named as the cause]}
@@ -22,7 +23,7 @@ import json
 from typing import Any, Dict, List, Optional
 
 from .knowledge import DATA
-from .model import EXCLUDED, NOT_CANDIDATE, UNSUPPORTED
+from .domain import NOT_RELEVANT, RELEVANT_INFEASIBLE
 from .simulation import Session, Step, run_scenario
 
 DEFAULT_SCENARIOS = DATA / "scenarios.json"
@@ -37,7 +38,15 @@ def _claim(desc: str, ok: bool, actual: Any) -> Dict[str, Any]:
     return {"claim": desc, "ok": bool(ok), "actual": actual}
 
 
+KNOWN_KEYS = {"top", "includes", "match_level", "relevance", "feasibility", "check", "entered",
+              "left", "caused_by", "no_online_recommended", "keyword_misses",
+              "keyword_returns_unsuitable"}
+
+
 def check_step(step: Step, expect: Dict[str, Any]) -> List[Dict[str, Any]]:
+    unknown = set(expect) - KNOWN_KEYS
+    if unknown:   # a misspelt or renamed key must fail loudly, never be skipped
+        raise ValueError(f"Unknown expectation keys at step {step.number}: {sorted(unknown)}")
     r = step.result
     recs = [a.opportunity.id for a in r.recommended]
     out = []
@@ -46,8 +55,15 @@ def check_step(step: Step, expect: Dict[str, Any]) -> List[Dict[str, Any]]:
         out.append(_claim(f"ranked first: {expect['top']}", top == expect["top"], top))
     for i in expect.get("includes", []):
         out.append(_claim(f"recommended: {i}", i in recs, recs))
-    for i, cat in expect.get("category", {}).items():
-        out.append(_claim(f"{i} is {cat}", r.by_id(i).category == cat, r.by_id(i).category))
+    for i, lvl in expect.get("match_level", {}).items():
+        got = r.by_id(i).match_level
+        out.append(_claim(f"{i} is {lvl}", got == lvl, got))
+    for i, lvl in expect.get("relevance", {}).items():
+        got = r.by_id(i).relevance.level
+        out.append(_claim(f"{i} relevance is {lvl}", got == lvl, got))
+    for i, st in expect.get("feasibility", {}).items():
+        got = r.by_id(i).feasibility.status
+        out.append(_claim(f"{i} feasibility is {st}", got == st, got))
     for i, checks in expect.get("check", {}).items():
         got = {c.name: c.status for c in r.by_id(i).checks}
         for name, status in checks.items():
@@ -70,9 +86,9 @@ def check_step(step: Step, expect: Dict[str, Any]) -> List[Dict[str, Any]]:
     for i in expect.get("keyword_misses", []):
         out.append(_claim(f"keyword search misses {i}", i not in kw, kw))
     for i in expect.get("keyword_returns_unsuitable", []):
-        cat = r.by_id(i).category
+        lvl = r.by_id(i).match_level
         out.append(_claim(f"keyword search returns {i}, which brokerage rejects",
-                          i in kw and cat in (EXCLUDED, NOT_CANDIDATE, UNSUPPORTED), [kw, cat]))
+                          i in kw and lvl in (RELEVANT_INFEASIBLE, NOT_RELEVANT), [kw, lvl]))
     return out
 
 

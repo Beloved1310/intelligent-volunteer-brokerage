@@ -16,7 +16,8 @@ import re
 from typing import Dict, List
 
 from .knowledge import label
-from .model import (CATEGORY_LABELS, EXCLUDED, NOT_CANDIDATE, UNCONFIRMED, BrokerageResult,
+from .domain import (MATCH_LABELS, NOT_RELEVANT, RELEVANT_INFEASIBLE, RELEVANT_UNCERTAIN,
+                     BrokerageResult,
                     Opportunity)
 
 STOPWORDS = set("""
@@ -46,7 +47,7 @@ def keyword_search(statement: str, catalogue: List[Opportunity], limit: int = 3)
 
 
 def compare_with_brokerage(result: BrokerageResult, catalogue: List[Opportunity]) -> Dict:
-    statement = " ".join(result.profile.statements)
+    statement = " ".join(result.needs.statements)
     query = [w for w in dict.fromkeys(_words(statement)) if w not in STOPWORDS]
     keyword = keyword_search(statement, catalogue)
     rec_ids = [a.opportunity.id for a in result.recommended]
@@ -54,17 +55,17 @@ def compare_with_brokerage(result: BrokerageResult, catalogue: List[Opportunity]
     rows = []
     for k in keyword:
         a = result.by_id(k["id"])
-        if a.category == EXCLUDED:
+        if a.match_level == RELEVANT_INFEASIBLE:
             verdict = "Excluded: " + " ".join(c.detail for c in a.failures)
-        elif a.category == NOT_CANDIDATE:
-            verdict = "Not a candidate: it offers none of the activities the volunteer asked for."
+        elif a.match_level == NOT_RELEVANT:
+            verdict = "Not relevant: it offers none of the activities the volunteer asked for."
         elif a.rank in range(1, len(rec_ids) + 1):
-            verdict = f"Recommended #{a.rank} ({CATEGORY_LABELS[a.category].lower()})."
-            if a.category == UNCONFIRMED:
+            verdict = f"Recommended #{a.rank} ({MATCH_LABELS[a.match_level].lower()})."
+            if a.match_level == RELEVANT_UNCERTAIN:
                 verdict += " Needs checking: " + a.unknowns[0].detail
         else:
             verdict = f"Viable but ranked #{a.rank}, below the top three."
-        rows.append({**k, "brokerage": verdict, "brokerage_category": a.category})
+        rows.append({**k, "brokerage": verdict, "brokerage_match_level": a.match_level})
 
     kw_ids = [k["id"] for k in keyword]
     missed = []
@@ -79,7 +80,7 @@ def compare_with_brokerage(result: BrokerageResult, catalogue: List[Opportunity]
         missed.append({"id": a.opportunity.id, "title": a.opportunity.title, "rank": a.rank,
                        "why_keyword_missed_it": why})
 
-    infeasible = [r for r in rows if r["brokerage_category"] in (EXCLUDED, NOT_CANDIDATE)]
+    infeasible = [r for r in rows if r["brokerage_match_level"] in (RELEVANT_INFEASIBLE, NOT_RELEVANT)]
     findings = []
     if infeasible:
         findings.append(f"{len(infeasible)} of the keyword search's {len(rows)} results cannot be "
@@ -93,6 +94,6 @@ def compare_with_brokerage(result: BrokerageResult, catalogue: List[Opportunity]
                         "returns; the brokerage still adds the checks and reasons.")
     return {"query_words": query, "keyword_results": rows, "missed_by_keyword": missed,
             "brokerage_results": [{"id": a.opportunity.id, "title": a.opportunity.title,
-                                   "rank": a.rank, "category": CATEGORY_LABELS[a.category]}
+                                   "rank": a.rank, "match_level": MATCH_LABELS[a.match_level]}
                                   for a in result.recommended],
             "findings": findings}

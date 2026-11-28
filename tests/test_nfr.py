@@ -15,8 +15,9 @@ from brokerage import (BrokerageService, ConceptMap, JsonCatalogue, Retrieval, S
                        interpret, load_catalogue, present, run_scenario)
 from brokerage.evaluation import evaluate_all, load_scenarios
 from brokerage.knowledge import DEFAULT_MAP, load_raw_catalogue, parse_opportunity
-from brokerage.model import (EXCLUDED, FACT_FIELDS, MISSING, NOT_RECORDED, PASS, UNKNOWN,
-                             UNSUPPORTED)
+from brokerage.decision_support import score_breakdown
+from brokerage.domain import (INFEASIBLE, MATCH_LABELS, NOT_RECORDED, NOT_RELEVANT, PASS,
+                             RELEVANT_INFEASIBLE, REQUIREMENT_FIELDS)
 from brokerage.ranking import load_policy
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -46,18 +47,19 @@ class AllowEverything:
 class NFR1_Explainability(unittest.TestCase):
     def test_every_recommendation_has_a_traceable_reason(self):
         for step in all_steps():
-            for r in present(step.result)["recommended"]:
-                c = r["coordinator"]
+            for r in present(step.result)["recommendations"]:
+                c = r["brief"]
                 self.assertTrue(r["headline"] and c["why_matched"], r["id"])
-                self.assertTrue(c["constraints_checked"] and c["rank_reason"], r["id"])
+                self.assertTrue(c["checks"] and c["rank_reason"], r["id"])
 
     def test_score_is_never_shown_without_its_parts(self):
         for step in all_steps():
-            for r in present(step.result)["recommended"]:
-                sb = r["coordinator"]["score_breakdown"]
+            for rec in step.result.recommendations:
+                sb = score_breakdown(rec.evaluation, step.result.needs)
                 self.assertAlmostEqual(sum(p["contributes"] for p in sb["parts"]), sb["score"],
                                        delta=0.011)
                 self.assertTrue(sb["explained"].startswith(f"{sb['score']:.2f} = "))
+                self.assertEqual(rec.brief.score_explained, sb["explained"])
 
 
 class NFR2_EvidenceIntegrity(unittest.TestCase):
@@ -85,30 +87,56 @@ class NFR2_EvidenceIntegrity(unittest.TestCase):
     def test_inference_never_presented_as_provider_fact(self):
         """A derived listing fact may be mentioned only together with the word 'derived'."""
         for step in all_steps():
-            for a in step.result.assessments:
+            for a in step.result.evaluations:
                 if a.opportunity.attr("mode").provenance != "derived":
                     continue
                 texts = [c.detail for c in a.checks]
                 if a.rank:
-                    rec = (present(step.result)["recommended"] + present(step.result)["also_viable"])
+                    out = present(step.result)
+                    rec = out["recommendations"] + out["also_viable"]
                     texts += [r["headline"] for r in rec if r["id"] == a.opportunity.id]
                 for t in texts:
                     if "in person" in t.lower():
                         self.assertIn("derived", t, t)
 
 
+    def test_four_layers_are_never_mixed(self):
+        """said / interpreted / record says / derived each keep their own origin."""
+        s = Session(CATALOGUE)
+        s.describe(CASE_A)
+        s.correct("online", False)                       # set by the panel, said by nobody
+        r = s.current.result
+        online = r.needs.requirement("online")
+        self.assertEqual([e.origin for e in online.evidence], ["scenario_control"])
+        self.assertEqual(online.evidence[0].quote, "")   # no words put in the volunteer's mouth
+        said = present(r)["layers"]["said"]["quotes"]
+        self.assertNotIn("False", [q["quote"] for q in said])
+        for req in r.needs.requirements.values():
+            for ev in req.evidence:
+                self.assertIn(ev.origin, ("volunteer_said", "scenario_control"))
+        for opp in CATALOGUE:
+            for a in opp.attributes.values():
+                if a.evidence:
+                    self.assertEqual(a.evidence.origin, "record_says")
+        layers = present(r)["layers"]
+        cafe = next(d for d in layers["derived"] if d["title"] == "Community café host")
+        self.assertIn("mode", cafe["attributes"])        # derived, so listed as derived
+        rec = next(x for x in layers["record"] if x["title"] == "Community café host")
+        self.assertNotIn("mode", rec["transcribed"])     # and not as something the record says
+
+
 class NFR3_Uncertainty(unittest.TestCase):
     def test_unknown_never_becomes_pass(self):
         """Invariant over every step of every scenario."""
         for step in all_steps():
-            vol = step.result.profile
-            for a in step.result.assessments:
+            vol = step.result.needs
+            for a in step.result.evaluations:
                 for c in a.checks:
                     if c.status != PASS:
                         continue
                     for u in c.uses:
-                        if u in FACT_FIELDS:
-                            self.assertTrue(vol.fact(u).known, f"{a.opportunity.id}:{c.name}")
+                        if u in REQUIREMENT_FIELDS:
+                            self.assertTrue(vol.requirement(u).known, f"{a.opportunity.id}:{c.name}")
                         if u.startswith("credential."):
                             self.assertEqual(vol.credential(u.split(".", 1)[1]).value, "verified")
                     for name in c.opp_uses:
@@ -117,33 +145,34 @@ class NFR3_Uncertainty(unittest.TestCase):
 
     def test_every_unknown_reaches_the_coordinator_with_an_action(self):
         for step in all_steps():
-            for r, a in zip(present(step.result)["recommended"], step.result.recommended):
-                c = r["coordinator"]
-                for chk in a.unknowns:
-                    self.assertIn(chk.detail, c["uncertain"])
-                    self.assertIn(chk.action, c["actions_before_referral"])
+            for rec in step.result.recommendations:
+                for chk in rec.evaluation.unknowns:
+                    self.assertIn(chk.detail, rec.brief.outstanding)
+                    self.assertIn(chk.action, rec.brief.actions)
 
 
 class NFR4_DeterministicFeasibility(unittest.TestCase):
     def test_retrieval_cannot_override_feasibility(self):
         vol = interpret(CASE_A)
         r = broker(vol, CATALOGUE, retriever=AllowEverything())
-        self.assertEqual(r.by_id("conversation_partner").category, EXCLUDED)  # 5 > 3 miles
-        self.assertEqual(r.by_id("community_cafe_host").category, EXCLUDED)   # daytime
+        self.assertEqual(r.by_id("conversation_partner").match_level, RELEVANT_INFEASIBLE)  # 5 > 3
+        cafe = r.by_id("community_cafe_host")     # proposed, checked, infeasible, and not relevant
+        self.assertEqual((cafe.feasibility.status, cafe.match_level), (INFEASIBLE, NOT_RELEVANT))
         for a in r.recommended:
             self.assertFalse(a.failures)
             self.assertTrue(a.bridges)   # every recommendation has evidence of fit
 
     def test_proposal_without_evidence_is_not_recommended(self):
         r = broker(interpret(CASE_A), CATALOGUE, retriever=AllowEverything())
-        self.assertEqual(r.by_id("food_parcel_packer").category, UNSUPPORTED)
+        packer = r.by_id("food_parcel_packer")    # feasible, but nothing it offers was asked for
+        self.assertEqual((packer.feasibility.status, packer.match_level), ("confirmed", NOT_RELEVANT))
         self.assertNotIn("food_parcel_packer", [a.opportunity.id for a in r.recommended])
 
     def test_checks_are_the_same_whoever_proposes(self):
         vol = interpret(CASE_A)
         default = broker(vol, CATALOGUE)
         permissive = broker(vol, CATALOGUE, retriever=AllowEverything())
-        for a in default.assessments:
+        for a in default.evaluations:
             if a.candidate:
                 self.assertEqual([(c.name, c.status) for c in a.checks],
                                  [(c.name, c.status) for c in permissive.by_id(a.opportunity.id).checks])
@@ -152,21 +181,38 @@ class NFR4_DeterministicFeasibility(unittest.TestCase):
 class NFR5_SeparationOfConcerns(unittest.TestCase):
     # Each layer may import only the layers listed (relative imports inside brokerage/).
     ALLOWED = {
-        "model": set(),
-        "knowledge": {"model"},
-        "interpret": {"model", "knowledge"},
-        "retrieval": {"model", "knowledge"},
-        "feasibility": {"model", "knowledge"},
-        "relevance": {"model", "knowledge"},
-        "ranking": {"model", "knowledge"},
-        "explain": {"model", "knowledge", "ranking"},
-        "baseline": {"model", "knowledge"},
-        "pipeline": {"model", "knowledge", "retrieval", "feasibility", "relevance", "ranking"},
-        "simulation": {"model", "knowledge", "interpret", "retrieval", "pipeline", "ranking",
-                       "explain", "baseline"},
-        "evaluation": {"model", "knowledge", "simulation"},
-        "service": {"model", "evaluation", "explain", "knowledge", "ranking", "simulation"},
+        "domain": set(),
+        "knowledge": {"domain"},
+        "interpret": {"domain", "knowledge"},
+        "retrieval": {"domain", "knowledge"},
+        "feasibility": {"domain", "knowledge"},
+        "relevance": {"domain", "knowledge"},
+        "uncertainty": {"domain"},
+        "ranking": {"domain", "knowledge"},
+        "explanation": {"domain", "knowledge"},
+        "decision_support": {"domain", "knowledge"},
+        "views": {"domain", "knowledge", "ranking", "decision_support"},
+        "baseline": {"domain", "knowledge"},
+        "pipeline": {"domain", "knowledge", "retrieval", "feasibility", "relevance", "uncertainty",
+                     "ranking", "explanation", "decision_support"},
+        "simulation": {"domain", "knowledge", "interpret", "retrieval", "pipeline", "ranking",
+                       "views", "baseline"},
+        "evaluation": {"domain", "knowledge", "simulation"},
+        "service": {"domain", "evaluation", "views", "knowledge", "ranking", "simulation"},
     }
+
+    def test_relevance_feasibility_and_ranking_are_independent(self):
+        """None of the three can see the others; only the pipeline composes them."""
+        for mod, others in (("relevance", {"feasibility", "ranking"}),
+                            ("feasibility", {"relevance", "ranking"}),
+                            ("ranking", {"relevance", "feasibility"})):
+            tree = ast.parse((PKG / f"{mod}.py").read_text(encoding="utf-8"))
+            internal = {n.module for n in ast.walk(tree) if isinstance(n, ast.ImportFrom) and n.level == 1}
+            self.assertFalse(internal & others, f"{mod} imports {internal & others}")
+
+    def test_every_module_is_assigned_a_layer(self):
+        modules = {p.stem for p in PKG.glob("*.py")} - {"__init__"}
+        self.assertEqual(modules, set(self.ALLOWED))
 
     @staticmethod
     def imports(path):
@@ -223,10 +269,10 @@ class NFR7_Inspectability(unittest.TestCase):
     def test_every_question_has_an_answer(self):
         out = present(broker(interpret(CASE_A), CATALOGUE))
         self.assertTrue(out["interpretation"]["hard"])                       # what it understood
-        self.assertTrue(out["trace"]["hard_checks"])                         # what it checked
-        self.assertTrue(out["trace"]["candidates"])                          # what it found
+        self.assertTrue(out["trace"]["feasibility"])                         # what it checked
+        self.assertTrue(out["trace"]["retrieval"])                           # what it found
         self.assertTrue(all(e["reason"] for e in out["excluded"]))           # why excluded
-        self.assertTrue(all(r["coordinator"]["rank_reason"] for r in out["recommended"]))  # why higher
+        self.assertTrue(all(r["brief"]["rank_reason"] for r in out["recommendations"]))  # why higher
         self.assertTrue(out["trace"]["uncertainty"])                         # what is uncertain
 
 
@@ -275,20 +321,20 @@ class NFR9_Extensibility(unittest.TestCase):
 
     def test_retriever_is_replaceable(self):
         r = broker(interpret(CASE_A), CATALOGUE, retriever=AllowEverything())
-        self.assertTrue(all(a.candidate for a in r.assessments))
+        self.assertTrue(all(a.candidate for a in r.evaluations))
 
 
 class NFR10_Safety(unittest.TestCase):
     def _youth(self, statement):
         out = present(broker(interpret(statement), CATALOGUE))
-        rec = next((r for r in out["recommended"] + out["also_viable"]
+        rec = next((r for r in out["recommendations"] + out["also_viable"]
                     if r["id"] == "youth_reading_mentor"), None)
-        return rec["coordinator"] if rec else None
+        return rec["brief"] if rec else None
 
     def test_unknown_eligibility_needs_confirmation(self):
         c = self._youth(CASE_A)
         self.assertEqual(c["eligibility"], "Needs confirmation")
-        elig = [x for x in c["constraints_checked"] if x["check"] == "eligibility"]
+        elig = [x for x in c["checks"] if x["check"] == "eligibility"]
         self.assertEqual(elig[0]["display"], "Needs confirmation")
 
     def test_a_claim_is_not_eligibility(self):
@@ -299,8 +345,8 @@ class NFR10_Safety(unittest.TestCase):
     def test_the_coordinator_decides(self):
         out = present(broker(interpret(CASE_A), CATALOGUE))
         self.assertIn("coordinator decides", out["decision_note"])
-        for r in out["recommended"]:
-            self.assertIn("coordinator", r["coordinator"]["verdict"] + r["coordinator"]["decision_note"])
+        for r in out["recommendations"]:
+            self.assertIn("coordinator", r["brief"]["verdict"] + r["brief"]["decision_note"])
 
 
 class NFR11_Performance(unittest.TestCase):
@@ -344,8 +390,9 @@ class NFR13_Usability(unittest.TestCase):
         internals = ({c for c in set(DEFAULT_MAP.concepts) | set(DEFAULT_MAP.mode_preferences)
                       if "_" in c}
                      | {o.id for o in CATALOGUE}
+                     | set(MATCH_LABELS)
                      | {"score", "weight", "credential.", "max_distance", "needs_checking",
-                        "strong_fit", "band", "fit_first", "confirmed_first"})
+                        "band", "fit_first", "confirmed_first", "relevance"})
         for term in internals:
             self.assertNotIn(term, payload, term)
 
@@ -353,7 +400,10 @@ class NFR13_Usability(unittest.TestCase):
         out = present(broker(interpret(CASE_A), CATALOGUE), "volunteer")
         self.assertIn("You are free on weekdays, in the evening.", out["understood"])
         self.assertTrue(any("assumed" in u for u in out["unsure"]))
-        self.assertTrue(all(s["next_step"] for s in out["suggestions"]))
+        self.assertTrue(all(s["next_step"] for s in out["recommendations"]))
+        for r in out["recommendations"]:   # the five things each recommendation must show
+            self.assertTrue(r["match_level"] and r["title"] and r["why"] and r["when_where"]
+                            and r["confirmation"])
 
     def test_panel_level_has_the_reasoning(self):
         out = present(broker(interpret(CASE_A), CATALOGUE), "panel")

@@ -1,27 +1,28 @@
 """Intelligent volunteer-opportunity brokerage (simulation build).
 
-Layers (NFR5); each module depends only on the layers listed before it:
-    model, knowledge              domain types; concept map and catalogue (from data/)
-    interpret                     interpretation: natural language -> structured needs
-    retrieval                     retrieval: propose plausible candidates (swappable)
-    feasibility                   feasibility: deterministic PASS / FAIL / UNKNOWN checks
-    relevance, ranking            ranking: preference fit, explicit policy (from data/)
-    explain                       explanation: evidence-based reasons, per audience
-    pipeline, simulation          orchestration: one run; a replayable journey
-    baseline, evaluation          evaluation: naive comparison; scenario expectations
-    service                       the only entry point the presentation layer uses
-Presentation lives outside the package: app.py and web/.
+The pipeline (see pipeline.py), one module per stage:
+    input -> interpret -> VolunteerNeeds -> retrieval -> feasibility -> relevance (fit)
+          -> uncertainty -> ranking -> explanation -> decision_support
+Around it:
+    domain          the domain model (no logic beyond match_level_of)
+    knowledge       concept map and catalogue sources, loaded from data/
+    simulation      a replayable journey; diffs between steps
+    views           per-audience payloads (volunteer / coordinator / panel) and the trace
+    baseline        naive keyword search, for comparison
+    evaluation      scenario expectations (data/scenarios.json)
+    service         the only entry point the presentation layer (app.py, web/) uses
 
 See ARCHITECTURE.md and docs/DECISIONS.md.
 """
-from .explain import present
+from .views import present
 from .interpret import apply_correction, interpret
 from .knowledge import ConceptMap, JsonCatalogue, load_catalogue
-from .pipeline import assess, broker
-from .retrieval import ConceptRetriever, Retrieval
+from .pipeline import broker, evaluate
+from .domain import Retrieval, VolunteerNeeds
+from .retrieval import ConceptRetriever
 from .service import BrokerageService
 from .simulation import Session, compare, run_scenario
 
-__all__ = ["interpret", "apply_correction", "broker", "assess", "present", "load_catalogue",
+__all__ = ["interpret", "apply_correction", "broker", "evaluate", "present", "VolunteerNeeds", "load_catalogue",
            "Session", "compare", "run_scenario", "BrokerageService", "ConceptMap",
            "JsonCatalogue", "ConceptRetriever", "Retrieval"]

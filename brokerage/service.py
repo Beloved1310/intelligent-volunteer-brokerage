@@ -9,9 +9,9 @@ from __future__ import annotations
 from typing import Any, Dict, List, Optional
 
 from .evaluation import evaluate_all, load_scenarios
-from .explain import AUDIENCES, opportunity_view
+from .views import AUDIENCES, AVAILABILITY_PRESETS, DISTANCE_PRESETS, opportunity_view
 from .knowledge import DEFAULT_MAP, CatalogueSource, JsonCatalogue
-from .model import PERIODS, WEEK
+from .domain import PERIODS, WEEK
 from .ranking import DEFAULT_POLICY, POLICIES
 from .simulation import run_scenario
 
@@ -36,12 +36,22 @@ class BrokerageService:
             # Vocabulary for the interpretation editors, so the page holds no domain lists.
             "vocabulary": {"days": list(WEEK), "periods": list(PERIODS),
                            "credential_statuses": ["verified", "claimed", "not_held", "unknown"]},
+            "controls": {"availability": AVAILABILITY_PRESETS, "distance": DISTANCE_PRESETS},
         }
 
     def run(self, steps: List[Dict[str, Any]], audience: str = "panel",
             policy: str = DEFAULT_POLICY) -> Dict[str, Any]:
         """Replay a journey and return it for one audience."""
         return run_scenario({"steps": steps, "policy": policy}, self.catalogue).to_dict(audience)
+
+    def run_views(self, steps: List[Dict[str, Any]], audiences=AUDIENCES,
+                  policy: str = DEFAULT_POLICY) -> Dict[str, Any]:
+        """Replay once; return each audience's payload, each shaped on its own (NFR12)."""
+        session = run_scenario({"steps": steps, "policy": policy}, self.catalogue)
+        for a in audiences:
+            if a not in AUDIENCES:
+                raise ValueError(f"Unknown audience {a!r}")
+        return {a: session.to_dict(a) for a in audiences}
 
     def evaluate(self) -> Dict[str, Any]:
         return evaluate_all(catalogue=self.catalogue)
