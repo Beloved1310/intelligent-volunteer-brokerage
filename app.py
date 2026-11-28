@@ -1,38 +1,30 @@
 #!/usr/bin/env python3
-"""Presentation layer: a local web app over the brokerage service.
-
-    python app.py            # then open http://127.0.0.1:8000
-    python app.py --port 8080
-
-The interface is the Next.js app in frontend/ (D-72). Build it once with
-`cd frontend && npm install && npm run build`; this server then serves the static
-export in frontend/out alongside the API. During UI work, run `npm run dev` in
-frontend/ instead: it serves the pages on :3000 and forwards /api/* here. Without a
-build, the server falls back to the original single page in web/.
-
-Standard library only. The server holds no state and no matching logic. It talks
-to the engine only through brokerage.BrokerageService (NFR5): the page sends the
-journey so far (a list of actions) plus the audiences it needs (volunteer,
-coordinator, panel), and gets back each audience's payload, shaped separately so
-each contains only what that audience should see (NFR12, NFR13).
-Nothing is logged or stored (NFR12).
-"""
+"""Serve the interface and API through BrokerageService."""
 import argparse
 import json
 from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
+from urllib.parse import urlsplit
 
 from brokerage import BrokerageService
 
 ROOT = Path(__file__).resolve().parent
 NEXT_BUILD = ROOT / "frontend" / "out"
 LEGACY_WEB = ROOT / "web"
+MAX_BODY = 200_000   # bytes; a journey is a few kilobytes
 SERVICE = BrokerageService()
 STATIC_TYPES = {".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8",
                 ".css": "text/css; charset=utf-8", ".txt": "text/plain; charset=utf-8",
                 ".json": "application/json; charset=utf-8", ".svg": "image/svg+xml",
                 ".ico": "image/x-icon", ".png": "image/png", ".woff2": "font/woff2"}
+
+# GET endpoints: path -> what to return. POST /api/run is the only write-shaped call.
+API_GET = {
+    "/api/meta": SERVICE.meta,
+    "/api/evaluate": SERVICE.evaluate,
+    "/api/evaluation": SERVICE.evaluation_panel,
+}
 
 
 def static_root() -> Path:
@@ -41,14 +33,20 @@ def static_root() -> Path:
 
 
 def resolve_static(root: Path, url_path: str):
-    """Map a URL path to a file under root: '/' -> index.html, '/checked' -> checked.html."""
-    name = url_path.split("?", 1)[0].split("#", 1)[0].strip("/") or "index.html"
+    """Resolve a URL to an allowed file under root; reject paths outside it."""
+    name = urlsplit(url_path).path.strip("/") or "index.html"
+    base = root.resolve()
     for candidate in (name, f"{name}.html", f"{name}/index.html"):
         target = (root / candidate).resolve()
-        if root.resolve() in target.parents and target.is_file() and target.suffix in STATIC_TYPES:
+        if base in target.parents and target.is_file() and target.suffix in STATIC_TYPES:
             return target
     return None
-MAX_BODY = 200_000
+
+
+class BadRequest(Exception):
+    def __init__(self, status: HTTPStatus, message: str):
+        super().__init__(message)
+        self.status = status
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -64,39 +62,42 @@ class Handler(BaseHTTPRequestHandler):
         self._send(status, json.dumps(obj, ensure_ascii=False).encode("utf-8"))
 
     def do_GET(self):
-        if self.path == "/api/meta":
-            return self._json(HTTPStatus.OK, SERVICE.meta())
-        if self.path == "/api/evaluate":
-            return self._json(HTTPStatus.OK, SERVICE.evaluate())
-        if self.path == "/api/evaluation":
-            return self._json(HTTPStatus.OK, SERVICE.evaluation_panel())
+        path = urlsplit(self.path).path
+        if path in API_GET:
+            return self._json(HTTPStatus.OK, API_GET[path]())
         root = static_root()
-        target = resolve_static(root, self.path)
-        if target is None:
-            missing = root / "404.html"
-            if missing.is_file():
-                return self._send(HTTPStatus.NOT_FOUND, missing.read_bytes(), STATIC_TYPES[".html"])
-            return self._json(HTTPStatus.NOT_FOUND, {"error": "not found"})
-        self._send(HTTPStatus.OK, target.read_bytes(), STATIC_TYPES[target.suffix])
+        target = resolve_static(root, path)
+        if target is not None:
+            return self._send(HTTPStatus.OK, target.read_bytes(), STATIC_TYPES[target.suffix])
+        missing = root / "404.html"
+        if missing.is_file():
+            return self._send(HTTPStatus.NOT_FOUND, missing.read_bytes(), STATIC_TYPES[".html"])
+        return self._json(HTTPStatus.NOT_FOUND, {"error": "not found"})
 
     def do_POST(self):
-        if self.path != "/api/run":
+        if urlsplit(self.path).path != "/api/run":
             return self._json(HTTPStatus.NOT_FOUND, {"error": "not found"})
-        length = int(self.headers.get("Content-Length") or 0)
-        if length > MAX_BODY:
-            return self._json(HTTPStatus.REQUEST_ENTITY_TOO_LARGE, {"error": "request too large"})
         try:
-            body = json.loads(self.rfile.read(length) or b"{}")
-            steps, policy = body.get("steps", []), body.get("policy")
-            extra = {"policy": policy} if policy else {}
-            if "audiences" in body:   # one replay, each audience's payload shaped separately
-                extra["extra_opportunities"] = body.get("extra_opportunities")
-                return self._json(HTTPStatus.OK,
-                                  SERVICE.run_views(steps, tuple(body["audiences"]), **extra))
-            return self._json(HTTPStatus.OK,
-                              SERVICE.run(steps, body.get("audience", "panel"), **extra))
+            return self._json(HTTPStatus.OK, SERVICE.handle_run(self._read_json()))
+        except BadRequest as e:
+            return self._json(e.status, {"error": str(e)})
         except (ValueError, KeyError, TypeError, RuntimeError) as e:
+            # A malformed journey or record. The message names what was wrong; no traceback.
             return self._json(HTTPStatus.BAD_REQUEST, {"error": str(e)})
+
+    def _read_json(self):
+        try:
+            length = int(self.headers.get("Content-Length") or 0)
+        except ValueError:
+            raise BadRequest(HTTPStatus.BAD_REQUEST, "Content-Length must be a number")
+        if length < 0:
+            raise BadRequest(HTTPStatus.BAD_REQUEST, "Content-Length must not be negative")
+        if length > MAX_BODY:
+            raise BadRequest(HTTPStatus.REQUEST_ENTITY_TOO_LARGE, "request too large")
+        try:
+            return json.loads(self.rfile.read(length) or b"{}")
+        except (json.JSONDecodeError, UnicodeDecodeError):
+            raise BadRequest(HTTPStatus.BAD_REQUEST, "The request body is not valid JSON")
 
     def log_message(self, fmt, *args):  # privacy: never write requests (which carry statements) to logs
         pass

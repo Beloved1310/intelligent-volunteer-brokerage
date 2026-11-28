@@ -1,21 +1,4 @@
-"""Retrieval layer: propose plausible candidates. Proposes; never decides (FR4, NFR4, NFR9).
-
-A Retriever is anything with retrieve(catalogue, profile) -> List[Retrieval].
-It may use any method to decide which opportunities are worth checking, and it
-records why. It cannot make an opportunity feasible or recommended:
-- every proposed candidate still goes through the deterministic hard checks;
-- a candidate is only recommended if the concept-based fit finds evidence that
-  it supports a stated preference (otherwise it is "proposed without evidence").
-
-Today: ConceptRetriever, which is transparent and concept-based. An opportunity is
-proposed when it shares an activity concept with what the volunteer asked for,
-whatever words each side used.
-
-Later: an embedding or semantic retriever can implement the same method (for
-example, propose the opportunities whose text is closest to the statement, with
-the similarity as its reason) without any change to feasibility, ranking,
-explanation or the interface.
-"""
+"""Find roles to check; feasibility and ranking decide what can be recommended."""
 from __future__ import annotations
 
 from typing import List, Optional, Protocol
@@ -32,11 +15,7 @@ class Retriever(Protocol):
 
 
 class ConceptRetriever:
-    """Proposes opportunities that share an activity concept with the volunteer's wishes.
-
-    Delivery-mode preferences ("I'd prefer online") never propose a role on their
-    own: mode is not an activity, so they affect ranking only.
-    """
+    """Propose roles that share an activity concept with the volunteer's preferences."""
     name = "concept"
 
     def __init__(self, cmap: Optional[ConceptMap] = None):

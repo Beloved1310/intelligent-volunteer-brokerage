@@ -1,18 +1,11 @@
-"""Stage 6: preference fit, evaluated after the hard checks (FR6).
-
-For each stated preference: is it supported by this opportunity, not
-supported, or contradicted by a conflicting signal? Activity preferences are
-matched on shared concepts; delivery-mode preferences on the 'mode'
-attribute. Fit is one dimension of a MatchEvaluation; it never changes a
-check and never overrides a failed one (domain.match_level_of).
-"""
+"""Measure preference fit separately from feasibility."""
 from __future__ import annotations
 
 from typing import Dict, List, Optional
 
 from .knowledge import DEFAULT_MAP, ConceptMap
-from .domain import (NO_REL, STRONG_REL, WEAK_REL, Bridge, Conflict, Opportunity, Relevance,
-                     VolunteerNeeds)
+from .domain import (CASE_FILE, NO_REL, STRONG_REL, WEAK_REL, Bridge, Conflict, Opportunity,
+                     Relevance, VolunteerNeeds)
 
 
 def assess_relevance(opp: Opportunity, concepts: Dict[str, List[str]], vol: VolunteerNeeds,
@@ -27,7 +20,7 @@ def assess_relevance(opp: Opportunity, concepts: Dict[str, List[str]], vol: Volu
     score = 0.0
     for concept, pref in prefs.items():
         said = pref.evidence[0].quote if pref.evidence else ""
-        said_by = pref.evidence[0].origin if pref.evidence else "case_file"
+        said_by = pref.evidence[0].origin if pref.evidence else CASE_FILE
         if concept in cmap.mode_preferences:
             supported = opp.mode == cmap.mode_preferences[concept]["mode"]
             listing = opp.attr("mode").quote

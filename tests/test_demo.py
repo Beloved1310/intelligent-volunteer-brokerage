@@ -48,7 +48,7 @@ class Guide(unittest.TestCase):
     def test_words_never_state_a_result(self):
         """Specific results come from the live run, so no caption names an opportunity."""
         texts = [s.get("caption", "") for s in GUIDE["sections"]] + list(GUIDE["idea"].values()) + \
-                [GUIDE["understanding_limits"], GUIDE["policy_tradeoff"]] + \
+                [GUIDE["summary"], GUIDE["understanding_limits"], GUIDE["policy_tradeoff"]] + \
                 [d["rule"] for d in GUIDE["design_decisions"]]
         for t in texts:
             for title in TITLES:

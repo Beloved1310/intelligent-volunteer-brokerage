@@ -1,0 +1,223 @@
+"""Reliability: bad input fails early with a clear message, and nothing is silently dropped.
+Run with:
+    python -m unittest discover tests -v
+"""
+import http.client
+import json
+import threading
+import unittest
+from http.server import ThreadingHTTPServer
+
+import app
+from brokerage import BrokerageService, Session, interpret, load_catalogue
+from brokerage import evaluation
+from brokerage.cases import load_case
+from brokerage.domain import CREDENTIAL_STATUSES
+from brokerage.interpret import apply_correction
+from brokerage.pipeline import broker, ranking_under
+from brokerage.simulation import ACTIONS, run_scenario
+
+CATALOGUE = load_catalogue()
+CASE_A = load_case("A")["statement"]
+DESCRIBE_A = [{"action": "describe", "statement": CASE_A}]
+
+
+class ServiceRejectsBadRequests(unittest.TestCase):
+    service = BrokerageService()
+
+    def rejects(self, body, words):
+        with self.assertRaises(ValueError) as cm:
+            self.service.handle_run(body)
+        self.assertIn(words, str(cm.exception))
+
+    def test_the_body_must_be_an_object(self):
+        self.rejects([1, 2], "JSON object")
+        self.rejects("steps", "JSON object")
+
+    def test_steps_must_be_a_list(self):
+        self.rejects({"steps": "describe"}, "'steps' must be a list")
+
+    def test_unknown_policy_names_the_choices(self):
+        self.rejects({"steps": DESCRIBE_A, "policy": "newest"}, "confirmed_first")
+
+    def test_unknown_audience_is_rejected(self):
+        self.rejects({"steps": DESCRIBE_A, "audiences": ["public"]}, "Unknown audience")
+        self.rejects({"steps": DESCRIBE_A, "audience": "public"}, "Unknown audience")
+        self.rejects({"steps": DESCRIBE_A, "audiences": []}, "non-empty list")
+
+    def test_extra_opportunities_must_be_a_list(self):
+        self.rejects({"steps": DESCRIBE_A, "audiences": ["panel"], "extra_opportunities": {}},
+                     "must be a list")
+
+    def test_a_valid_request_still_works(self):
+        out = self.service.handle_run({"steps": DESCRIBE_A, "audiences": ["volunteer", "panel"]})
+        self.assertEqual(set(out), {"volunteer", "panel"})
+        self.assertEqual(out["panel"]["steps"][0]["top"][0], "Digital access buddy")
+
+
+class CorrectionsAreValidated(unittest.TestCase):
+    needs = interpret(CASE_A)
+
+    def rejects(self, field, value, words):
+        with self.assertRaises(ValueError) as cm:
+            apply_correction(self.needs, field, value)
+        self.assertIn(words, str(cm.exception))
+
+    def test_unknown_days_and_periods_are_not_silently_dropped(self):
+        self.rejects("days", ["Monday"], "Unknown days")
+        self.rejects("periods", ["night"], "Unknown periods")
+        self.rejects("days", "Mon", "must be a list")
+
+    def test_credential_status_must_be_known(self):
+        self.rejects("credential.safeguarding_clearance", "maybe", "Unknown credential status")
+        for status in (*CREDENTIAL_STATUSES, None):
+            apply_correction(self.needs, "credential.safeguarding_clearance", status)
+
+    def test_distance_and_weights_must_make_sense(self):
+        self.rejects("max_distance_miles", -1, "zero or more")
+        self.rejects("max_distance_miles", float("nan"), "zero or more")
+        self.rejects("preference.digital_support", 0, "above zero")
+
+    def test_concepts_must_exist(self):
+        self.rejects("preference.astronomy", 1, "Unknown concept")
+        self.rejects("avoid.prefers_online", True, "Unknown concept")   # a mode is not an activity
+
+    def test_mode_must_be_a_boolean(self):
+        self.rejects("online", "no", "true, false or null")
+
+    def test_valid_corrections_still_apply(self):
+        fixed = apply_correction(self.needs, "days", ["Fri", "Mon"])
+        self.assertEqual(fixed.requirement("days").value, ("Mon", "Fri"))
+        self.assertIsNone(apply_correction(self.needs, "online", None).requirement("online").value)
+
+
+class JourneysAreValidated(unittest.TestCase):
+    def rejects(self, scenario, words):
+        with self.assertRaises(ValueError) as cm:
+            run_scenario(scenario, CATALOGUE)
+        self.assertIn(words, str(cm.exception))
+
+    def test_malformed_steps(self):
+        self.rejects({"steps": {"action": "describe"}}, "list of steps")
+        self.rejects({"steps": ["describe"]}, "must be an object")
+        self.rejects({"steps": [{"action": "shout"}]}, "Unknown scenario action")
+        self.rejects({"steps": [{"action": "describe"}]}, "needs ['statement']")
+
+    def test_every_action_is_listed_once(self):
+        self.assertEqual(set(ACTIONS), {"describe", "correct", "verify_credential",
+                                        "set_availability", "set_policy"})
+
+    def test_unknown_policy_fails_before_any_step(self):
+        with self.assertRaises(ValueError):
+            Session(CATALOGUE, policy="newest")
+
+
+class RankingIsPure(unittest.TestCase):
+    def test_the_other_policy_changes_nothing(self):
+        result = broker(interpret(CASE_A), CATALOGUE)
+        before = [(e.opportunity.id, e.rank, e.ranking and e.ranking.reason) for e in result.evaluations]
+        ranking_under(result, "fit_first")
+        after = [(e.opportunity.id, e.rank, e.ranking and e.ranking.reason) for e in result.evaluations]
+        self.assertEqual(before, after)
+
+
+class ResultGroupsArePartitions(unittest.TestCase):
+    def test_every_opportunity_is_in_exactly_one_group(self):
+        for statement in (CASE_A, load_case("B")["statement"]):
+            result = broker(interpret(statement), CATALOGUE)
+            groups = [[e.opportunity.id for e in result.recommended],
+                      [e.opportunity.id for e in result.feasible_not_recommended],
+                      [e.opportunity.id for e in result.infeasible]]
+            flat = [i for g in groups for i in g]
+            self.assertEqual(sorted(flat), sorted(o.id for o in CATALOGUE))
+
+
+class EvaluationRegistry(unittest.TestCase):
+    def test_every_key_has_a_checker_and_is_documented(self):
+        self.assertEqual(evaluation.KNOWN_KEYS, frozenset(evaluation.CHECKERS))
+        for key in evaluation.CHECKERS:
+            self.assertIn(key, evaluation.__doc__, f"{key} is not documented")
+
+
+class ServerRobustness(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.server = ThreadingHTTPServer(("127.0.0.1", 0), app.Handler)
+        threading.Thread(target=cls.server.serve_forever, daemon=True).start()
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.server.shutdown()
+        cls.server.server_close()
+
+    def request(self, method, path, body=None, headers=None):
+        conn = http.client.HTTPConnection("127.0.0.1", self.server.server_address[1], timeout=10)
+        conn.request(method, path, body=body, headers=headers or {})
+        resp = conn.getresponse()
+        data = resp.read()
+        conn.close()
+        return resp.status, data
+
+    def test_bad_bodies_are_400_not_a_crash(self):
+        for body in (b"[1, 2]", b"not json", b'"text"', b'{"steps": 3}'):
+            status, data = self.request("POST", "/api/run", body)
+            self.assertEqual(status, 400, body)
+            self.assertIn("error", json.loads(data))
+
+    def test_bad_content_length(self):
+        status, _ = self.request("POST", "/api/run", b"{}", {"Content-Length": "-5"})
+        self.assertEqual(status, 400)
+
+    def test_too_large(self):
+        status, _ = self.request("POST", "/api/run", b"{}", {"Content-Length": str(app.MAX_BODY + 1)})
+        self.assertEqual(status, 413)
+
+    def test_query_strings_do_not_change_the_route(self):
+        status, data = self.request("GET", "/api/meta?refresh=1")
+        self.assertEqual(status, 200)
+        self.assertIn("policies", json.loads(data))
+
+    def test_nothing_outside_the_static_root_is_served(self):
+        for path in ("/../app.py", "/%2e%2e/app.py", "/../../etc/passwd"):
+            status, data = self.request("GET", path)
+            self.assertEqual(status, 404, path)
+            self.assertNotIn(b"BaseHTTPRequestHandler", data)
+
+    def test_a_valid_run(self):
+        body = json.dumps({"steps": DESCRIBE_A, "audiences": ["volunteer"]}).encode()
+        status, data = self.request("POST", "/api/run", body)
+        self.assertEqual(status, 200)
+        self.assertTrue(json.loads(data)["volunteer"]["steps"][0]["output"]["recommendations"])
+
+
+if __name__ == "__main__":
+    unittest.main()
+
+
+class FrontendContract(unittest.TestCase):
+    """Fields the Next.js interface reads instead of guessing (frontend/src/lib/types.ts)."""
+
+    @classmethod
+    def setUpClass(cls):
+        service = BrokerageService()
+        cls.meta = service.meta()
+        steps = DESCRIBE_A + [{"action": "describe", "statement": load_case("B")["statement"]}]
+        cls.steps = service.handle_run({"steps": steps, "audiences": ["panel"]})["panel"]["steps"]
+
+    def test_requirements_have_stable_ids(self):
+        ids = [r["id"] for r in self.steps[0]["output"]["heard"]["requirements"]]
+        self.assertEqual(ids[:4], ["availability", "mode", "distance", "eligibility"])
+
+    def test_vocabulary_carries_the_softer_weight_and_statuses(self):
+        vocab = self.meta["vocabulary"]
+        self.assertEqual(vocab["hedged_weight"], 0.5)
+        self.assertEqual(vocab["credential_statuses"], list(CREDENTIAL_STATUSES))
+
+    def test_keyword_rows_carry_the_brokers_label(self):
+        labels = {k["title"]: k["brokerage_label"] for k in self.steps[1]["baseline"]["keyword_results"]}
+        self.assertEqual(labels.get("Digital access buddy"), "Excluded")   # Case B: online is no longer possible
+        self.assertLessEqual(set(labels.values()), {"Confirmed", "Needs confirmation", "Excluded", "Not relevant"})
+
+    def test_reasoning_lists_what_still_blocks_referral(self):
+        reasoning = {r["title"]: r["unknowns"] for r in self.steps[1]["output"]["story"]["reasoning"]}
+        self.assertTrue(any("distance" in u for u in reasoning["Form-filling volunteer"]))

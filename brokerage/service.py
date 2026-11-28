@@ -1,28 +1,26 @@
-"""Application service: the only entry point the presentation layer uses (NFR5).
-
-The interface calls these functions and renders their JSON. It never imports
-the interpretation, retrieval, feasibility, ranking or explanation modules
-directly, so no matching logic can leak into it.
-"""
+"""Validate interface requests and return results for each audience."""
 from __future__ import annotations
 
 import json
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, List, Optional, Sequence
 
-from .evaluation import evaluate_all, load_evaluation_tests, load_scenarios, run_tests
-from .views import AUDIENCES, AVAILABILITY_PRESETS, DISTANCE_PRESETS, opportunity_view
-from .knowledge import DEFAULT_MAP, CatalogueSource, JsonCatalogue, parse_opportunity
-from .domain import PERIODS, WEEK
 from .cases import check_against_case, load_case
-from .knowledge import DATA
-from .ranking import DEFAULT_POLICY, POLICIES, TIE_BREAK_ORDER
-from .simulation import run_scenario
+from .domain import CREDENTIAL_STATUSES, HEDGED_WEIGHT, PERIODS, WEEK
+from .evaluation import evaluate_all, load_evaluation_tests, load_scenarios, run_tests
+from .knowledge import DATA, DEFAULT_MAP, CatalogueSource, JsonCatalogue, parse_opportunity
+from .ranking import DEFAULT_POLICY, POLICIES, TIE_BREAK_ORDER, check_policy
+from .simulation import check_audience, run_scenario
+from .views import AUDIENCES, AVAILABILITY_PRESETS, DISTANCE_PRESETS, opportunity_view
+
+SUPPLIED_CASES = ("A", "B")
 
 
 class BrokerageService:
     def __init__(self, source: Optional[CatalogueSource] = None):
         self._source = source or JsonCatalogue()
         self.catalogue = self._source.load()
+
+    # ---- what the interface needs to draw itself ---------------------------------
 
     def meta(self) -> Dict[str, Any]:
         """Everything the interface needs to draw its controls; nothing it needs to compute."""
@@ -37,14 +35,14 @@ class BrokerageService:
             "default_policy": DEFAULT_POLICY,
             "catalogue": [opportunity_view(o) for o in self.catalogue],
             "concepts": DEFAULT_MAP.labels(),
-            # Vocabulary for the interpretation editors, so the page holds no domain lists.
+            # Supply editor options from the domain model.
             "vocabulary": {"days": list(WEEK), "periods": list(PERIODS),
-                           "credential_statuses": ["verified", "claimed", "not_held", "unknown"]},
+                           "credential_statuses": list(CREDENTIAL_STATUSES),
+                           "hedged_weight": HEDGED_WEIGHT},
             "controls": {"availability": AVAILABILITY_PRESETS, "distance": DISTANCE_PRESETS},
             "guide": self.guide(),
             "facts": self.catalogue_facts(),
-            "cases": {k: {"title": load_case(k).get("case", f"Case {k}"),
-                          "statement": load_case(k).get("statement", "")} for k in ("A", "B")},
+            "cases": {k: _case_summary(k) for k in SUPPLIED_CASES},
         }
 
     @staticmethod
@@ -74,28 +72,49 @@ class BrokerageService:
             "evaluation_tests": len(load_evaluation_tests()["tests"]),
         }
 
+    # ---- replaying a journey -----------------------------------------------------
+
     def run(self, steps: List[Dict[str, Any]], audience: str = "panel",
             policy: str = DEFAULT_POLICY) -> Dict[str, Any]:
         """Replay a journey and return it for one audience."""
+        check_audience(audience)
         return run_scenario({"steps": steps, "policy": policy}, self.catalogue).to_dict(audience)
 
-    def run_views(self, steps: List[Dict[str, Any]], audiences=AUDIENCES,
+    def run_views(self, steps: List[Dict[str, Any]], audiences: Sequence[str] = AUDIENCES,
                   policy: str = DEFAULT_POLICY,
                   extra_opportunities: Optional[List[Dict[str, Any]]] = None) -> Dict[str, Any]:
-        """Replay once; return each audience's payload, each shaped on its own (NFR12).
-
-        extra_opportunities lets an evaluation test add a record for that run only; the
-        shared catalogue is never changed."""
+        """Replay once and return a payload for each audience."""
+        for a in audiences:   # validate before doing any work
+            check_audience(a)
         catalogue = self.catalogue + [parse_opportunity(d) for d in (extra_opportunities or [])]
         session = run_scenario({"steps": steps, "policy": policy}, catalogue)
-        for a in audiences:
-            if a not in AUDIENCES:
-                raise ValueError(f"Unknown audience {a!r}")
         out = {a: session.to_dict(a) for a in audiences}
         if "panel" in out:   # interpreted needs vs the supplied case file, where one applies
             for d, st in zip(out["panel"]["steps"], session.steps):
                 d["case_check"] = check_against_case(st.result.needs)
         return out
+
+    def handle_run(self, body: Any) -> Dict[str, Any]:
+        """Validate request fields and replay the journey. Invalid input raises ValueError."""
+        if not isinstance(body, dict):
+            raise ValueError("The request body must be a JSON object")
+        steps = body.get("steps", [])
+        if not isinstance(steps, list):
+            raise ValueError("'steps' must be a list of actions")
+        policy = check_policy(body.get("policy") or DEFAULT_POLICY)
+        if "audiences" in body:   # one replay, each audience's payload shaped separately
+            audiences = body["audiences"]
+            if not isinstance(audiences, list) or not audiences:
+                raise ValueError(f"'audiences' must be a non-empty list from {list(AUDIENCES)}")
+            extra = body.get("extra_opportunities")
+            if extra is None:
+                extra = []
+            if not isinstance(extra, list):
+                raise ValueError("'extra_opportunities' must be a list of records")
+            return self.run_views(steps, tuple(audiences), policy, extra)
+        return self.run(steps, body.get("audience", "panel"), policy)
+
+    # ---- evaluation ----------------------------------------------------------------
 
     def evaluate(self) -> Dict[str, Any]:
         return evaluate_all(catalogue=self.catalogue)
@@ -103,3 +122,8 @@ class BrokerageService:
     def evaluation_panel(self) -> Dict[str, Any]:
         """The eight designed-behaviour tests: input, expected, actual, pass/fail, reason."""
         return run_tests(catalogue=self.catalogue)
+
+
+def _case_summary(key: str) -> Dict[str, str]:
+    case = load_case(key)
+    return {"title": case.get("case", f"Case {key}"), "statement": case.get("statement", "")}

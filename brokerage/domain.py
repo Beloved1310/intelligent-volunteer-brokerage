@@ -1,27 +1,4 @@
-"""Domain model for the brokerage system.
-
-The model is organised around two separations that everything else depends on.
-
-1. RELEVANCE, FEASIBILITY and RANKING are separate objects.
-   A MatchEvaluation holds a Relevance (does it offer what the volunteer wants?),
-   a Feasibility (can the volunteer actually take it up?) and, only for viable
-   roles, a RankingDecision. The match level is a pure function of the first
-   two (match_level_of), so an opportunity can be:
-       strongly relevant and feasible        -> strong_and_feasible
-       feasible but weakly relevant          -> feasible_but_weakly_relevant
-       relevant but uncertain                -> relevant_but_uncertain
-       relevant but infeasible               -> relevant_but_infeasible
-       not relevant (however feasible)       -> not_relevant
-
-2. Four layers of information are never mixed.
-       what the volunteer said        Evidence(origin=VOLUNTEER_SAID)   quotes from their statement
-       what the system interpreted    Requirement / Preference          values, each citing that evidence
-       what the opportunity record says  Opportunity.record and Attribute(provenance=RECORD)
-       what the system derived        Attribute(provenance=DERIVED) and derived activity concepts
-   A value of None always means UNKNOWN, never "assume yes".
-
-Every object is a plain dataclass, serialisable with to_jsonable().
-"""
+"""Data models for volunteer needs, roles, checks and recommendations."""
 from __future__ import annotations
 
 from dataclasses import dataclass, field, is_dataclass
@@ -41,8 +18,8 @@ STRONG_REL, WEAK_REL, NO_REL = "strong", "weak", "none"
 
 # Plain-language labels for each dimension on its own
 FIT_LABELS = {STRONG_REL: "Strong fit", WEAK_REL: "Partial fit", NO_REL: "No preference match"}
-STATUS_LABELS = {"confirmed": "Confirmed", "needs_checking": "Needs confirmation",
-                 "excluded": "Excluded"}
+STATUS_LABELS = {CONFIRMED: "Confirmed", NEEDS_CHECKING: "Needs confirmation",
+                 INFEASIBLE: "Excluded"}
 
 # ---- match levels: relevance x feasibility -------------------------------------
 
@@ -103,7 +80,7 @@ NOT_APPLICABLE = "not_applicable"  # e.g. travel distance for an online role
 SUPPLIED, DERIVED_KIND, INFERRED_KIND, MISSING, NOT_APPLICABLE_KIND = (
     "supplied", "derived", "inferred", "missing", "not applicable")
 EVIDENCE_KIND = {
-    STATED: SUPPLIED, CORRECTED: SUPPLIED, VERIFIED: SUPPLIED, "case_file": SUPPLIED,
+    STATED: SUPPLIED, CORRECTED: SUPPLIED, VERIFIED: SUPPLIED, CASE_FILE: SUPPLIED,
     INFERRED: INFERRED_KIND,
     NOT_STATED: MISSING, RECORD: SUPPLIED, DERIVED: DERIVED_KIND, NOT_RECORDED: MISSING,
     NOT_APPLICABLE: NOT_APPLICABLE_KIND,
@@ -112,6 +89,39 @@ EVIDENCE_KIND = {
 
 def evidence_kind(source: str) -> str:
     return EVIDENCE_KIND.get(source, MISSING)
+
+
+# ---- credentials, uncertainty and check bases -------------------------------------
+
+# What the volunteer holds. None means nothing has been said about it.
+CRED_VERIFIED, CRED_CLAIMED, CRED_NOT_HELD, CRED_UNKNOWN = "verified", "claimed", "not_held", "unknown"
+CREDENTIAL_STATUSES = (CRED_VERIFIED, CRED_CLAIMED, CRED_NOT_HELD, CRED_UNKNOWN)
+UNCONFIRMED_CREDENTIALS = (CRED_UNKNOWN, CRED_CLAIMED)   # the volunteer spoke; the fact is still missing
+
+# The weight of a hedged wish ("ideally", "if possible"); a plain wish weighs 1.0
+HEDGED_WEIGHT = 0.5
+
+# Uncertainty.kind
+MISSING_FACT = "missing_fact"   # a hard check came out UNKNOWN; blocks referral
+ASSUMPTION = "assumption"       # a check passed on something nobody stated; worth confirming
+
+# Uncertainty.side: who can resolve it
+SIDE_VOLUNTEER, SIDE_LISTING = "volunteer", "listing"
+
+# ConstraintCheck.basis, for a PASS that must not be read as an ordinary pass
+BASIS_NOT_LISTED = "not_listed"   # the listing states no requirement (not proof that none exists)
+BASIS_VERIFIED = "verified"       # a coordinator verified the credential
+
+# A role requirement the concept map does not recognise is kept, with this prefix
+UNRECOGNISED = "unrecognised:"
+
+# Field names: plain requirements ("days") vs prefixed ones ("credential.x", "preference.x")
+CREDENTIAL_PREFIX, PREFERENCE_PREFIX, AVOID_PREFIX = "credential.", "preference.", "avoid."
+
+
+def is_requirement_field(name: str) -> bool:
+    """True for a plain volunteer requirement such as "days", false for "credential.x"."""
+    return "." not in name
 
 
 # ---- vocabulary ------------------------------------------------------------------
@@ -127,6 +137,10 @@ def format_miles(n: float) -> str:
     return f"{n:g} mile" + ("" if n == 1 else "s")
 
 
+def lower_first(s: str) -> str:
+    return s[:1].lower() + s[1:]
+
+
 # ---- volunteer side --------------------------------------------------------------
 
 @dataclass
@@ -140,10 +154,7 @@ class Evidence:
 
 @dataclass
 class Requirement:
-    """An interpreted hard requirement of the volunteer (or a credential it depends on).
-
-    `value` is the system's interpretation; `evidence` is what the volunteer said.
-    """
+    """An interpreted hard requirement. Its source and evidence show how it was set."""
     value: Any = None
     source: str = NOT_STATED
     evidence: List[Evidence] = field(default_factory=list)
@@ -185,9 +196,9 @@ class VolunteerNeeds:
     def flat(self) -> Dict[str, Any]:
         """Field -> value, used to diff two versions of the needs."""
         out: Dict[str, Any] = {k: self.requirement(k).value for k in REQUIREMENT_FIELDS}
-        out.update({f"credential.{k}": f.value for k, f in self.credentials.items()})
-        out.update({f"preference.{k}": p.weight for k, p in self.preferences.items()})
-        out.update({f"avoid.{k}": True for k in self.avoid})
+        out.update({CREDENTIAL_PREFIX + k: f.value for k, f in self.credentials.items()})
+        out.update({PREFERENCE_PREFIX + k: p.weight for k, p in self.preferences.items()})
+        out.update({AVOID_PREFIX + k: True for k in self.avoid})
         return out
 
 
@@ -265,7 +276,7 @@ class ConstraintCheck:
     opp_uses: Tuple[str, ...] = ()   # opportunity attributes it relied on
     action: str = ""                 # what a coordinator must do if UNKNOWN
     confirm: str = ""                # completes "Before referral, confirm ..." if UNKNOWN
-    basis: str = ""                  # "not_listed" (no requirement stated) or "verified" (by a coordinator)
+    basis: str = ""                  # BASIS_NOT_LISTED or BASIS_VERIFIED; "" for an ordinary result
 
 
 @dataclass
@@ -323,7 +334,7 @@ class Relevance:
 @dataclass
 class Uncertainty:
     """Stage: uncertainty assessment. Something the system could not establish."""
-    kind: str            # "missing_fact" (an UNKNOWN check) or "assumption" (inferred/derived)
+    kind: str            # MISSING_FACT (an UNKNOWN check) or ASSUMPTION (inferred/derived)
     about: str           # check name, or the field the assumption concerns
     side: str            # "volunteer" or "listing"
     detail: str
@@ -391,7 +402,7 @@ class MatchEvaluation:
 
     @property
     def assumptions(self) -> List[str]:
-        return [u.detail for u in self.uncertainties if u.kind == "assumption"]
+        return [u.detail for u in self.uncertainties if u.kind == ASSUMPTION]
 
     @property
     def rank(self) -> Optional[int]:
@@ -403,7 +414,7 @@ class Explanation:
     """Stage: explanation. Evidence-based reasons, in ordinary language."""
     headline: str                 # one grounded sentence, e.g. "Strong fit because ..."
     match_label: str              # e.g. "Strong match" (relevance x feasibility)
-    confirmation: str             # CONFIRMED / NEEDS CHECKING
+    confirmation: str             # FEASIBILITY_LABELS: CONFIRMED / NEEDS CONFIRMATION / EXCLUDED
     fit_label: str                # relevance only: "Strong fit" / "Partial fit"
     status_label: str             # feasibility only: "Confirmed" / "Needs confirmation" / "Excluded"
     evidence: str                 # one short, quoted, evidence-based sentence
@@ -469,8 +480,17 @@ class BrokerageResult:
         return [r.evaluation for r in self.recommendations]
 
     @property
-    def profile(self) -> VolunteerNeeds:   # older name, kept for the scenario tools
-        return self.needs
+    def infeasible(self) -> List[MatchEvaluation]:
+        """Every opportunity that fails a hard check, relevant or not, with its real reason."""
+        return [e for e in self.evaluations if e.feasibility.status == INFEASIBLE]
+
+    @property
+    def feasible_not_recommended(self) -> List[MatchEvaluation]:
+        """Possible, but outside the top recommendations: first those ranked lower (in rank
+        order), then those with no preference match (in catalogue order)."""
+        ranked_lower = [r.evaluation for r in self.also_viable]
+        unranked = [e for e in self.not_relevant if e.feasibility.status != INFEASIBLE]
+        return ranked_lower + unranked
 
 
 def to_jsonable(obj: Any) -> Any:

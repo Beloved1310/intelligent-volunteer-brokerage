@@ -1,32 +1,34 @@
-"""The supplied volunteer cases (data/case_a.json, data/case_b.json).
-
-Each case file holds a statement and a structured version of the same needs. Two
-honest ways to use them, both through the same engine:
-
-  needs_from_case(case)       builds VolunteerNeeds from the structured fields. Every
-                              value is marked as coming from the case file, not from
-                              the volunteer's words. The CLI uses this.
-  check_against_case(needs)   compares what the interpreter read from the statement with
-                              what the case file states, field by field, so any
-                              difference (for example how "ideally" is weighted) is shown
-                              rather than hidden. The interface uses this.
-"""
+"""Load volunteer cases and compare them with interpreted needs."""
 from __future__ import annotations
 
 import json
+from functools import lru_cache
 from typing import Any, Dict, List, Optional
 
 from .domain import (CASE_FILE, PERIODS, REQUIREMENT_FIELDS, WEEK, Evidence, Preference,
                      Requirement, VolunteerNeeds)
 from .knowledge import DATA
+from .schema import check
 
 CASE_FILES = {"A": DATA / "case_a.json", "B": DATA / "case_b.json"}
 
 
-def load_case(key_or_path) -> Dict[str, Any]:
-    path = CASE_FILES.get(key_or_path, key_or_path)
+@lru_cache(maxsize=None)
+def _read(path: str) -> str:
     with open(path, encoding="utf-8") as f:
-        return json.load(f)
+        return f.read()
+
+
+def load_case(key_or_path) -> Dict[str, Any]:
+    """A supplied case ("A", "B") or a case file path, checked against data/schemas/case.schema.json.
+    Read once; a fresh dict every call."""
+    path = str(CASE_FILES.get(key_or_path, key_or_path))
+    return validate_case(json.loads(_read(path)), path)
+
+
+def validate_case(case: Dict[str, Any], source: str = "case") -> Dict[str, Any]:
+    """Return the case unchanged if it matches the case schema; otherwise raise SchemaError."""
+    return check(case, "case", source=source)
 
 
 def _clean(d: Dict[str, Any]) -> Dict[str, Any]:

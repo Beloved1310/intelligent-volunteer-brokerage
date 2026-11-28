@@ -1,25 +1,18 @@
-"""Stage 12: the simulated volunteer journey.
-
-A Session is what an interface drives. Each action (describe, correct,
-verify a credential, set availability, change policy) produces new VolunteerNeeds, reruns the same
-brokerage pipeline, and records a Step with a structured diff against the
-previous step: which fields of the needs changed, which recommendations entered or
-left, and, for each role that moved, which checks flipped and which changed
-field caused it.
-"""
+"""Replay volunteer actions and record changes to needs and matches."""
 from __future__ import annotations
 
 from dataclasses import dataclass
 from typing import Any, Dict, List, Optional
 
 from .baseline import compare_with_brokerage
-from .views import AUDIENCES, present, transition_view
+from .story import transition_view
+from .views import AUDIENCES, present
 from .interpret import apply_correction, interpret
 from .knowledge import ConceptMap, label, load_catalogue
 from .domain import BrokerageResult, Opportunity, VolunteerNeeds
 from .pipeline import broker, ranking_under
 from .retrieval import Retriever
-from .ranking import DEFAULT_POLICY, POLICIES
+from .ranking import DEFAULT_POLICY, POLICIES, check_policy
 
 
 @dataclass
@@ -56,8 +49,7 @@ class Step:
 
     def to_dict(self, audience: str = "panel") -> Dict[str, Any]:
         """One step, containing only what the audience needs (NFR12)."""
-        if audience not in AUDIENCES:
-            raise ValueError(f"Unknown audience {audience!r}")
+        check_audience(audience)
         top = [a.opportunity.title for a in self.result.recommended]
         out: Dict[str, Any] = {"number": self.number, "label": self.label(audience), "top": top,
                                "output": present(self.result, audience),
@@ -71,6 +63,12 @@ class Step:
         if audience == "panel":
             out.update({"action": self.action, "detail": self.detail, "baseline": self.baseline})
         return out
+
+
+def check_audience(audience: str) -> str:
+    if audience not in AUDIENCES:
+        raise ValueError(f"Unknown audience {audience!r}; choose from {list(AUDIENCES)}")
+    return audience
 
 
 def volunteer_changes(changes: Optional[Dict[str, Any]], result: BrokerageResult) -> List[str]:
@@ -145,7 +143,7 @@ class Session:
                  policy: str = DEFAULT_POLICY, retriever: Optional[Retriever] = None,
                  cmap: Optional[ConceptMap] = None):
         self.catalogue = catalogue if catalogue is not None else load_catalogue()
-        self.policy = policy
+        self.policy = check_policy(policy)
         self.retriever, self.cmap = retriever, cmap
         self.steps: List[Step] = []
 
@@ -164,24 +162,23 @@ class Session:
     def correct(self, field: str, value: Any) -> Step:
         """The panel corrects one field of the interpretation."""
         return self._run("correct", {"field": field, "value": value},
-                         apply_correction(self._require_needs(), field, value))
+                         apply_correction(self._require_needs(), field, value, self.cmap))
 
     def verify_credential(self, name: str, status: str = "verified") -> Step:
         """A coordinator resolves an uncertain credential."""
         return self._run("verify_credential", {"credential": name, "status": status},
-                         apply_correction(self._require_needs(), f"credential.{name}", status))
+                         apply_correction(self._require_needs(), f"credential.{name}", status,
+                                          self.cmap))
 
     def set_policy(self, policy: str) -> Step:
-        if policy not in POLICIES:
-            raise ValueError(f"Unknown policy {policy!r}; choose from {list(POLICIES)}")
-        self.policy = policy
+        self.policy = check_policy(policy)
         return self._run("set_policy", {"policy": policy}, self._require_needs())
 
     def set_availability(self, days: List[str], periods: List[str]) -> Step:
         """A scenario control: change when the volunteer is free, in one step."""
-        needs = apply_correction(self._require_needs(), "days", days)
+        needs = apply_correction(self._require_needs(), "days", days, self.cmap)
         return self._run("set_availability", {"days": list(days), "periods": list(periods)},
-                         apply_correction(needs, "periods", periods))
+                         apply_correction(needs, "periods", periods, self.cmap))
 
     def _require_needs(self) -> VolunteerNeeds:
         if self.needs is None:
@@ -207,22 +204,38 @@ class Session:
         return out
 
 
+# action name -> (the fields it needs, how to apply it). One place to add a new action.
+ACTIONS: Dict[str, tuple] = {
+    "describe": (("statement",), lambda s, a: s.describe(a["statement"])),
+    "correct": (("field", "value"), lambda s, a: s.correct(a["field"], a["value"])),
+    "verify_credential": (("credential",),
+                          lambda s, a: s.verify_credential(a["credential"], a.get("status", "verified"))),
+    "set_availability": (("days", "periods"), lambda s, a: s.set_availability(a["days"], a["periods"])),
+    "set_policy": (("policy",), lambda s, a: s.set_policy(a["policy"])),
+}
+
+
+def apply_action(session: Session, step: Dict[str, Any]) -> Step:
+    """Apply one journey action, failing with a clear message if it is malformed."""
+    if not isinstance(step, dict):
+        raise ValueError(f"Each step must be an object, not {type(step).__name__}")
+    action = step.get("action")
+    if action not in ACTIONS:
+        raise ValueError(f"Unknown scenario action {action!r}; choose from {list(ACTIONS)}")
+    needed, apply = ACTIONS[action]
+    missing = [k for k in needed if k not in step]
+    if missing:
+        raise ValueError(f"The {action!r} action needs {missing}")
+    return apply(session, step)
+
+
 def run_scenario(scenario: Dict[str, Any], catalogue=None, retriever: Optional[Retriever] = None,
                  cmap: Optional[ConceptMap] = None) -> Session:
     """Replay a scripted journey (data/scenarios.json). The same actions always give the same result."""
-    s = Session(catalogue, scenario.get("policy", DEFAULT_POLICY), retriever, cmap)
-    for step in scenario["steps"]:
-        action = step["action"]
-        if action == "describe":
-            s.describe(step["statement"])
-        elif action == "correct":
-            s.correct(step["field"], step["value"])
-        elif action == "verify_credential":
-            s.verify_credential(step["credential"], step.get("status", "verified"))
-        elif action == "set_availability":
-            s.set_availability(step["days"], step["periods"])
-        elif action == "set_policy":
-            s.set_policy(step["policy"])
-        else:
-            raise ValueError(f"Unknown scenario action {action!r}")
+    steps = scenario.get("steps")
+    if not isinstance(steps, list):
+        raise ValueError("A journey needs a list of steps")
+    s = Session(catalogue, scenario.get("policy") or DEFAULT_POLICY, retriever, cmap)
+    for step in steps:
+        apply_action(s, step)
     return s

@@ -1,4 +1,5 @@
 {
+  "$schema": "./schemas/case.schema.json",
   "case": "B · In person only",
   "statement": "The same volunteer can no longer volunteer online. Everything else stays the same.",
   "requirements": {

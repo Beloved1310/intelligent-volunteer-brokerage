@@ -1,17 +1,10 @@
-"""Stage: explanation. Turns a MatchEvaluation into an evidence-based Explanation.
-
-Every sentence is assembled from three things only: concept bridges (quoting
-both the volunteer's and the listing's actual words), check details, and
-attributes the record states. A derived listing attribute is never stated as
-if the provider said it (NFR2); for example, a role whose record gives only
-"1 mile" is described as "1 mile away", not "in person".
-"""
+"""Build evidence-based explanations for volunteers and coordinators."""
 from __future__ import annotations
 
 from .domain import (DAY_NAMES, DERIVED, FEASIBILITY_LABELS, FIT_LABELS, MATCH_LABELS,
                      STATUS_LABELS, RELEVANT_UNCERTAIN,
                      STRONG_AND_FEASIBLE, WEAK_AND_FEASIBLE, Explanation, MatchEvaluation,
-                     Opportunity, format_miles)
+                     Opportunity, format_miles, lower_first)
 from .knowledge import label
 
 VOLUNTEER_HEADINGS = {STRONG_AND_FEASIBLE: "A strong match for you",
@@ -19,10 +12,6 @@ VOLUNTEER_HEADINGS = {STRONG_AND_FEASIBLE: "A strong match for you",
                       RELEVANT_UNCERTAIN: "A possible match: we need to check something first"}
 _PLAIN_CHECKS = {"availability": "the session time", "mode": "whether it is online or in person",
                  "distance": "how far away it is", "exclusions": "what the role involves"}
-
-
-def _lower_first(s: str) -> str:
-    return s[:1].lower() + s[1:]
 
 
 def when_where(opp: Opportunity) -> str:
@@ -53,15 +42,16 @@ def headline(e: MatchEvaluation) -> str:
         first = e.unknowns[0]
         more = len(e.unknowns) - 1
         tail = f" ({more} more check{'s' if more > 1 else ''} below)" if more else ""
-        return (f"Relevant match (the listing says {support}), but {_lower_first(first.detail)} "
-                f"Coordinator should {_lower_first(first.action)}{tail}")
+        return (f"Relevant match (the listing says {support}), but {lower_first(first.detail)} "
+                f"Coordinator should {lower_first(first.action)}{tail}")
     return MATCH_LABELS[e.match_level]
 
 
 def evidence_sentence(e: MatchEvaluation) -> str:
     """One short sentence: the listing's own words, then when and where. Nothing else."""
     quoted = " and ".join(f"\"{b.listing_says}\" ({label(b.concept)})" for b in e.bridges.values())
-    out = f"The listing says {quoted}. {when_where(e.opportunity)[:1].upper()}{when_where(e.opportunity)[1:]}."
+    where = when_where(e.opportunity)
+    out = f"The listing says {quoted}. {where[:1].upper()}{where[1:]}."
     if e.missed:
         out += " It does not mention " + " or ".join(label(m) for m in e.missed) + "."
     return out
@@ -69,7 +59,7 @@ def evidence_sentence(e: MatchEvaluation) -> str:
 
 def _plain_check(e: MatchEvaluation, name: str) -> str:
     if name == "eligibility":
-        return f"the role's requirement ({_lower_first(e.opportunity.record.get('requirement', ''))})"
+        return f"the role's requirement ({lower_first(e.opportunity.record.get('requirement', ''))})"
     return _PLAIN_CHECKS.get(name, name)
 
 

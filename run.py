@@ -1,20 +1,5 @@
 #!/usr/bin/env python3
-"""Run the supplied volunteer cases through the brokerage engine (the same engine the interface uses).
-
-The case files' structured fields are used as given (see brokerage/cases.py), and the
-statement is also run through the interpreter as a cross-check, so any difference between
-the two readings is printed rather than hidden.
-
-Examples
-  python run.py data/case_a.json
-  python run.py --both                       # Case A, Case B, and what changed between them
-  python run.py --both --compare --trace
-  python run.py data/case_a.json --set credentials.safeguarding_clearance=verified
-  python run.py data/case_a.json --set requirements.max_distance_miles=5
-  python run.py data/case_a.json --set 'requirements.modes=["in_person"]'   # this is Case B
-  python run.py data/case_b.json --policy fit_first
-  python run.py --both --json
-"""
+"""Run the supplied volunteer cases through the brokerage engine. Use --both to compare cases, --trace to show decisions, and --set to change a field."""
 import argparse
 import json
 import sys
@@ -22,19 +7,23 @@ from pathlib import Path
 
 from brokerage import broker, interpret, load_catalogue
 from brokerage.baseline import compare_with_brokerage
-from brokerage.cases import check_against_case, needs_from_case
-from brokerage.domain import FIT_LABELS, STATUS_LABELS, format_miles
+from brokerage.cases import check_against_case, needs_from_case, validate_case
+from brokerage.domain import FIT_LABELS, STATUS_LABELS, UNCONFIRMED_CREDENTIALS, format_miles
 from brokerage.knowledge import label
 from brokerage.ranking import DEFAULT_POLICY, POLICIES
 from brokerage.simulation import compare, policy_alternative
-from brokerage.views import availability_phrase, transition_view
+from brokerage.story import transition_view
+from brokerage.wording import availability_phrase
 
 ROOT = Path(__file__).parent
 
 
 def load(path):
-    with open(path, encoding="utf-8") as f:
-        return json.load(f)
+    try:
+        with open(path, encoding="utf-8") as f:
+            return json.load(f)
+    except (OSError, json.JSONDecodeError) as e:
+        sys.exit(f"Cannot read case file {path}: {e}")
 
 
 def apply_set(case, assignment):
@@ -56,11 +45,12 @@ def describe_needs(needs):
     modes = [m for m, k in (("online", "online"), ("in person", "in_person")) if r(k).value]
     dist = r("max_distance_miles").value
     prefs = [f"{label(k)} (weight {p.weight:g})" for k, p in needs.preferences.items()]
-    creds = [f"{label(k).lower()} = {f.value.replace('_', ' ')}" for k, f in needs.credentials.items()]
+    uncertain = [f"{label(k).lower()} = {f.value.replace('_', ' ')}"
+                 for k, f in needs.credentials.items() if f.value in UNCONFIRMED_CREDENTIALS]
     return [f"  Hard requirements: {availability_phrase(r('days').value, r('periods').value)}; "
             f"{' or '.join(modes) or 'no mode'}; travel up to {format_miles(dist) if dist else 'not stated'}",
             f"  Preferences:       {', '.join(prefs) or 'none'}",
-            f"  Uncertain:         {', '.join(c for c in creds if 'unknown' in c or 'claimed' in c) or 'none'}"]
+            f"  Uncertain:         {', '.join(uncertain) or 'none'}"]
 
 
 def statement_check(case, prior_read):
@@ -113,8 +103,7 @@ def print_case(case, needs, result, trace, alt, check):
         for c in b.ask_the_volunteer:
             print(f"     Ask the volunteer: {c}")
         print(f"     Why this rank: {b.rank_reason}")
-    feasible_rest = [rr.evaluation for rr in result.also_viable] + \
-                    [e for e in result.not_relevant if e.feasibility.status != "excluded"]
+    feasible_rest = result.feasible_not_recommended
     if feasible_rest:
         print("\nFEASIBLE BUT NOT RECOMMENDED")
         for e in feasible_rest:
@@ -122,10 +111,9 @@ def print_case(case, needs, result, trace, alt, check):
                    else "it offers nothing the volunteer asked for")
             print(f"  - {e.opportunity.title} [{FIT_LABELS[e.relevance.level]}, "
                   f"{STATUS_LABELS[e.feasibility.status]}]: {why}")
-    excluded = [e for e in result.evaluations if e.feasibility.status == "excluded"]
-    if excluded:
+    if result.infeasible:
         print("\nEXCLUDED BY A HARD CONSTRAINT")
-        for e in excluded:
+        for e in result.infeasible:
             print(f"  - {e.opportunity.title} [{FIT_LABELS[e.relevance.level]}]: "
                   + " ".join(c.detail for c in e.failures))
     others = alt["alternatives"]
@@ -170,12 +158,9 @@ def to_json(case, result, alt):
                 "ask_the_volunteer": b.ask_the_volunteer, "rank_reason": b.rank_reason}
     return {"case": case.get("case"), "policy": result.policy,
             "recommended": [rec(r) for r in result.recommendations],
-            "feasible_not_recommended": [e.opportunity.title for e in result.evaluations
-                                         if e.feasibility.status != "excluded"
-                                         and e.opportunity.id not in
-                                         [r.evaluation.opportunity.id for r in result.recommendations]],
+            "feasible_not_recommended": [e.opportunity.title for e in result.feasible_not_recommended],
             "excluded": {e.opportunity.title: " ".join(c.detail for c in e.failures)
-                         for e in result.evaluations if e.feasibility.status == "excluded"},
+                         for e in result.infeasible},
             "policy_alternative": alt}
 
 
@@ -195,13 +180,20 @@ def main(argv=None):
     files = a.case_files or []
     if a.both or not files:
         files = [str(ROOT / "data" / "case_a.json"), str(ROOT / "data" / "case_b.json")]
-    catalogue = load_catalogue(a.opps)
+    try:
+        catalogue = load_catalogue(a.opps)
+    except (OSError, ValueError) as e:
+        sys.exit(f"Cannot use opportunity file {a.opps}: {e}")
 
     out, results, read = [], [], None
     for f in files:
         case = load(f)
         for s in a.set:
             apply_set(case, s)
+        try:
+            validate_case(case, f)
+        except ValueError as e:
+            sys.exit(str(e))
         needs = needs_from_case(case)
         result = broker(needs, catalogue, a.policy)
         alt = policy_alternative(result)

@@ -1,15 +1,4 @@
-"""FR13: a naive keyword search, run on the same input, for comparison.
-
-The baseline does what a simple search box does: take the content words of
-everything the volunteer has said, count exact word matches in each listing's
-title and activity text, and return the top three. No concepts, no
-constraints, no notion of negation, so "I can no longer volunteer online" still
-counts "online" as a reason to show online roles.
-
-compare_with_brokerage() lines its results up against the brokerage result
-and explains each disagreement from the brokerage's own evidence. Nothing in
-the comparison is written by hand per case.
-"""
+"""Provide a literal keyword-search baseline for comparison. It ignores concepts and hard constraints."""
 from __future__ import annotations
 
 import re
@@ -65,7 +54,10 @@ def compare_with_brokerage(result: BrokerageResult, catalogue: List[Opportunity]
                 verdict += " Needs confirmation: " + a.unknowns[0].detail
         else:
             verdict = f"Viable but ranked #{a.rank}, below the top three."
-        rows.append({**k, "brokerage": verdict, "brokerage_match_level": a.match_level})
+        # Give the interface a ready-to-display label.
+        short = "Not relevant" if a.match_level == NOT_RELEVANT else STATUS_LABELS[a.feasibility.status]
+        rows.append({**k, "brokerage": verdict, "brokerage_label": short,
+                     "brokerage_match_level": a.match_level})
 
     kw_ids = [k["id"] for k in keyword]
     missed = []

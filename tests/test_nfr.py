@@ -182,8 +182,9 @@ class NFR5_SeparationOfConcerns(unittest.TestCase):
     # Each layer may import only the layers listed (relative imports inside brokerage/).
     ALLOWED = {
         "domain": set(),
-        "knowledge": {"domain"},
-        "cases": {"domain", "knowledge"},
+        "schema": set(),
+        "knowledge": {"domain", "schema"},
+        "cases": {"domain", "knowledge", "schema"},
         "interpret": {"domain", "knowledge"},
         "retrieval": {"domain", "knowledge"},
         "feasibility": {"domain", "knowledge"},
@@ -192,12 +193,14 @@ class NFR5_SeparationOfConcerns(unittest.TestCase):
         "ranking": {"domain", "knowledge"},
         "explanation": {"domain", "knowledge"},
         "decision_support": {"domain", "knowledge"},
-        "views": {"domain", "knowledge", "ranking", "decision_support"},
+        "wording": {"domain"},
+        "story": {"domain", "knowledge", "ranking", "decision_support", "wording"},
+        "views": {"domain", "knowledge", "ranking", "decision_support", "story", "wording"},
         "baseline": {"domain", "knowledge"},
         "pipeline": {"domain", "knowledge", "retrieval", "feasibility", "relevance", "uncertainty",
                      "ranking", "explanation", "decision_support"},
         "simulation": {"domain", "knowledge", "interpret", "retrieval", "pipeline", "ranking",
-                       "views", "baseline"},
+                       "views", "story", "baseline"},
         "evaluation": {"domain", "knowledge", "simulation", "views"},
         "service": {"domain", "evaluation", "views", "knowledge", "ranking", "simulation", "cases"},
     }

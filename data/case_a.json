@@ -1,4 +1,5 @@
 {
+  "$schema": "./schemas/case.schema.json",
   "case": "A · Online or in person",
   "statement": "I'd like to help people one to one, ideally using the digital support skills I already have. I can only volunteer on weekday evenings. Online is fine, but I can't travel more than three miles. I don't know if my safeguarding clearance is valid for a new role.",
   "requirements": {

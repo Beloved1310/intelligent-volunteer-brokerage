@@ -1,22 +1,10 @@
-"""Stage: coordinator decision support. "What do I need to know before I act?"
-
-Builds a CoordinatorBrief for each recommendation from the separate parts of
-its MatchEvaluation:
-- relevance       why it matched, which preferences it satisfies, conflicts
-- feasibility     every check with PASS / FAIL / UNKNOWN (UNKNOWN shown as "Needs confirmation")
-- uncertainty     outstanding facts, assumptions, and the action that resolves each
-- ranking         why it sits above the next role
-- evidence        what the record says, kept apart from what the system derived
-
-It suggests; it does not decide. The verdicts and the decision note leave the
-referral to the coordinator (NFR10).
-"""
+"""Build coordinator briefs from match evidence and checks."""
 from __future__ import annotations
 
 from typing import Dict, List
 
-from .domain import (CONFIRMED, DERIVED, FAIL, INFEASIBLE, UNKNOWN, CoordinatorBrief,
-                     MatchEvaluation, VolunteerNeeds)
+from .domain import (CONFIRMED, CREDENTIAL_PREFIX, DERIVED, FAIL, INFEASIBLE, SIDE_LISTING,
+                     SIDE_VOLUNTEER, UNKNOWN, CoordinatorBrief, MatchEvaluation, VolunteerNeeds)
 from .knowledge import label
 
 DECISION_NOTE = ("This is decision support. The coordinator decides whether to refer, after "
@@ -86,10 +74,9 @@ def _as_instruction(confirm: str, for_volunteer: bool) -> str:
 
 def who_to_ask(e: MatchEvaluation) -> Dict[str, List[str]]:
     """Split what must happen before referral by who can resolve it, as complete instructions."""
-    org = [_as_instruction(u.confirm, False) for u in e.uncertainties
-           if u.blocks_referral and u.confirm and u.side == "listing"]
-    vol = [_as_instruction(u.confirm, True) for u in e.uncertainties
-           if u.blocks_referral and u.confirm and u.side == "volunteer"]
+    blocking = [u for u in e.uncertainties if u.blocks_referral and u.confirm]
+    org = [_as_instruction(u.confirm, False) for u in blocking if u.side == SIDE_LISTING]
+    vol = [_as_instruction(u.confirm, True) for u in blocking if u.side == SIDE_VOLUNTEER]
     vol += [f"Ask whether they are flexible about {label(c.found)}: they asked for "
             f"{label(c.preferred)}, which is a preference, not a requirement." for c in e.conflicts]
     worth = [u.detail for u in e.uncertainties if not u.blocks_referral]
@@ -105,6 +92,7 @@ def brief(e: MatchEvaluation, vol: VolunteerNeeds) -> CoordinatorBrief:
     derived = [f"{k} = {a.value} (from \"{a.quote}\")" for k, a in e.opportunity.attributes.items()
                if a.provenance == DERIVED]
     derived += [f"{label(c)} (from \"{ph[0]}\")" for c, ph in e.concepts.items()]
+    ask = who_to_ask(e)
     return CoordinatorBrief(
         verdict=verdict(e),
         eligibility=eligibility_status(e),
@@ -122,12 +110,12 @@ def brief(e: MatchEvaluation, vol: VolunteerNeeds) -> CoordinatorBrief:
         score_explained=score_breakdown(e, vol)["explained"],
         rank_reason=e.ranking.reason if e.ranking else "",
         confirm_before_referral=confirm_list(e),
-        check_with_organisation=who_to_ask(e)["organisation"],
-        ask_the_volunteer=who_to_ask(e)["volunteer"],
-        worth_confirming=who_to_ask(e)["worth_confirming"],
+        check_with_organisation=ask["organisation"],
+        ask_the_volunteer=ask["volunteer"],
+        worth_confirming=ask["worth_confirming"],
         why_considered=why_considered(e, vol),
-        resolvable_credentials=sorted({u.split(".", 1)[1] for c in e.unknowns for u in c.uses
-                                       if u.startswith("credential.")}),
+        resolvable_credentials=sorted({u[len(CREDENTIAL_PREFIX):] for c in e.unknowns for u in c.uses
+                                       if u.startswith(CREDENTIAL_PREFIX)}),
         record_says=dict(e.opportunity.record),
         system_derived=derived,
         decision_note=DECISION_NOTE,

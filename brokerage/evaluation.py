@@ -1,38 +1,10 @@
-"""Evaluation layer: replay scenarios and check their stated expectations (NFR14).
-
-A scenario step may carry an 'expect' block (see data/scenarios.json). Each key
-is one observable claim about the brokerage output:
-
-  top                         id ranked first (null = no recommendation)
-  includes                    ids that must be among the recommendations
-  relevance / feasibility     {id: level} / {id: status}, checked separately
-  match_level                 {id: match level}
-  check                       {id: {check name: pass/fail/unknown}}
-  entered / left              ids that must enter / leave the top three at this step
-  caused_by                   {id: [changed fields that must be named as the cause]}
-  no_online_recommended       no online role may be recommended
-  keyword_misses              ids the naive keyword search must miss
-  keyword_returns_unsuitable  ids keyword search returns that brokerage excludes or rejects
-  candidate                   {id: true/false}: did retrieval propose it?
-  bridge                      {id: {concept: [volunteer's words, listing's words]}}
-  conflict                    {id: concept found in the role that clashes with a preference}
-  eligibility                 {id: eligibility status shown to the coordinator}
-  confirm_contains            {id: text that must appear in "Before referral, confirm..."}
-  flipped                     {id: {check: [before, after]}} at this step
-  not_recommended             ids that must not be recommended at all (top three or beyond)
-  no_result                   true: "No suitable confirmed opportunity found." with reasons
-  all_candidates_excluded     true: every proposed role failed a hard check
-  text_contains / text_excludes  {id: [phrases]} over every sentence produced about that role
-
-The same file drives the tests, `python evaluate.py` and the interface's demo
-checklist, so the demonstration cannot drift from what is verified.
-"""
+"""Replay scenarios and check their expected results. Unknown expectation keys fail validation."""
 from __future__ import annotations
 
 import json
-from typing import Any, Dict, List, Optional
+from typing import Any, Callable, Dict, List, Optional
 
-from .domain import FEASIBILITY_LABELS, MATCH_LABELS, NOT_RELEVANT, RELEVANT_INFEASIBLE
+from .domain import FEASIBILITY_LABELS, MATCH_LABELS, NOT_RELEVANT, PASS, RELEVANT_INFEASIBLE
 from .knowledge import DATA, label, load_catalogue, parse_opportunity
 from .simulation import Session, Step, run_scenario
 from .views import NO_RESULT, present
@@ -47,13 +19,6 @@ def load_scenarios(path=DEFAULT_SCENARIOS) -> List[Dict[str, Any]]:
 
 def _claim(desc: str, ok: bool, actual: Any) -> Dict[str, Any]:
     return {"claim": desc, "ok": bool(ok), "actual": actual}
-
-
-KNOWN_KEYS = {"top", "includes", "match_level", "relevance", "feasibility", "check", "entered",
-              "left", "caused_by", "no_online_recommended", "keyword_misses",
-              "keyword_returns_unsuitable", "candidate", "bridge", "conflict", "eligibility",
-              "confirm_contains", "flipped", "not_recommended", "no_result",
-              "all_candidates_excluded", "text_contains", "text_excludes"}
 
 
 def _rec(step: Step, opp_id: str):
@@ -74,102 +39,238 @@ def role_texts(step: Step, opp_id: str) -> List[str]:
     return out
 
 
-def check_step(step: Step, expect: Dict[str, Any]) -> List[Dict[str, Any]]:
-    unknown = set(expect) - KNOWN_KEYS
-    if unknown:   # a misspelt or renamed key must fail loudly, never be skipped
-        raise ValueError(f"Unknown expectation keys at step {step.number}: {sorted(unknown)}")
-    r = step.result
-    recs = [a.opportunity.id for a in r.recommended]
+# ---- one checker per expectation key ---------------------------------------------------
+# Each checker validates one expectation key; registration order sets report order.
+
+Checker = Callable[[Step, Any], List[Dict[str, Any]]]
+CHECKERS: Dict[str, Checker] = {}
+
+
+def expectation(key: str):
+    def register(fn: Checker) -> Checker:
+        CHECKERS[key] = fn
+        return fn
+    return register
+
+
+def _recommended_ids(step: Step) -> List[str]:
+    return [a.opportunity.id for a in step.result.recommended]
+
+
+def _changes(step: Step) -> Dict[str, Any]:
+    return step.changes or {"recommendations": {"entered": [], "left": []}, "roles": []}
+
+
+def _moved_role(step: Step, opp_id: str) -> Dict[str, Any]:
+    return next((x for x in _changes(step)["roles"] if x["id"] == opp_id), {})
+
+
+def _keyword_ids(step: Step) -> List[str]:
+    return [k["id"] for k in step.baseline["keyword_results"]]
+
+
+@expectation("top")
+def _top(step, want):
+    recs = _recommended_ids(step)
+    top = recs[0] if recs else None
+    return [_claim(f"ranked first: {want}", top == want, top)]
+
+
+@expectation("includes")
+def _includes(step, ids):
+    recs = _recommended_ids(step)
+    return [_claim(f"recommended: {i}", i in recs, recs) for i in ids]
+
+
+@expectation("match_level")
+def _match_level(step, levels):
+    return [_claim(f"{i} is {lvl}", step.result.by_id(i).match_level == lvl,
+                   step.result.by_id(i).match_level) for i, lvl in levels.items()]
+
+
+@expectation("relevance")
+def _relevance(step, levels):
+    return [_claim(f"{i} relevance is {lvl}", step.result.by_id(i).relevance.level == lvl,
+                   step.result.by_id(i).relevance.level) for i, lvl in levels.items()]
+
+
+@expectation("feasibility")
+def _feasibility(step, statuses):
+    return [_claim(f"{i} feasibility is {st}", step.result.by_id(i).feasibility.status == st,
+                   step.result.by_id(i).feasibility.status) for i, st in statuses.items()]
+
+
+@expectation("check")
+def _check(step, by_role):
     out = []
-    if "top" in expect:
-        top = recs[0] if recs else None
-        out.append(_claim(f"ranked first: {expect['top']}", top == expect["top"], top))
-    for i in expect.get("includes", []):
-        out.append(_claim(f"recommended: {i}", i in recs, recs))
-    for i, lvl in expect.get("match_level", {}).items():
-        got = r.by_id(i).match_level
-        out.append(_claim(f"{i} is {lvl}", got == lvl, got))
-    for i, lvl in expect.get("relevance", {}).items():
-        got = r.by_id(i).relevance.level
-        out.append(_claim(f"{i} relevance is {lvl}", got == lvl, got))
-    for i, st in expect.get("feasibility", {}).items():
-        got = r.by_id(i).feasibility.status
-        out.append(_claim(f"{i} feasibility is {st}", got == st, got))
-    for i, checks in expect.get("check", {}).items():
-        got = {c.name: c.status for c in r.by_id(i).checks}
-        for name, status in checks.items():
-            out.append(_claim(f"{i}: {name} check is {status}", got.get(name) == status,
-                              got.get(name)))
-    ch = step.changes or {"recommendations": {"entered": [], "left": []}, "roles": []}
-    for key in ("entered", "left"):
-        for i in expect.get(key, []):
-            out.append(_claim(f"{i} {key} the top three", i in ch["recommendations"][key],
-                              ch["recommendations"][key]))
-    for i, causes in expect.get("caused_by", {}).items():
-        role = next((x for x in ch["roles"] if x["id"] == i), None)
-        got = role["caused_by"] if role else []
+    for i, checks in by_role.items():
+        got = {c.name: c.status for c in step.result.by_id(i).checks}
+        out += [_claim(f"{i}: {name} check is {status}", got.get(name) == status, got.get(name))
+                for name, status in checks.items()]
+    return out
+
+
+def _moved(key: str) -> Checker:
+    def check(step, ids):
+        moved = _changes(step)["recommendations"][key]
+        return [_claim(f"{i} {key} the top three", i in moved, moved) for i in ids]
+    return check
+
+
+expectation("entered")(_moved("entered"))
+expectation("left")(_moved("left"))
+
+
+@expectation("caused_by")
+def _caused_by(step, by_role):
+    out = []
+    for i, causes in by_role.items():
+        got = _moved_role(step, i).get("caused_by", [])
         out.append(_claim(f"{i} moved because of {', '.join(causes)}",
                           all(c in got for c in causes), got))
-    if expect.get("no_online_recommended"):
-        online = [a.opportunity.id for a in r.recommended if a.opportunity.mode == "online"]
-        out.append(_claim("no online role recommended", not online, online))
-    for i, want in expect.get("candidate", {}).items():
-        got = r.by_id(i).candidate
-        out.append(_claim(f"{i} {'is' if want else 'is not'} proposed by retrieval", got == want, got))
-    for i, bridges in expect.get("bridge", {}).items():
+    return out
+
+
+@expectation("no_online_recommended")
+def _no_online(step, want):
+    if not want:
+        return []
+    online = [a.opportunity.id for a in step.result.recommended if a.opportunity.mode == "online"]
+    return [_claim("no online role recommended", not online, online)]
+
+
+@expectation("candidate")
+def _candidate(step, by_role):
+    return [_claim(f"{i} {'is' if want else 'is not'} proposed by retrieval",
+                   step.result.by_id(i).candidate == want, step.result.by_id(i).candidate)
+            for i, want in by_role.items()]
+
+
+@expectation("bridge")
+def _bridge(step, by_role):
+    out = []
+    for i, bridges in by_role.items():
         for concept, (said, listing) in bridges.items():
-            b = r.by_id(i).bridges.get(concept)
+            b = step.result.by_id(i).bridges.get(concept)
             got = [b.volunteer_said, b.listing_says] if b else None
             out.append(_claim(f"{i}: \"{said}\" is linked to \"{listing}\" ({label(concept)})",
                               got == [said, listing], got))
-    for i, concept in expect.get("conflict", {}).items():
-        got = [c.found for c in r.by_id(i).conflicts]
+    return out
+
+
+@expectation("conflict")
+def _conflict(step, by_role):
+    out = []
+    for i, concept in by_role.items():
+        got = [c.found for c in step.result.by_id(i).conflicts]
         out.append(_claim(f"{i}: conflict with {label(concept)} recorded", concept in got, got))
-    for i, status in expect.get("eligibility", {}).items():
+    return out
+
+
+@expectation("eligibility")
+def _eligibility(step, by_role):
+    out = []
+    for i, status in by_role.items():
         rec = _rec(step, i)
         got = rec.brief.eligibility if rec else None
         out.append(_claim(f"{i}: eligibility shown as '{status}'", got == status, got))
-    for i, text in expect.get("confirm_contains", {}).items():
+    return out
+
+
+@expectation("confirm_contains")
+def _confirm_contains(step, by_role):
+    out = []
+    for i, text in by_role.items():
         rec = _rec(step, i)
         got = rec.brief.confirm_before_referral if rec else []
         out.append(_claim(f"{i}: coordinator is asked to confirm {text}",
                           any(text in g for g in got), got))
-    for i, checks in expect.get("flipped", {}).items():
-        role = next((x for x in ch["roles"] if x["id"] == i), None)
-        got = {f["check"]: [f["before"], f["after"]] for f in (role or {}).get("checks_flipped", [])}
-        for name, pair in checks.items():
-            out.append(_claim(f"{i}: {name} changed {pair[0]} -> {pair[1]}", got.get(name) == pair,
-                              got.get(name)))
-    for i in expect.get("not_recommended", []):
-        ranked = [x.opportunity.id for x in r.ranked]
-        out.append(_claim(f"{i} is not recommended", i not in ranked, ranked))
-    if expect.get("no_result"):
-        vol = present(r, "volunteer")
-        nr = vol.get("no_result") or {}
-        out.append(_claim(f"says \"{NO_RESULT}\" and explains why",
-                          vol["message"] == NO_RESULT and not recs and bool(nr.get("why")),
-                          [vol["message"], len(nr.get("why", []))]))
-    if expect.get("all_candidates_excluded"):
-        cands = [e for e in r.evaluations if e.candidate]
-        bad = [e.opportunity.id for e in cands if e.match_level != RELEVANT_INFEASIBLE]
-        out.append(_claim("every proposed role fails a hard check", cands and not bad, bad))
-    for i, phrases in expect.get("text_contains", {}).items():
+    return out
+
+
+@expectation("flipped")
+def _flipped(step, by_role):
+    out = []
+    for i, checks in by_role.items():
+        got = {f["check"]: [f["before"], f["after"]]
+               for f in _moved_role(step, i).get("checks_flipped", [])}
+        out += [_claim(f"{i}: {name} changed {pair[0]} -> {pair[1]}", got.get(name) == pair,
+                       got.get(name)) for name, pair in checks.items()]
+    return out
+
+
+@expectation("not_recommended")
+def _not_recommended(step, ids):
+    ranked = [x.opportunity.id for x in step.result.ranked]
+    return [_claim(f"{i} is not recommended", i not in ranked, ranked) for i in ids]
+
+
+@expectation("no_result")
+def _no_result(step, want):
+    if not want:
+        return []
+    vol = present(step.result, "volunteer")
+    nr = vol.get("no_result") or {}
+    ok = vol["message"] == NO_RESULT and not _recommended_ids(step) and bool(nr.get("why"))
+    return [_claim(f"says \"{NO_RESULT}\" and explains why", ok,
+                   [vol["message"], len(nr.get("why", []))])]
+
+
+@expectation("all_candidates_excluded")
+def _all_excluded(step, want):
+    if not want:
+        return []
+    cands = [e for e in step.result.evaluations if e.candidate]
+    bad = [e.opportunity.id for e in cands if e.match_level != RELEVANT_INFEASIBLE]
+    return [_claim("every proposed role fails a hard check", cands and not bad, bad)]
+
+
+@expectation("text_contains")
+def _text_contains(step, by_role):
+    out = []
+    for i, phrases in by_role.items():
         texts = " ".join(role_texts(step, i))
-        for ph in phrases:
-            out.append(_claim(f"{i}: says \"{ph}\"", ph in texts, ph in texts))
-    for i, phrases in expect.get("text_excludes", {}).items():
+        out += [_claim(f"{i}: says \"{ph}\"", ph in texts, ph in texts) for ph in phrases]
+    return out
+
+
+@expectation("text_excludes")
+def _text_excludes(step, by_role):
+    out = []
+    for i, phrases in by_role.items():
         texts = role_texts(step, i)
         for ph in phrases:
             hit = [t for t in texts if ph in t]
             out.append(_claim(f"{i}: never says \"{ph}\"", not hit, hit[:2]))
-    kw = [k["id"] for k in step.baseline["keyword_results"]]
-    for i in expect.get("keyword_misses", []):
-        out.append(_claim(f"keyword search misses {i}", i not in kw, kw))
-    for i in expect.get("keyword_returns_unsuitable", []):
-        lvl = r.by_id(i).match_level
+    return out
+
+
+@expectation("keyword_misses")
+def _keyword_misses(step, ids):
+    kw = _keyword_ids(step)
+    return [_claim(f"keyword search misses {i}", i not in kw, kw) for i in ids]
+
+
+@expectation("keyword_returns_unsuitable")
+def _keyword_unsuitable(step, ids):
+    kw = _keyword_ids(step)
+    out = []
+    for i in ids:
+        lvl = step.result.by_id(i).match_level
         out.append(_claim(f"keyword search returns {i}, which brokerage rejects",
                           i in kw and lvl in (RELEVANT_INFEASIBLE, NOT_RELEVANT), [kw, lvl]))
     return out
+
+
+KNOWN_KEYS = frozenset(CHECKERS)
+
+
+def check_step(step: Step, expect: Dict[str, Any]) -> List[Dict[str, Any]]:
+    unknown = set(expect) - KNOWN_KEYS
+    if unknown:   # a misspelt or renamed key must fail loudly, never be skipped
+        raise ValueError(f"Unknown expectation keys at step {step.number}: {sorted(unknown)}")
+    return [claim for key, checker in CHECKERS.items() if key in expect
+            for claim in checker(step, expect[key])]
 
 
 def evaluate_scenario(scenario: Dict[str, Any], catalogue=None) -> Dict[str, Any]:
@@ -215,7 +316,7 @@ def actual_behaviour(step: Step, focus: List[str]) -> List[str]:
         links = "; ".join(f"\"{b.volunteer_said}\" ~ \"{b.listing_says}\" ({label(b.concept)})"
                           for b in e.bridges.values())
         checks = ", ".join(f"{c.name} {c.status.upper()}" for c in e.checks if c.name != "exclusions"
-                           or c.status != "pass")
+                           or c.status != PASS)
         placed = (f"recommended #{e.rank}" if e.rank and e.rank <= len(r.recommendations)
                   else f"viable, ranked #{e.rank}" if e.rank else "not recommended")
         line = (f"{title}: proposed; linked {links or 'nothing'}; relevance {e.relevance.level}; "

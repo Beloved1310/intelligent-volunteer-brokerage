@@ -1,0 +1,50 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "case.schema.json",
+  "title": "Volunteer case",
+  "description": "A supplied volunteer case: the statement in the volunteer's words, and the same needs as structured fields. Keys starting with '_' are notes for people and are ignored by the engine. A missing field means 'not stated', never 'no constraint'. Enum values must match brokerage/domain.py (a test checks this).",
+  "type": "object",
+  "required": ["case", "statement"],
+  "properties": {
+    "$schema": {"type": "string"},
+    "case": {"type": "string", "minLength": 1, "description": "A short title, e.g. 'A · Online or in person'."},
+    "statement": {"type": "string", "minLength": 1, "description": "What the volunteer said, verbatim."},
+    "requirements": {
+      "type": "object",
+      "description": "Hard constraints. A role that fails any of these is excluded before ranking.",
+      "properties": {
+        "days": {
+          "type": "array", "minItems": 1, "uniqueItems": true,
+          "items": {"enum": ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]}
+        },
+        "periods": {
+          "type": "array", "minItems": 1, "uniqueItems": true,
+          "items": {"enum": ["morning", "afternoon", "daytime", "evening"]}
+        },
+        "modes": {
+          "type": "array", "uniqueItems": true,
+          "items": {"enum": ["online", "in_person"]}
+        },
+        "max_distance_miles": {"type": ["number", "null"], "minimum": 0}
+      },
+      "patternProperties": {"^_": {"type": "string"}},
+      "additionalProperties": false
+    },
+    "preferences": {
+      "type": "object",
+      "description": "Soft preferences: concept name -> relative weight. Used only to rank roles that pass the hard constraints.",
+      "propertyNames": {"pattern": "^(_.*|[a-z][a-z0-9_]*)$"},
+      "patternProperties": {"^_": {"type": "string"}},
+      "additionalProperties": {"type": "number", "exclusiveMinimum": 0}
+    },
+    "credentials": {
+      "type": "object",
+      "description": "Credential name -> status. A missing entry is treated as unknown.",
+      "propertyNames": {"pattern": "^(_.*|[a-z][a-z0-9_]*)$"},
+      "patternProperties": {"^_": {"type": "string"}},
+      "additionalProperties": {"enum": ["verified", "claimed", "not_held", "unknown"]}
+    }
+  },
+  "patternProperties": {"^_": {"type": "string"}},
+  "additionalProperties": false
+}

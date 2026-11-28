@@ -1,24 +1,4 @@
-"""Knowledge layer: the concept map and the opportunity catalogue.
-
-Both are loaded from data files, so they can change without changing code (NFR8):
-- data/concepts.json        the concept map (wordings -> shared concepts)
-- data/opportunities.json   the catalogue (provider records)
-
-Concept map (FR4)
-    Matching is not exact keyword matching: both the text and each phrase are
-    reduced to word stems, so "technology", "computers" and "computing" all
-    reach digital support. The words actually found are returned, so
-    explanations quote real wording. Only an opportunity's title and activity
-    text are scanned, never its 'when and where', so the delivery mode
-    "online" is never read as the activity "digital support".
-
-Catalogue (FR3, NFR9)
-    A CatalogueSource is anything with load() -> List[Opportunity]. Today that is
-    JsonCatalogue over fictional records; a TeamKinetic API or knowledge-graph
-    source would implement the same method. parse_opportunity() keeps the record
-    verbatim and derives each structured attribute from it, marking whether the
-    record states it (RECORD) or the system derived it (DERIVED).
-"""
+"""Load the concept map and opportunity catalogue from data/."""
 from __future__ import annotations
 
 import json
@@ -26,8 +6,9 @@ import re
 from pathlib import Path
 from typing import Dict, List, Optional, Protocol, Tuple
 
-from .domain import (DERIVED, NOT_APPLICABLE, NOT_RECORDED, PERIODS, RECORD, WEEK, Attribute,
-                    Opportunity)
+from .domain import (DERIVED, NOT_APPLICABLE, NOT_RECORDED, PERIODS, RECORD, UNRECOGNISED, WEEK,
+                     Attribute, Opportunity)
+from .schema import SchemaError, check
 
 DATA = Path(__file__).resolve().parent.parent / "data"
 DEFAULT_CATALOGUE = DATA / "opportunities.json"
@@ -189,6 +170,8 @@ def _when_attributes(ww: str) -> Dict[str, Attribute]:
 
 
 def parse_opportunity(d: dict, cmap: Optional[ConceptMap] = None) -> Opportunity:
+    check(d, "opportunities", "opportunity",
+          source=f"opportunity {d.get('id', '?')!r}" if isinstance(d, dict) else "opportunity")
     terms = (cmap or DEFAULT_MAP).requirement_terms
     record = dict(d["record"])
     attrs = _when_attributes(record.get("when_where", ""))
@@ -198,7 +181,7 @@ def parse_opportunity(d: dict, cmap: Optional[ConceptMap] = None) -> Opportunity
                                           "The record lists no requirement; this is not proof "
                                           "that none exists.")
     else:
-        codes = tuple(terms.get(part.strip().lower(), "unrecognised:" + part.strip())
+        codes = tuple(terms.get(part.strip().lower(), UNRECOGNISED + part.strip())
                       for part in re.split(r";|\band\b", req) if part.strip())
         attrs["requirements"] = Attribute(codes, RECORD, req)
     return Opportunity(d["id"], d["title"], record, attrs)
@@ -223,8 +206,14 @@ class JsonCatalogue:
         return [parse_opportunity(d, self.cmap) for d in self.raw()]
 
     def raw(self) -> List[dict]:
+        """The records, checked against data/schemas/opportunities.schema.json, with unique ids."""
         with open(self.path, encoding="utf-8") as f:
-            return json.load(f)["opportunities"]
+            data = check(json.load(f), "opportunities", source=str(self.path))
+        ids = [d["id"] for d in data["opportunities"]]
+        repeated = sorted({i for i in ids if ids.count(i) > 1})
+        if repeated:
+            raise SchemaError(str(self.path), [f"opportunity ids must be unique; repeated: {repeated}"])
+        return data["opportunities"]
 
 
 def load_catalogue(path=DEFAULT_CATALOGUE) -> List[Opportunity]:

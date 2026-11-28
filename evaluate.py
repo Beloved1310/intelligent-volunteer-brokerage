@@ -1,14 +1,5 @@
 #!/usr/bin/env python3
-"""Run the evaluation panel (data/evaluation_tests.json) and every scenario's stated claims.
-
-These check that the prototype behaves as designed. They do not show real-world accuracy.
-
-    python evaluate.py           # summary table
-    python evaluate.py -v        # every claim
-    python evaluate.py --json    # machine-readable
-
-Exit status is 0 only if every claim holds, so this can run in CI.
-"""
+"""Check designed behaviours and scenario claims. This does not measure real-world accuracy. Use -v for details or --json for machine-readable output; failures return a non-zero status."""
 import argparse
 import json
 import sys

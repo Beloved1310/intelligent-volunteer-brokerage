@@ -1,15 +1,4 @@
-"""Stage: ranking. Orders viable evaluations under an explicit policy (FR7).
-
-Ranking is separate from relevance and feasibility: it never changes either,
-and it only sees evaluations whose match level is viable (strong_and_feasible,
-feasible_but_weakly_relevant or relevant_but_uncertain). Relevant but
-infeasible and not-relevant roles are never ranked.
-
-The policy is data (data/ranking_policy.json, NFR8): the order of the
-(relevance, feasibility) bands, the order of tie-breaks, and how many to
-recommend. This module only knows how to compute each named criterion, and it
-writes the reason each role sits above the next into its RankingDecision.
-"""
+"""Order viable matches by policy without changing fit or feasibility."""
 from __future__ import annotations
 
 import json
@@ -91,11 +80,29 @@ def _reason(a: MatchEvaluation, ka: Tuple, below: Optional[MatchEvaluation], kb:
     return f"Level with {name}."
 
 
+def check_policy(policy: str) -> str:
+    """Return the policy name, or fail with the choices if it is not one."""
+    if policy not in POLICIES:
+        raise ValueError(f"Unknown ranking policy {policy!r}; choose from {list(POLICIES)}")
+    return policy
+
+
+def _ordered(evaluations: List[MatchEvaluation], policy: str) -> List[Tuple[MatchEvaluation, Tuple]]:
+    keyed = [(e, _key(e, b)) for e in evaluations for b in [band(e, policy)] if b is not None]
+    return sorted(keyed, key=lambda x: x[1])
+
+
+def order(evaluations: List[MatchEvaluation], policy: str) -> List[MatchEvaluation]:
+    """Viable evaluations in the order `policy` puts them. Changes nothing."""
+    check_policy(policy)
+    return [e for e, _ in _ordered(evaluations, policy)]
+
+
 def rank(evaluations: List[MatchEvaluation], policy: str) -> List[MatchEvaluation]:
     """Return viable evaluations in order, each with its RankingDecision filled in."""
-    keyed = [(e, _key(e, b)) for e in evaluations for b in [band(e, policy)] if b is not None]
-    keyed.sort(key=lambda x: x[1])
+    check_policy(policy)
+    keyed = _ordered(evaluations, policy)
     for i, (e, k) in enumerate(keyed):
-        below = keyed[i + 1] if i + 1 < len(keyed) else (None, None)
-        e.ranking = RankingDecision(policy, k[0], i + 1, _reason(e, k, below[0], below[1], policy))
+        below, kb = keyed[i + 1] if i + 1 < len(keyed) else (None, None)
+        e.ranking = RankingDecision(policy, k[0], i + 1, _reason(e, k, below, kb, policy))
     return [e for e, _ in keyed]
