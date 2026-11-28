@@ -1,13 +1,14 @@
 #!/usr/bin/env python3
-"""The simulation interface: a local web app over brokerage.Session.
+"""Presentation layer: a local web app over the brokerage service.
 
     python app.py            # then open http://127.0.0.1:8000
     python app.py --port 8080
 
-Standard library only. The server holds no state and no matching logic: the
-page sends the journey so far (a list of actions) and the server replays it
-through the same Session the tests use, returning every step's interpretation,
-recommendations, trace, diff and baseline comparison as JSON.
+Standard library only. The server holds no state and no matching logic. It talks
+to the engine only through brokerage.BrokerageService (NFR5): the page sends the
+journey so far (a list of actions) plus an audience (volunteer, coordinator or
+panel), and gets back only what that audience should see (NFR12, NFR13).
+Nothing is logged or stored (NFR12).
 """
 import argparse
 import json
@@ -15,29 +16,14 @@ from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
-from brokerage import load_catalogue, run_scenario
-from brokerage.explain import opportunity_view
-from brokerage.knowledge import CONCEPTS, MODE_PREFERENCES
-from brokerage.ranking import DEFAULT_POLICY, POLICIES
+from brokerage import BrokerageService
 
 ROOT = Path(__file__).resolve().parent
 WEB = ROOT / "web"
-SCENARIOS = ROOT / "data" / "scenarios.json"
-CATALOGUE = load_catalogue()
+SERVICE = BrokerageService()
 STATIC_TYPES = {".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8",
                 ".css": "text/css; charset=utf-8"}
 MAX_BODY = 200_000
-
-
-def meta():
-    return {
-        "scenarios": json.loads(SCENARIOS.read_text(encoding="utf-8"))["scenarios"],
-        "policies": {k: {"label": v["label"], "description": v["description"]}
-                     for k, v in POLICIES.items()},
-        "default_policy": DEFAULT_POLICY,
-        "catalogue": [opportunity_view(o) for o in CATALOGUE],
-        "concepts": {k: v["label"] for k, v in {**CONCEPTS, **MODE_PREFERENCES}.items()},
-    }
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -54,7 +40,9 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_GET(self):
         if self.path == "/api/meta":
-            return self._json(HTTPStatus.OK, meta())
+            return self._json(HTTPStatus.OK, SERVICE.meta())
+        if self.path == "/api/evaluate":
+            return self._json(HTTPStatus.OK, SERVICE.evaluate())
         name = "index.html" if self.path in ("/", "/index.html") else self.path.lstrip("/")
         target = (WEB / name).resolve()
         if WEB not in target.parents or not target.is_file() or target.suffix not in STATIC_TYPES:
@@ -69,13 +57,12 @@ class Handler(BaseHTTPRequestHandler):
             return self._json(HTTPStatus.REQUEST_ENTITY_TOO_LARGE, {"error": "request too large"})
         try:
             body = json.loads(self.rfile.read(length) or b"{}")
-            session = run_scenario({"steps": body.get("steps", []),
-                                    "policy": body.get("policy", DEFAULT_POLICY)}, CATALOGUE)
-            return self._json(HTTPStatus.OK, session.to_dict())
+            kwargs = {k: body[k] for k in ("audience", "policy") if k in body}
+            return self._json(HTTPStatus.OK, SERVICE.run(body.get("steps", []), **kwargs))
         except (ValueError, KeyError, TypeError, RuntimeError) as e:
             return self._json(HTTPStatus.BAD_REQUEST, {"error": str(e)})
 
-    def log_message(self, fmt, *args):  # keep the console quiet
+    def log_message(self, fmt, *args):  # privacy: never write requests (which carry statements) to logs
         pass
 
 

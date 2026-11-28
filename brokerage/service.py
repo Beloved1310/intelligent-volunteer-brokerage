@@ -1,0 +1,47 @@
+"""Application service: the only entry point the presentation layer uses (NFR5).
+
+The interface calls these functions and renders their JSON. It never imports
+the interpretation, retrieval, feasibility, ranking or explanation modules
+directly, so no matching logic can leak into it.
+"""
+from __future__ import annotations
+
+from typing import Any, Dict, List, Optional
+
+from .evaluation import evaluate_all, load_scenarios
+from .explain import AUDIENCES, opportunity_view
+from .knowledge import DEFAULT_MAP, CatalogueSource, JsonCatalogue
+from .model import PERIODS, WEEK
+from .ranking import DEFAULT_POLICY, POLICIES
+from .simulation import run_scenario
+
+
+class BrokerageService:
+    def __init__(self, source: Optional[CatalogueSource] = None):
+        self.catalogue = (source or JsonCatalogue()).load()
+
+    def meta(self) -> Dict[str, Any]:
+        """Everything the interface needs to draw its controls; nothing it needs to compute."""
+        return {
+            "audiences": list(AUDIENCES),
+            "scenarios": [{"id": s["id"], "title": s["title"],
+                           "demonstrates": s.get("demonstrates", ""),
+                           "steps": [{k: v for k, v in st.items() if k != "expect"}
+                                     for st in s["steps"]]} for s in load_scenarios()],
+            "policies": {k: {"label": v["label"], "description": v["description"]}
+                         for k, v in POLICIES.items()},
+            "default_policy": DEFAULT_POLICY,
+            "catalogue": [opportunity_view(o) for o in self.catalogue],
+            "concepts": DEFAULT_MAP.labels(),
+            # Vocabulary for the interpretation editors, so the page holds no domain lists.
+            "vocabulary": {"days": list(WEEK), "periods": list(PERIODS),
+                           "credential_statuses": ["verified", "claimed", "not_held", "unknown"]},
+        }
+
+    def run(self, steps: List[Dict[str, Any]], audience: str = "panel",
+            policy: str = DEFAULT_POLICY) -> Dict[str, Any]:
+        """Replay a journey and return it for one audience."""
+        return run_scenario({"steps": steps, "policy": policy}, self.catalogue).to_dict(audience)
+
+    def evaluate(self) -> Dict[str, Any]:
+        return evaluate_all(catalogue=self.catalogue)

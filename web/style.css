@@ -107,3 +107,14 @@ th { color: var(--muted); font-weight: 600; }
 @media (max-width: 900px) { .compare { grid-template-columns: 1fr; } }
 .findings li { margin-bottom: 6px; }
 .opp-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 12px; }
+
+/* audience levels (NFR13) */
+.top { display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap; }
+.audience { display: flex; gap: 4px; flex-wrap: wrap; }
+.audience button[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+.audience-note { margin: 0; padding: 8px 24px; font-size: 0.85rem; color: var(--muted); background: var(--soft); border-bottom: 1px solid var(--line); }
+.section-title { margin: 4px 0 10px; }
+.next { font-weight: 600; }
+details summary { cursor: pointer; }
+code { font-size: 0.85em; }
+@media (max-width: 960px) { .audience-note { padding: 8px 16px; } }
