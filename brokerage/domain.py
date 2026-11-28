@@ -39,6 +39,11 @@ FEASIBILITY_LABELS = {CONFIRMED: "CONFIRMED", NEEDS_CHECKING: "NEEDS CHECKING",
 
 STRONG_REL, WEAK_REL, NO_REL = "strong", "weak", "none"
 
+# Plain-language labels for each dimension on its own
+FIT_LABELS = {STRONG_REL: "Strong fit", WEAK_REL: "Partial fit", NO_REL: "No fit"}
+STATUS_LABELS = {"confirmed": "Confirmed", "needs_checking": "Needs checking",
+                 "excluded": "Not possible"}
+
 # ---- match levels: relevance x feasibility -------------------------------------
 
 STRONG_AND_FEASIBLE = "strong_and_feasible"
@@ -257,6 +262,7 @@ class ConstraintCheck:
     uses: Tuple[str, ...] = ()       # volunteer needs it relied on
     opp_uses: Tuple[str, ...] = ()   # opportunity attributes it relied on
     action: str = ""                 # what a coordinator must do if UNKNOWN
+    confirm: str = ""                # completes "Before referral, confirm ..." if UNKNOWN
 
 
 @dataclass
@@ -307,6 +313,7 @@ class Uncertainty:
     detail: str
     action: str = ""
     blocks_referral: bool = True
+    confirm: str = ""    # completes "Before referral, confirm ..."
 
 
 @dataclass
@@ -379,8 +386,11 @@ class MatchEvaluation:
 class Explanation:
     """Stage: explanation. Evidence-based reasons, in ordinary language."""
     headline: str                 # one grounded sentence, e.g. "Strong fit because ..."
-    match_label: str              # e.g. "Strong match"
+    match_label: str              # e.g. "Strong match" (relevance x feasibility)
     confirmation: str             # CONFIRMED / NEEDS CHECKING
+    fit_label: str                # relevance only: "Strong fit" / "Partial fit"
+    status_label: str             # feasibility only: "Confirmed" / "Needs checking"
+    evidence: str                 # one short, quoted, evidence-based sentence
     why: List[str]                # bridges between the volunteer's and the listing's words
     when_where: str               # only what the record supports
     next_step: str
@@ -403,6 +413,8 @@ class CoordinatorBrief:
     score_explained: str
     rank_reason: str
     resolvable_credentials: List[str]
+    confirm_before_referral: List[str]   # each completes "Before referral, confirm ..."
+    why_considered: str
     record_says: Dict[str, str]
     system_derived: List[str]
     decision_note: str

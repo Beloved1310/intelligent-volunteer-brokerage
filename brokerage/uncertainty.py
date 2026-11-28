@@ -29,7 +29,7 @@ def assess_uncertainty(opp: Opportunity, feas: Feasibility, vol: VolunteerNeeds)
     for c in feas.unknowns:
         volunteer_gap = any(not vol.requirement(u).known for u in c.uses if "." not in u)
         side = "volunteer" if volunteer_gap else _side(c.uses)
-        out.append(Uncertainty("missing_fact", c.name, side, c.detail, c.action, True))
+        out.append(Uncertainty("missing_fact", c.name, side, c.detail, c.action, True, c.confirm))
     seen = set()
     for c in feas.checks:
         if c.status != PASS:

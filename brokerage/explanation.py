@@ -8,7 +8,8 @@ if the provider said it (NFR2); for example, a role whose record gives only
 """
 from __future__ import annotations
 
-from .domain import (DAY_NAMES, DERIVED, FEASIBILITY_LABELS, MATCH_LABELS, RELEVANT_UNCERTAIN,
+from .domain import (DAY_NAMES, DERIVED, FEASIBILITY_LABELS, FIT_LABELS, MATCH_LABELS,
+                     STATUS_LABELS, RELEVANT_UNCERTAIN,
                      STRONG_AND_FEASIBLE, WEAK_AND_FEASIBLE, Explanation, MatchEvaluation,
                      Opportunity, format_miles)
 from .knowledge import label
@@ -57,6 +58,15 @@ def headline(e: MatchEvaluation) -> str:
     return MATCH_LABELS[e.match_level]
 
 
+def evidence_sentence(e: MatchEvaluation) -> str:
+    """One short sentence: the listing's own words, then when and where. Nothing else."""
+    quoted = " and ".join(f"\"{b.listing_says}\" ({label(b.concept)})" for b in e.bridges.values())
+    out = f"The listing says {quoted}. {when_where(e.opportunity)[:1].upper()}{when_where(e.opportunity)[1:]}."
+    if e.missed:
+        out += " It does not mention " + " or ".join(label(m) for m in e.missed) + "."
+    return out
+
+
 def _plain_check(e: MatchEvaluation, name: str) -> str:
     if name == "eligibility":
         return f"the role's requirement ({_lower_first(e.opportunity.record.get('requirement', ''))})"
@@ -78,6 +88,9 @@ def explain(e: MatchEvaluation) -> Explanation:
     next_step = ("A coordinator will be in touch to arrange this." if not pending else
                  "Before you start, a coordinator will check " + " and ".join(pending) + ".")
     return Explanation(headline=headline(e), match_label=MATCH_LABELS[e.match_level],
-                       confirmation=FEASIBILITY_LABELS[e.feasibility.status], why=why,
+                       confirmation=FEASIBILITY_LABELS[e.feasibility.status],
+                       fit_label=FIT_LABELS[e.relevance.level],
+                       status_label=STATUS_LABELS[e.feasibility.status],
+                       evidence=evidence_sentence(e), why=why,
                        when_where=when_where(e.opportunity), next_step=next_step,
                        volunteer_heading=VOLUNTEER_HEADINGS.get(e.match_level, ""))

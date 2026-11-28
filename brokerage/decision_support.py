@@ -13,7 +13,7 @@ referral to the coordinator (NFR10).
 """
 from __future__ import annotations
 
-from typing import Dict
+from typing import Dict, List
 
 from .domain import (CONFIRMED, DERIVED, FAIL, INFEASIBLE, UNKNOWN, CoordinatorBrief,
                      MatchEvaluation, VolunteerNeeds)
@@ -56,6 +56,26 @@ def verdict(e: MatchEvaluation) -> str:
     return "Needs confirmation before referral"
 
 
+def why_considered(e: MatchEvaluation, vol: VolunteerNeeds) -> str:
+    """Why retrieval put it forward, in the words of both sides (not the volunteer's summary)."""
+    parts = []
+    for c in e.retrieval.shared:
+        b = e.bridges.get(c)
+        if b:
+            parts.append(f"{label(c)} (the volunteer said \"{b.volunteer_said}\"; the activity "
+                         f"description says \"{b.listing_says}\")")
+    if not parts:
+        return e.retrieval.reason
+    return "Considered because it offers " + " and ".join(parts) + ". The title alone was not used."
+
+
+def confirm_list(e: MatchEvaluation) -> List[str]:
+    out = [u.confirm for u in e.uncertainties if u.blocks_referral and u.confirm]
+    out += [f"with the volunteer that {label(c.found)} is acceptable, since they asked for "
+            f"{label(c.preferred)}" for c in e.conflicts]
+    return out
+
+
 def brief(e: MatchEvaluation, vol: VolunteerNeeds) -> CoordinatorBrief:
     conflicts = [f"The volunteer prefers {label(c.preferred)}, but the role involves "
                  f"{label(c.found)} (the listing says \"{c.listing_says}\")." for c in e.conflicts]
@@ -81,6 +101,8 @@ def brief(e: MatchEvaluation, vol: VolunteerNeeds) -> CoordinatorBrief:
         actions=actions,
         score_explained=score_breakdown(e, vol)["explained"],
         rank_reason=e.ranking.reason if e.ranking else "",
+        confirm_before_referral=confirm_list(e),
+        why_considered=why_considered(e, vol),
         resolvable_credentials=sorted({u.split(".", 1)[1] for c in e.unknowns for u in c.uses
                                        if u.startswith("credential.")}),
         record_says=dict(e.opportunity.record),

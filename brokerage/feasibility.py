@@ -38,14 +38,16 @@ def check_availability(opp: Opportunity, vol: VolunteerNeeds) -> ConstraintCheck
     uses, ou = ("days", "periods"), ("day", "period")
     if not opp.day or not opp.period:
         return ConstraintCheck("availability", UNKNOWN, "The listing does not record the day or time.",
-                     uses, ou, "Ask the provider when the role takes place.")
+                     uses, ou, "Ask the provider when the role takes place.",
+                     confirm="when the role takes place")
     days, periods = vol.requirement("days"), vol.requirement("periods")
     missing = [n for n, f in (("days", days), ("times of day", periods)) if not f.known]
     if missing:
         what = " or ".join(missing)
         return ConstraintCheck("availability", UNKNOWN,
                      f"{_when(opp)}; the volunteer has not said which {what} they are free.",
-                     uses, ou, f"Ask the volunteer which {what} they are free.")
+                     uses, ou, f"Ask the volunteer which {what} they are free.",
+                     confirm=f"which {what} the volunteer is free")
     if opp.day not in days.value:
         return ConstraintCheck("availability", FAIL,
                      f"{_when(opp)}: the volunteer is not free on {DAY_NAMES[opp.day]}s.", uses, ou)
@@ -57,7 +59,8 @@ def check_availability(opp: Opportunity, vol: VolunteerNeeds) -> ConstraintCheck
         return ConstraintCheck("availability", UNKNOWN,
                      f"{_when(opp)}: the volunteer is free only in the "
                      f"{' and '.join(sorted(covered))}.", uses, ou,
-                     "Confirm the session time with the provider.")
+                     "Confirm the session time with the provider.",
+                     confirm="the session time with the provider")
     return ConstraintCheck("availability", FAIL,
                  f"{_when(opp)} is outside the volunteer's availability "
                  f"({', '.join(periods.value) or 'no times'}).", uses, ou)
@@ -67,7 +70,8 @@ def check_mode(opp: Opportunity, vol: VolunteerNeeds) -> ConstraintCheck:
     if not opp.mode:
         return ConstraintCheck("mode", UNKNOWN, "The listing does not say whether it is online or in person.",
                      ("online", "in_person"), ("mode",),
-                     "Ask the provider whether the role is online or in person.")
+                     "Ask the provider whether the role is online or in person.",
+                     confirm="whether the role is online or in person")
     text = "Online" if opp.mode == "online" else "In person"
     if opp.attr("mode").provenance == DERIVED:   # NFR2: never state a derived fact as the provider's
         text = (f"In person (derived from \"{opp.attr('mode').quote}\"; the listing does not "
@@ -81,7 +85,8 @@ def check_mode(opp: Opportunity, vol: VolunteerNeeds) -> ConstraintCheck:
         return ConstraintCheck("mode", FAIL, f"{text}, which the volunteer cannot do.", uses, ou)
     return ConstraintCheck("mode", UNKNOWN,
                  f"{text}; the volunteer has not said whether they can volunteer {mode_word}.",
-                 uses, ou, f"Ask the volunteer whether they can volunteer {mode_word}.")
+                 uses, ou, f"Ask the volunteer whether they can volunteer {mode_word}.",
+                 confirm=f"that the volunteer can volunteer {mode_word}")
 
 
 def check_distance(opp: Opportunity, vol: VolunteerNeeds) -> ConstraintCheck:
@@ -92,14 +97,17 @@ def check_distance(opp: Opportunity, vol: VolunteerNeeds) -> ConstraintCheck:
     if opp.distance_miles is None:
         if limit.known:
             return ConstraintCheck("distance", UNKNOWN, "The listing does not record the distance.", uses, ou,
-                         f"Confirm the venue is within the volunteer's {limit.value:g}-mile limit.")
+                         f"Confirm the venue is within the volunteer's {limit.value:g}-mile limit.",
+                         confirm=f"the venue is within the volunteer's {limit.value:g}-mile limit")
         return ConstraintCheck("distance", UNKNOWN,
                      "Neither the listing's distance nor the volunteer's travel limit is known.",
-                     uses, ou, "Find out the venue's distance and how far the volunteer can travel.")
+                     uses, ou, "Find out the venue's distance and how far the volunteer can travel.",
+                     confirm="the venue's distance and how far the volunteer can travel")
     if not limit.known:
         return ConstraintCheck("distance", UNKNOWN,
                      f"{miles(opp.distance_miles)} away; the volunteer has not given a travel limit.",
-                     uses, ou, "Ask the volunteer how far they can travel.")
+                     uses, ou, "Ask the volunteer how far they can travel.",
+                     confirm="how far the volunteer can travel")
     if opp.distance_miles <= limit.value:
         return ConstraintCheck("distance", PASS,
                      f"{miles(opp.distance_miles)}, within the {limit.value:g}-mile limit.", uses, ou)
@@ -119,7 +127,8 @@ def check_eligibility(opp: Opportunity, vol: VolunteerNeeds) -> List[ConstraintC
             text = r.split(":", 1)[1]
             checks.append(ConstraintCheck("eligibility", UNKNOWN,
                                 f"The listing requires \"{text}\", which the system cannot check.",
-                                (), ou, f"Check \"{text}\" with the provider and the volunteer."))
+                                (), ou, f"Check \"{text}\" with the provider and the volunteer.",
+                                confirm=f"\"{text}\" with the provider and the volunteer"))
             continue
         cred, text = REQUIREMENT_TO_CREDENTIAL.get(r, (r, r.replace("_", " ")))
         uses = (f"credential.{cred}",)
@@ -134,17 +143,21 @@ def check_eligibility(opp: Opportunity, vol: VolunteerNeeds) -> List[ConstraintC
             checks.append(ConstraintCheck("eligibility", UNKNOWN,
                                 f"Role requires {text}; the volunteer says they hold it, but it "
                                 f"has not been verified.", uses, ou,
-                                f"Verify the volunteer's {text} before referral."))
+                                f"Verify the volunteer's {text} before referral.",
+                                confirm=f"the volunteer's claimed {text.replace('verified ', '')} is valid"))
         elif status == "unknown":
             checks.append(ConstraintCheck("eligibility", UNKNOWN,
                                 f"Role requires {text}; the volunteer does not know whether "
                                 f"theirs is valid for this role.", uses, ou,
                                 "Check whether the volunteer's existing clearance covers this "
-                                "role, or start a new check, before referral."))
+                                "role, or start a new check, before referral.",
+                                confirm=f"the volunteer's {text.replace('verified ', '')} is valid "
+                                        f"for this role"))
         else:
             checks.append(ConstraintCheck("eligibility", UNKNOWN,
                                 f"Role requires {text}; the volunteer has not mentioned it.", uses,
-                                ou, f"Ask the volunteer whether they hold {text}."))
+                                ou, f"Ask the volunteer whether they hold {text}.",
+                                confirm=f"whether the volunteer holds {text}"))
     return checks
 
 
