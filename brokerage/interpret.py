@@ -1,0 +1,320 @@
+"""Stage 2: interpret an ordinary-language statement into a VolunteerProfile.
+
+Rules-based and deliberately small. Every value it sets carries the words that
+justify it, and anything the statement does not cover stays UNKNOWN (None).
+Nothing is filled with a convenient default.
+
+The statement is read at three levels:
+- sentences  -> credentials (so "I have a DBS but I'm not sure it's valid" stays together)
+- segments   -> availability, mode, distance (a sentence split on "but"/"however",
+                so "online is fine, but I can't travel..." keeps each half's meaning)
+- clauses    -> activity preferences (a segment also split on commas, so a hedge
+                such as "ideally" softens only the activity it is attached to)
+
+A later statement updates the earlier profile: anything it mentions replaces
+the earlier value, everything else is carried over and marked as carried.
+
+Known limits: days and times are read separately, so "Monday mornings and
+Friday evenings" becomes {Mon, Fri} x {morning, evening}. Kilometres, dates and
+durations are not read. Anything no rule uses is listed in profile.unused so
+the interpretation never silently drops words.
+"""
+from __future__ import annotations
+
+import copy
+import re
+from typing import Iterable, List, Optional, Set, Tuple
+
+from .knowledge import find_concepts, label
+from .model import (CORRECTED, INFERRED, PERIODS, STATED, VERIFIED, WEEK, Evidence, Fact,
+                    Preference, VolunteerProfile)
+
+# ---- vocabulary ----------------------------------------------------------
+
+NEGATION = re.compile(r"\b(?:can't|cannot|can not|can no longer|no longer|not|except|unable|"
+                      r"won't|never)\b", re.I)
+ADDITIVE = re.compile(r"\b(?:too|as well|also|additionally)\b", re.I)
+CARRY_OVER = re.compile(r"\b(?:everything|all) else (?:stays|is|remains) the same\b|"
+                        r"\bnothing else (?:has )?changed\b", re.I)
+
+_DAY_FULL = {"monday": "Mon", "tuesday": "Tue", "wednesday": "Wed", "thursday": "Thu",
+             "friday": "Fri", "saturday": "Sat", "sunday": "Sun"}
+DAY_TERMS = [(re.compile(r"\bweekdays?\b", re.I), WEEK[:5]),
+             (re.compile(r"\bweekends?\b", re.I), WEEK[5:]),
+             (re.compile(r"\b(?:every ?day|any ?day|all week)\b", re.I), WEEK)] + \
+            [(re.compile(rf"\b{name}s?\b", re.I), (code,)) for name, code in _DAY_FULL.items()]
+
+PERIOD_TERMS = [(re.compile(r"\bmornings?\b", re.I), ("morning",)),
+                (re.compile(r"\bafternoons?\b", re.I), ("afternoon",)),
+                (re.compile(r"\b(?:daytimes?|during the day|in the day)\b", re.I), ("daytime",)),
+                (re.compile(r"\b(?:evenings?|nights?|after work)\b", re.I), ("evening",)),
+                (re.compile(r"\b(?:any ?time|whenever)\b", re.I), PERIODS)]
+
+_NOT_ACTIVITY = r"(?!\s+(?:forms?|services|safety|banking))"  # "online forms" is an activity
+_NEG_VERB = (r"(?:can't|cannot|can not|can no longer|no longer|unable to|not able to|"
+             r"don't want to|do not want to|won't)")
+ONLINE_ONLY = re.compile(r"\b(?:online only|only online|only (?:\w+\s+)?(?:online|remotely|from home)"
+                         + _NOT_ACTIVITY + r"|(?:can't|cannot|unable to) leave (?:the )?(?:house|home)"
+                         r"|(?:can't|cannot|unable to|not able to) travel"
+                         r"(?!\s+(?:more|further|farther|far|over|beyond|up|much|\d)))", re.I)
+ONLINE_NO = re.compile(r"\b(?:in person only|only in person|face to face only|only face to face|"
+                       + _NEG_VERB + r"\s+(?:\w+\s+)?(?:online|remotely|from home)" + _NOT_ACTIVITY
+                       + r")", re.I)
+ONLINE_YES = re.compile(r"\b(?:online (?:is|would be|works|is also) (?:fine|ok|okay|good|great)|"
+                        r"(?:happy|able|willing|can|could) (?:to )?(?:\w+\s+)?(?:online|remotely|"
+                        r"from home)" + _NOT_ACTIVITY + r"|remote (?:is|would be) (?:fine|ok))", re.I)
+IN_PERSON_NO = re.compile(r"\b" + _NEG_VERB + r"\s+(?:\w+\s+)?(?:in person|face to face)", re.I)
+IN_PERSON_YES = re.compile(r"\b(?:in person|face to face|happy to travel|can travel|able to travel)\b",
+                           re.I)
+
+_NUMBERS = {"half a": 0.5, "a": 1, "one": 1, "two": 2, "three": 3, "four": 4, "five": 5, "six": 6,
+            "seven": 7, "eight": 8, "nine": 9, "ten": 10, "eleven": 11, "twelve": 12,
+            "fifteen": 15, "twenty": 20}
+DISTANCE = re.compile(r"\b(\d+(?:\.\d+)?|" + "|".join(_NUMBERS) + r")\s*-?\s*miles?\b", re.I)
+
+CREDENTIAL_TERMS = {
+    "safeguarding_clearance": re.compile(r"\b(?:safeguarding(?: clearance| check)?|dbs(?: check|"
+                                         r" certificate)?|background check|pvg|criminal record "
+                                         r"check)\b", re.I),
+}
+CRED_UNSURE = re.compile(r"\b(?:don't know|do not know|not sure|unsure|no idea|wonder(?:ing)?|"
+                         r"whether|might|may have|if (?:my|it|the|this)\b)", re.I)
+CRED_EXPIRED = re.compile(r"\b(?:has|have|is|was) (?:now )?(?:expired|lapsed|run out|out of date)\b",
+                          re.I)
+CRED_NONE = re.compile(r"\b(?:don't have|do not have|haven't got|have not got|have no|never had|"
+                       r"haven't had|no)\b", re.I)
+CRED_HAVE = re.compile(r"\b(?:have|got|hold|holding|done|valid|up to date|current)\b", re.I)
+
+AVOID = re.compile(r"\b(?:don't want|do not want|not interested|rather not|no longer want|avoid|"
+                   r"not keen|prefer not|don't like|do not like|not comfortable|can't work with)\b",
+                   re.I)
+HEDGE = re.compile(r"\b(?:ideally|if possible|maybe|perhaps|would be nice|bonus|not essential|"
+                   r"a plus)\b", re.I)
+HEDGED_WEIGHT = 0.5
+
+
+# ---- splitting -----------------------------------------------------------
+
+def _sentences(text: str) -> List[str]:
+    return [s.strip() for s in re.split(r"(?<=[.!?;])\s+|\n+", text.strip()) if s.strip()]
+
+
+def _segments(sentence: str) -> List[str]:
+    parts = re.split(r",?\s+(?:but|however|although|though)\s+", sentence, flags=re.I)
+    return [p.strip(" .!?;,") for p in parts if p.strip(" .!?;,")]
+
+
+def _clauses(segment: str) -> List[str]:
+    return [c.strip() for c in re.split(r",\s*", segment) if c.strip()]
+
+
+def _ordered(values: Iterable[str], universe: Tuple[str, ...]) -> Tuple[str, ...]:
+    vs = set(values)
+    return tuple(v for v in universe if v in vs)
+
+
+# ---- rules ---------------------------------------------------------------
+
+def _availability(segs, prior: Optional[Fact], terms, universe, rule) -> Tuple[Optional[Fact], Set[int]]:
+    pos: Set[str] = set()
+    neg: Set[str] = set()
+    evidence, used, additive = [], set(), False
+    for i, seg in segs:
+        for pat, values in terms:
+            for m in pat.finditer(seg):
+                (neg if NEGATION.search(seg[:m.start()]) else pos).update(values)
+                evidence.append(Evidence(m.group(0), rule, seg))
+                used.add(i)
+                additive = additive or bool(ADDITIVE.search(seg))
+    if not used:
+        return None, used
+    base = set(prior.value) if prior is not None and prior.known else None
+    note = ""
+    if pos:
+        value = (base | pos) if (additive and base is not None) else set(pos)
+        if additive and base is not None:
+            note = "Added to what they said earlier."
+    elif base is not None:
+        value = set(base)
+        note = "Removed from what they said earlier."
+    else:
+        return Fact(None, STATED, evidence,
+                    note="They said what they cannot do, but not what they can."), used
+    return Fact(_ordered(value - neg, universe), STATED, evidence, note), used
+
+
+def _number(word: str) -> float:
+    n = _NUMBERS.get(word.lower())
+    return float(n if n is not None else word)
+
+
+def _carry(prior: VolunteerProfile) -> VolunteerProfile:
+    p = copy.deepcopy(prior)
+    for f in list(p.facts.values()) + list(p.credentials.values()):
+        f.carried = True
+    for pref in list(p.preferences.values()) + list(p.avoid.values()):
+        pref.carried = True
+    p.unused = []
+    return p
+
+
+def interpret(statement: str, prior: Optional[VolunteerProfile] = None) -> VolunteerProfile:
+    """Interpret a statement, updating `prior` if this is a later step of the journey."""
+    prior = prior or VolunteerProfile()
+    profile = _carry(prior)
+    profile.statements.append(statement)
+
+    sentences = _sentences(statement)
+    segs = [(i, seg) for i, s in enumerate(sentences) for seg in _segments(s)]
+    used: Set[int] = set()
+
+    # Availability (hard)
+    for name, terms, universe, rule in (("days", DAY_TERMS, WEEK, "day words"),
+                                        ("periods", PERIOD_TERMS, PERIODS, "time-of-day words")):
+        fact, hit = _availability(segs, prior.facts.get(name), terms, universe, rule)
+        used |= hit
+        if fact:
+            profile.facts[name] = fact
+
+    # Delivery mode (hard)
+    online: Optional[Tuple[bool, Evidence]] = None
+    in_person: Optional[Tuple[bool, Evidence]] = None
+    for i, seg in segs:
+        m = ONLINE_ONLY.search(seg)
+        if m:
+            online = (True, Evidence(m.group(0), "online only", seg))
+            in_person = (False, Evidence(m.group(0), "online only", seg))
+            used.add(i)
+            continue
+        m = ONLINE_NO.search(seg)
+        if m:
+            online = (False, Evidence(m.group(0), "rules out online", seg))
+            used.add(i)
+        else:
+            m = ONLINE_YES.search(seg)
+            if m:
+                online = (True, Evidence(m.group(0), "accepts online", seg))
+                used.add(i)
+        m = IN_PERSON_NO.search(seg)
+        if m:
+            in_person = (False, Evidence(m.group(0), "rules out in person", seg))
+            used.add(i)
+        else:
+            m = IN_PERSON_YES.search(seg)
+            if m:
+                in_person = (True, Evidence(m.group(0), "accepts in person", seg))
+                used.add(i)
+
+    # Travel limit (hard). A limit implies they can travel that far.
+    for i, seg in segs:
+        m = DISTANCE.search(seg)
+        if m:
+            profile.facts["max_distance_miles"] = Fact(
+                _number(m.group(1)), STATED, [Evidence(m.group(0), "travel limit", seg)])
+            used.add(i)
+            if in_person is None:
+                profile.facts["in_person"] = Fact(
+                    True, INFERRED, [Evidence(m.group(0), "travel limit implies in person", seg)],
+                    note="Inferred: giving a travel limit implies they can volunteer in person.")
+    if online:
+        profile.facts["online"] = Fact(online[0], STATED, [online[1]])
+    if in_person:
+        profile.facts["in_person"] = Fact(in_person[0], STATED, [in_person[1]])
+
+    # Credentials (hard, uncertain by nature)
+    for i, s in enumerate(sentences):
+        for cred, pat in CREDENTIAL_TERMS.items():
+            m = pat.search(s)
+            if not m:
+                continue
+            used.add(i)
+            if CRED_UNSURE.search(s):
+                status, note = "unknown", "The volunteer is unsure whether it is valid."
+            elif CRED_EXPIRED.search(s) or CRED_NONE.search(s[:m.start()]):
+                status, note = "not_held", "The volunteer says they do not currently hold it."
+            elif CRED_HAVE.search(s):
+                status, note = "claimed", "The volunteer says they hold it; not yet verified."
+            else:
+                status, note = "unknown", "Mentioned, but its status is unclear."
+            profile.credentials[cred] = Fact(status, STATED, [Evidence(m.group(0), "credential", s)],
+                                             note)
+
+    # Activity preferences (soft) and exclusions (hard)
+    new_prefs = {}
+    for i, s in enumerate(sentences):
+        for seg in _segments(s):
+            for clause in _clauses(seg):
+                found = find_concepts(clause)
+                if not found:
+                    continue
+                used.add(i)
+                avoid, hedge = AVOID.search(clause), HEDGE.search(clause)
+                for concept, phrases in found.items():
+                    ev = Evidence(phrases[0], "concept map", clause)
+                    if avoid:
+                        profile.avoid[concept] = Preference(
+                            concept, 1.0, STATED, [ev],
+                            note=f"Ruled out: \"{avoid.group(0)}\".")
+                        profile.preferences.pop(concept, None)
+                        continue
+                    weight = HEDGED_WEIGHT if hedge else 1.0
+                    if concept in new_prefs and new_prefs[concept].weight >= weight:
+                        new_prefs[concept].evidence.append(ev)
+                        continue
+                    note = f"Softened by \"{hedge.group(0)}\"." if hedge else ""
+                    new_prefs[concept] = Preference(concept, weight, STATED, [ev], note)
+    for concept, pref in new_prefs.items():
+        profile.preferences[concept] = pref
+        profile.avoid.pop(concept, None)
+
+    for i, s in enumerate(sentences):
+        if CARRY_OVER.search(s):
+            used.add(i)
+    profile.unused = [s for i, s in enumerate(sentences) if i not in used]
+    return profile
+
+
+# ---- corrections ---------------------------------------------------------
+
+def apply_correction(profile: VolunteerProfile, field_name: str, value) -> VolunteerProfile:
+    """Return a copy of `profile` with one field edited by the panel or a coordinator.
+
+    field_name is one of: days, periods, online, in_person, max_distance_miles,
+    credential.<name>, preference.<concept> (weight, or None to remove),
+    avoid.<concept> (True to add, None to remove).
+    """
+    p = copy.deepcopy(profile)
+    ev = [Evidence(str(value), "edited in the simulation")]
+    if field_name.startswith("credential."):
+        name = field_name.split(".", 1)[1]
+        source = VERIFIED if value == "verified" else CORRECTED
+        note = "Confirmed by a coordinator." if value == "verified" else "Edited by the panel."
+        p.credentials[name] = Fact(value, source, ev, note)
+    elif field_name.startswith("preference."):
+        concept = field_name.split(".", 1)[1]
+        if value is None:
+            p.preferences.pop(concept, None)
+        else:
+            p.preferences[concept] = Preference(concept, float(value), CORRECTED, ev)
+            p.avoid.pop(concept, None)
+    elif field_name.startswith("avoid."):
+        concept = field_name.split(".", 1)[1]
+        if value is None:
+            p.avoid.pop(concept, None)
+        else:
+            p.avoid[concept] = Preference(concept, 1.0, CORRECTED, ev,
+                                          note=f"Ruled out {label(concept)} (edited).")
+            p.preferences.pop(concept, None)
+    elif field_name in ("days", "periods"):
+        universe = WEEK if field_name == "days" else PERIODS
+        p.facts[field_name] = Fact(None if value is None else _ordered(value, universe),
+                                   CORRECTED, ev, "Edited by the panel.")
+    elif field_name in ("online", "in_person"):
+        p.facts[field_name] = Fact(value if value is None else bool(value), CORRECTED, ev,
+                                   "Edited by the panel.")
+    elif field_name == "max_distance_miles":
+        p.facts[field_name] = Fact(value if value is None else float(value), CORRECTED, ev,
+                                   "Edited by the panel.")
+    else:
+        raise ValueError(f"Unknown profile field: {field_name}")
+    return p
