@@ -1,0 +1,490 @@
+# Engineering decision log
+
+This log explains why the code is the way it is. Each entry records:
+- the problem the decision was facing
+- what was decided
+- the alternatives that were rejected
+- the cost of the decision
+- what would make it worth revisiting
+
+The entries are in the order the decisions were made and link to the commit that introduced each one. Read them alongside [ARCHITECTURE.md](../ARCHITECTURE.md), which describes *what* the system is. This file explains *why*.
+
+**Rules for this log**
+- Add an entry whenever a change affects the architecture, a design rule, a data model, a user-visible behaviour, or something a reviewer is likely to ask about.
+- Never delete an entry. If a decision changes, mark the old one `Superseded by D-n` or `Amended by D-n` and write a new entry. Showing how the thinking changed is part of the point.
+- Keep each entry short enough to read in a minute.
+
+**Status key:** `Accepted` · `Amended` (still holds, with a later refinement) · `Superseded` (replaced)
+
+---
+
+## Index
+
+| # | Decision | Status | Phase |
+|---|---|---|---|
+| D-1 | Rules-based, standard library only, no AI or external services | Accepted | CLI prototype |
+| D-2 | Keep each record's wording verbatim alongside a structured transcription | Amended by D-22 | CLI prototype |
+| D-3 | A readable concept map, not keywords or embeddings | Amended by D-23, D-33 | CLI prototype |
+| D-4 | Three-valued checks: a missing fact is never a pass | Accepted | CLI prototype |
+| D-5 | Rules decide the tier; a score only orders roles within a tier | Amended by D-27 | CLI prototype |
+| D-6 | Separate explanations for the volunteer and the coordinator, built only from evidence | Accepted | CLI prototype |
+| D-7 | Ship the naive baselines inside the product | Amended by D-30 | CLI prototype |
+| D-8 | Name each test after the rule it protects | Accepted | CLI prototype |
+| D-9 | Build the new application next to the CLI, not on top of it | Accepted | Brokerage core |
+| D-10 | Every volunteer fact carries where it came from and the words behind it | Accepted | Brokerage core |
+| D-11 | Interpret at three levels: sentence, segment and clause; report anything unused | Accepted | Brokerage core |
+| D-12 | A later statement updates the profile instead of replacing it | Accepted | Brokerage core |
+| D-13 | Inferences are allowed only when labelled and shown | Amended by D-25 | Brokerage core |
+| D-14 | Hedging words such as "ideally" halve a preference's weight | Accepted | Brokerage core |
+| D-15 | A volunteer can claim a credential; only a coordinator can verify it | Accepted | Brokerage core |
+| D-16 | Activities the volunteer rules out are hard exclusions | Accepted | Brokerage core |
+| D-17 | Times of day nest: daytime covers morning and afternoon | Accepted | Brokerage core |
+| D-18 | Each check records the fields it relied on, so diffs can name causes | Accepted | Brokerage core |
+| D-19 | A journey is a replayable list of actions | Accepted | Brokerage core |
+| D-20 | Scenarios are data, not code | Amended by D-41 | Brokerage core |
+| D-21 | Retrieval is its own stage and decides which roles are checked | Amended by D-34 | FR rework |
+| D-22 | Listings have two layers, with provenance on every attribute | Accepted | FR rework |
+| D-23 | Match concepts on word stems with a tiny in-house stemmer | Accepted | FR rework |
+| D-24 | Online or in person can be a hard constraint or a soft preference | Accepted | FR rework |
+| D-25 | "I can't travel" no longer implies "online is fine" | Accepted (reversal) | FR rework |
+| D-26 | Use the panel's terms: CONFIRMED, NEEDS CHECKING, EXCLUDED | Accepted | FR rework |
+| D-27 | The ranking policy and its tie-breaks are written down as data | Amended by D-33 | FR rework |
+| D-28 | Every UNKNOWN check carries the coordinator's next action | Amended by D-39 | FR rework |
+| D-29 | Explanations never state a derived listing fact as a provider fact | Amended by D-37 | FR rework |
+| D-30 | The baseline comparison is computed live, never hand-written | Accepted | FR rework |
+| D-31 | A stateless standard-library server and plain JavaScript, with no build step | Amended by D-38, D-42 | FR rework |
+| D-32 | Tests grouped by requirement, including a determinism check | Amended by D-41, D-43 | FR rework |
+| D-33 | Concepts and the ranking policy live in validated data files | Accepted | NFR work |
+| D-34 | Retrievers propose and never decide; a proposal without evidence is not a recommendation | Accepted | NFR work |
+| D-35 | The catalogue comes from a swappable `CatalogueSource` | Accepted | NFR work |
+| D-36 | One evidence vocabulary on both sides: supplied, derived, inferred, missing | Accepted | NFR work |
+| D-37 | The rule against presenting derived facts as provider facts also covers check text (a bug fix) | Accepted | NFR work |
+| D-38 | Three audiences, with the server shaping each payload | Accepted | NFR work |
+| D-39 | Eligibility that can't be established says "Needs confirmation", and the coordinator decides | Accepted | NFR work |
+| D-40 | A fit score is never shown without its breakdown | Accepted | NFR work |
+| D-41 | Scenarios state their expected outcomes, and one evaluator checks them everywhere | Accepted | NFR work |
+| D-42 | The presentation layer reaches the engine only through a service, and layering is tested | Accepted | NFR work |
+| D-43 | Invariant tests over every scenario step, not just examples | Accepted | NFR work |
+| D-44 | Performance budgets, not infrastructure | Accepted | NFR work |
+
+---
+
+## Phase 1: CLI prototype (`broker/`, `run.py`)
+
+### D-1 · Rules-based, standard library only, no AI or external services
+`Accepted` · [c25d4d8](https://github.com/Beloved1310/intelligent-volunteer-brokerage/commit/c25d4d8) onwards
+
+- **Context.** The panel needs to run this on any laptop, see exactly why each match happened, and change an input to watch the result move. Trust in a referral depends on being able to trace it.
+- **Decision.** Use Python 3.9+ and the standard library only. No models, embeddings, LLM calls, API keys or install step.
+- **Alternatives.**
+  - *An LLM to interpret and match.* Fluent, but not deterministic, hard to audit, and it can make up facts. That is the opposite of the core requirement.
+  - *Embeddings.* Better recall, but opaque, and it needs a dependency.
+- **Consequences.** The vocabulary is small and written by hand, and recall is limited to what it lists. In exchange, every output can be traced to a rule and a quote.
+- **Revisit when** there is enough real listing text to learn from. Even then, a model should only *suggest* concept phrases for a person to approve. It should not decide matches (see the Known limits section of ARCHITECTURE.md).
+
+### D-2 · Keep each record's wording verbatim alongside a structured transcription
+`Amended by D-22` · [c25d4d8](https://github.com/Beloved1310/intelligent-volunteer-brokerage/commit/c25d4d8)
+
+- **Context.** Matching needs fields it can check. Explanations need the provider's own words.
+- **Decision.** Each opportunity holds a `record` (copied verbatim from the pack) and a `structured` block (the same facts as fields). Concept tags are *not* stored; they are worked out at runtime.
+- **Alternatives.** Structured fields only, which loses the evidence explanations quote. Text only, which means re-parsing it on every check.
+- **Consequences.** There are two copies of the same facts that could drift apart. D-22 later makes the parser the source of truth and keeps `structured` as a test oracle.
+
+### D-3 · A readable concept map, not keywords or embeddings
+`Amended by D-23, D-33` · [0e661c8](https://github.com/Beloved1310/intelligent-volunteer-brokerage/commit/0e661c8)
+
+- **Context.** The exercise is about "similar interests described in different words". For example, "individually" and "one to one" should match.
+- **Decision.** A hand-written `CONCEPTS` dictionary maps phrases to shared concepts. Each match keeps the phrase that triggered it.
+  - Only the title and the "involves" text are scanned, never the "when and where" text.
+  - The bare word "online" is deliberately *not* a digital-support phrase.
+- **Alternatives.** Keyword search, which misses different wording (shown by D-7). Embeddings (see D-1).
+- **Consequences.** A panel member can add one phrase and watch a ranking change. The scanning rule stops the delivery mode ("online") from being read as an activity, a subtle bug that is easy to introduce.
+
+### D-4 · Three-valued checks: a missing fact is never a pass
+`Accepted` · [ec8240a](https://github.com/Beloved1310/intelligent-volunteer-brokerage/commit/ec8240a)
+
+- **Context.** Real listings have gaps, such as "distance not recorded". A naive filter treats a blank as a pass. That's how unsafe referrals happen.
+- **Decision.** Every hard check returns PASS, FAIL or UNKNOWN. UNKNOWN keeps a role visible but marks it "needs a check".
+- **Alternatives.** Two-valued checks with a blank treated as a pass (kept on purpose in the baseline, D-7). Two-valued checks with a blank treated as a fail, which would hide roles that could be viable.
+- **Consequences.** This is the single most important rule in the project, and every later decision builds on it.
+
+### D-5 · Rules decide the tier; a score only orders roles within a tier
+`Amended by D-27` · [ec8240a](https://github.com/Beloved1310/intelligent-volunteer-brokerage/commit/ec8240a)
+
+- **Context.** One weighted score would let a strong preference match outweigh an unconfirmed safeguarding requirement.
+- **Decision.** Fit is strong, partial or none. Feasibility is confirmed, unconfirmed or excluded.
+  - Each fit-and-feasibility pair maps to one of four ranked tiers.
+  - A weighted fit score breaks ties only within a tier.
+  - A role that meets no preference is listed but never recommended.
+  - There are two policies: `confirmed_first` (the default) and `fit_first`. They make the main trade-off something a person chooses, rather than a hidden weight.
+- **Alternatives.** A single weighted sum. It's simpler, but its trade-offs can't be explained, and a large enough weight can override a safety concern.
+- **Consequences.** The ranking can be explained in one sentence ("confirmed beats unconfirmed under this policy"), and changing policy is a visible decision.
+
+### D-6 · Separate explanations for the volunteer and the coordinator, built only from evidence
+`Accepted` · [6b03f37](https://github.com/Beloved1310/intelligent-volunteer-brokerage/commit/6b03f37)
+
+- **Context.** A volunteer needs to know *why this role suits them*. A coordinator needs to know *what they must check before acting*. One explanation serves neither well.
+- **Decision.** There are two outputs. Both are assembled only from check details and matched phrases, never from free-form text the system writes itself.
+- **Consequences.** No explanation can contain a fact that isn't in the record or the input. D-28 and D-29 tighten this further.
+
+### D-7 · Ship the naive baselines inside the product
+`Amended by D-30` · [39bf737](https://github.com/Beloved1310/intelligent-volunteer-brokerage/commit/39bf737)
+
+- **Context.** "Why not just search?" is the first question a reviewer will ask.
+- **Decision.** Include a keyword search and a filter-only search that treats a blank distance as a pass, and show them side by side with the prototype.
+- **Consequences.** The value of the approach is shown on the same input, not claimed.
+
+### D-8 · Name each test after the rule it protects
+`Accepted` · [63de9d6](https://github.com/Beloved1310/intelligent-volunteer-brokerage/commit/63de9d6)
+
+- **Decision.** Tests are behaviour checks with names like `test_missing_distance_is_not_assumed` and `test_unknown_clearance_is_never_confirmed`.
+- **Consequences.** The list of test names reads as the system's specification, and a failure names the rule that broke.
+
+---
+
+## Phase 2: Brokerage core (`brokerage/`)
+
+### D-9 · Build the new application next to the CLI, not on top of it
+`Accepted` · [7768e23](https://github.com/Beloved1310/intelligent-volunteer-brokerage/commit/7768e23)
+
+- **Context.** The brief asked for a *new* application, and said the CLI should be a source of logic to reuse selectively rather than something to wrap.
+- **Decision.** Create a separate `brokerage/` package. The CLI stays unchanged, keeps its own 13 tests, and acts as the earlier baseline. The concept map was *copied* and adapted, not imported.
+- **Alternatives.**
+  - *Refactor `broker/` in place.* This would break a reviewed piece of work and blur the before-and-after comparison.
+  - *Import `broker.concepts`.* This would tie the new model to the old dictionary-based schema.
+- **Consequences.** For a while there are two concept maps, and they're expected to diverge. That's accepted, because the CLI is frozen.
+
+### D-10 · Every volunteer fact carries where it came from and the words behind it
+`Accepted` · [7768e23](https://github.com/Beloved1310/intelligent-volunteer-brokerage/commit/7768e23)
+
+- **Context.** "Do not silently infer critical facts" can only be enforced if the data model can say where a value came from.
+- **Decision.** Volunteer values are stored as `Fact(value, source, evidence, note, carried)`.
+  - The source is stated, inferred, corrected or verified.
+  - The evidence is the quoted words.
+  - A value of `None` *is* UNKNOWN; there's no separate flag.
+- **Alternatives.** Plain fields in a dictionary. That's simpler, but every downstream rule would have to guess whether a value can be trusted.
+- **Consequences.** The interface can show the quote behind every value, the coordinator view can list assumptions, and diffs can compare values.
+
+### D-11 · Interpret at three levels: sentence, segment and clause; report anything unused
+`Accepted` · [dde7178](https://github.com/Beloved1310/intelligent-volunteer-brokerage/commit/dde7178)
+
+- **Context.** Meaning depends on scope:
+  - In "Online is fine, but I can't travel…", each half means something different.
+  - In "I have a DBS but I'm not sure it's valid", the sentence has to be read whole.
+  - In "ideally using my digital skills", the hedge applies to only one activity.
+- **Decision.**
+  - Credentials are read per sentence.
+  - Availability, mode and distance are read per segment: a sentence split on "but" or "however".
+  - Preferences are read per clause: a segment split on commas.
+  - Any sentence that no rule used goes into `unused` and is shown as *not understood*.
+- **Alternatives.** One pass of regular expressions over the whole text, which gets negation and hedging wrong. A parser library, which breaks D-1.
+- **Consequences.** The interpreter drops nothing without saying so. Its known weakness is that days and times are read separately (see ARCHITECTURE.md).
+
+### D-12 · A later statement updates the profile instead of replacing it
+`Accepted` · [dde7178](https://github.com/Beloved1310/intelligent-volunteer-brokerage/commit/dde7178)
+
+- **Context.** Case B is "the same volunteer can no longer volunteer online; everything else stays the same". The input is a *change*, not a new person.
+- **Decision.** `interpret(statement, prior)` copies the earlier profile, marks each copied value `carried`, and overrides only the fields the new statement mentions. "Too" or "as well" adds to the earlier availability, and a negation removes from it.
+- **Consequences.** A change of circumstances is a natural step in the journey, and the interface can show which values were carried from earlier statements.
+
+### D-13 · Inferences are allowed only when labelled and shown
+`Amended by D-25` · [dde7178](https://github.com/Beloved1310/intelligent-volunteer-brokerage/commit/dde7178)
+
+- **Context.** "I can't travel more than three miles" strongly implies the volunteer can attend in person, but it doesn't say so.
+- **Decision.** One inference is allowed: a travel limit sets in-person = yes with source `inferred`. It appears under *Unknown or uncertain* and as a coordinator assumption whenever a check relies on it.
+- **Alternatives.**
+  - *Leave in-person unknown.* Strictly honest, but every in-person role in Case A would then need checking, which hides the realistic answer.
+  - *Infer silently.* Breaks the brief.
+- **Consequences.** The rule is "inference must be visible", not "no inference at all". D-25 later removes an inference that failed that test.
+
+### D-14 · Hedging words such as "ideally" halve a preference's weight
+`Accepted` · [dde7178](https://github.com/Beloved1310/intelligent-volunteer-brokerage/commit/dde7178)
+
+- **Decision.** "Ideally", "if possible", "maybe" and similar words give the preference in that clause a weight of 0.5 instead of 1.0, and the hedge word is shown as evidence.
+- **Consequences.** In Case A, one-to-one (1.0) counts for more than digital support (0.5), which matches how people talk. This is a design choice, not something learned from data, and it is listed under Known limits.
+- **Revisit when** real volunteer feedback shows hedged preferences matter as much as plain ones.
+
+### D-15 · A volunteer can claim a credential; only a coordinator can verify it
+`Accepted` · [dde7178](https://github.com/Beloved1310/intelligent-volunteer-brokerage/commit/dde7178)
+
+- **Context.** "I have a DBS" is a claim. A role that requires *verified* safeguarding clearance needs more than that.
+- **Decision.** A credential is one of verified, claimed, not held or unknown. Only a coordinator action (`verify_credential`) can produce verified, and claimed counts as UNKNOWN.
+- **Consequences.** The system can't be talked into a safeguarding pass. The interface offers a coordinator button that resolves the check and shows what moves as a result.
+
+### D-16 · Activities the volunteer rules out are hard exclusions
+`Accepted` · [dde7178](https://github.com/Beloved1310/intelligent-volunteer-brokerage/commit/dde7178)
+
+- **Decision.** "I don't want to work with children" adds the concept to `avoid`. Any role that involves it fails an `exclusions` check.
+- **Alternatives.** A negative weight. But a volunteer's explicit "no" is a constraint, not a taste, and a score can outweigh it.
+
+### D-17 · Times of day nest: daytime covers morning and afternoon
+`Accepted` · [10903ee](https://github.com/Beloved1310/intelligent-volunteer-brokerage/commit/10903ee)
+
+- **Decision.** If the volunteer is free in the "daytime", a morning role passes. If the volunteer is free only in the "morning", a role listed as "daytime" is UNKNOWN ("confirm the session time"), not FAIL.
+- **Consequences.** Vague wording in a listing produces a coordinator action rather than a wrong exclusion.
+
+### D-18 · Each check records the fields it relied on, so diffs can name causes
+`Accepted` · [10903ee](https://github.com/Beloved1310/intelligent-volunteer-brokerage/commit/10903ee), [1046ca3](https://github.com/Beloved1310/intelligent-volunteer-brokerage/commit/1046ca3)
+
+- **Context.** The panel needs to see *why* the result changed between steps, not only *that* it changed.
+- **Decision.** Every `Check` lists the volunteer fields (`uses`) and, from D-22 onwards, the listing attributes (`opp_uses`) it read. `compare()` matches the checks that flipped to the fields that changed.
+- **Consequences.** The diff can say "Digital access buddy: strong fit → excluded, because `online` (mode pass→fail)". This is provenance from the data model, not a guess.
+
+### D-19 · A journey is a replayable list of actions
+`Accepted` · [1046ca3](https://github.com/Beloved1310/intelligent-volunteer-brokerage/commit/1046ca3)
+
+- **Decision.** A `Session` is an ordered list of actions (describe, correct, verify_credential, set_policy). Each action produces a new profile, reruns the *same* pipeline, and stores a step with its diff. Nothing is changed in place.
+- **Consequences.**
+  - There is no case-specific logic: Case A → B is just two describe actions.
+  - Replaying the same list gives identical output, which D-32 tests.
+  - The server can stay stateless (D-31).
+
+### D-20 · Scenarios are data, not code
+`Amended by D-41` · [dd3e6c2](https://github.com/Beloved1310/intelligent-volunteer-brokerage/commit/dd3e6c2)
+
+- **Decision.** Scripted journeys live in `data/scenarios.json` as lists of actions. The tests, the terminal harness and the interface all replay the same files.
+- **Consequences.** Adding a demonstration case means editing JSON. It can't fall out of step with what the tests check.
+
+---
+
+## Phase 3: Requirements rework (FR1–FR14) and interface
+
+### D-21 · Retrieval is its own stage and decides which roles are checked
+`Amended by D-34` · [b1da1ae](https://github.com/Beloved1310/intelligent-volunteer-brokerage/commit/b1da1ae)
+
+- **Context.** FR4 says retrieval produces *candidates, not recommendations*. Until now, every role was checked and categorised.
+- **Decision.** `retrieve()` puts a role forward only if it shares at least one *activity* concept with the volunteer. Only candidates go through the hard checks. Every other role is "not a candidate", with the reason (what the role is about).
+- **Alternatives.** Keep checking everything. That fills the trace with checks on roles nobody asked about, and blurs "irrelevant" with "infeasible".
+- **Consequences.** Community café host and Food parcel packer are now *not candidates* rather than excluded or "feasible but not relevant". This is a visible behaviour change, and it was called out when it was delivered. A mode preference never makes a role a candidate on its own (see D-24).
+
+### D-22 · Listings have two layers, with provenance on every attribute
+`Accepted` · [b1da1ae](https://github.com/Beloved1310/intelligent-volunteer-brokerage/commit/b1da1ae) · amends D-2
+
+- **Context.** FR3 says derived concepts must not "masquerade" as facts from the provider. For example, "Tue daytime · 1 mile" gives a distance but never says "in person".
+- **Decision.** `parse_opportunity()` derives every attribute *from the record text*. Each one is labelled `record`, `derived`, `not_recorded` or `not_applicable` and keeps its quote. The hand-written `structured` block in the JSON is kept only as a **test oracle**: a test checks that the parser agrees with it.
+- **Alternatives.** Trust the `structured` block. But then provenance can't be shown, because the transcription has already lost the difference between stated and derived.
+- **Consequences.** Mode is *derived* for five of the seven listings. Those derivations now appear as coordinator assumptions and in the ranking tie-breaks (D-27).
+
+### D-23 · Match concepts on word stems with a tiny in-house stemmer
+`Accepted` · [b1da1ae](https://github.com/Beloved1310/intelligent-volunteer-brokerage/commit/b1da1ae) · amends D-3
+
+- **Context.** FR4 says "do not rely solely on exact keyword matching". The phrase list missed "computers", "computing" and "technologies".
+- **Decision.** Strip a short, fixed list of suffixes from words longer than four letters, on both the phrase and the text side. Match sequences of stems, and quote the *actual* words found.
+- **Alternatives.** A Porter or Snowball stemmer, which needs a dependency (D-1). Embeddings (D-1).
+- **Consequences.** Recall improves predictably, and every rule fits on one screen. One known false-positive risk: "read" now reaches *reading support*. That's accepted because it's visible and can be corrected.
+
+### D-24 · Online or in person can be a hard constraint or a soft preference
+`Accepted` · [b1da1ae](https://github.com/Beloved1310/intelligent-volunteer-brokerage/commit/b1da1ae), [b0b2da5](https://github.com/Beloved1310/intelligent-volunteer-brokerage/commit/b0b2da5)
+
+- **Context.** FR2 lists "preference for online volunteering" as a *preference*, but "Online is fine" and "I can no longer volunteer online" are constraints.
+- **Decision.**
+  - "Online is fine" and "can't do online" set the hard `online` fact.
+  - "I'd prefer online" adds a soft `prefers_online` preference, matched against the listing's `mode` attribute, and also marks online as acceptable.
+  - "I'd rather not" and "prefer not to" are read as ruling out, not as a preference.
+- **Consequences.** The same words give different behaviour depending on strength, which is what the brief asked for. There's a test showing that a mode preference changes the order.
+
+### D-25 · "I can't travel" no longer implies "online is fine"
+`Accepted (reversal)` · [b0b2da5](https://github.com/Beloved1310/intelligent-volunteer-brokerage/commit/b0b2da5) · amends D-13
+
+- **Context.** The original rule treated "can't travel at all" as *online only*, which set online = yes. Testing showed this produces a confident "online: yes" the volunteer never said. That is exactly the silent inference D-13 forbids.
+- **Decision.** Split the rule in two. Explicit "online only" sets online = yes and in person = no. "Can't travel" or "can't leave the house" sets *in person = no only*, and online stays UNKNOWN.
+- **Lesson.** An inference is acceptable only if it is labelled *and* it's what most volunteers would mean. This one wasn't, so it was removed rather than labelled.
+
+### D-26 · Use the panel's terms: CONFIRMED, NEEDS CHECKING, EXCLUDED
+`Accepted` · [b1da1ae](https://github.com/Beloved1310/intelligent-volunteer-brokerage/commit/b1da1ae)
+
+- **Decision.** The internal `unconfirmed` became `needs_checking`, and the category names follow FR9 ("Relevant, needs checking").
+- **Consequences.** The code, the tests, the interface and the panel use the same vocabulary, so nothing needs translating in a demo.
+
+### D-27 · The ranking policy and its tie-breaks are written down as data
+`Amended by D-33` · [b1da1ae](https://github.com/Beloved1310/intelligent-volunteer-brokerage/commit/b1da1ae) · amends D-5
+
+- **Context.** FR7 asks the ranking to consider feasibility, fit, confirmation, conflicts and supporting evidence, under an *explicit* policy.
+- **Decision.** `POLICIES` holds each policy's label, its description and its band order. `TIE_BREAKS` is an ordered list, applied in the same order for every policy:
+  1. fit score
+  2. conflicts
+  3. checks still needed
+  4. assumptions relied on (new)
+  5. supporting evidence (new)
+  6. distance
+  7. title
+- **Consequences.** The interface shows the policy and its tie-breaks word for word, and `rank_reason` names the exact criterion that separated two roles. Ending on the title makes the order fully deterministic.
+
+### D-28 · Every UNKNOWN check carries the coordinator's next action
+`Amended by D-39` · [b1da1ae](https://github.com/Beloved1310/intelligent-volunteer-brokerage/commit/b1da1ae)
+
+- **Context.** FR10 asks the coordinator view to answer "what do I need to know before I can safely act?"
+- **Decision.** The code that sets a check to UNKNOWN also writes its `action`, for example "Confirm the venue is within the volunteer's 3-mile limit". A conflict adds "Discuss with the volunteer…". The verdict is one of: ready to refer, ready after a conversation, check before referral, or do not refer.
+- **Alternatives.** Generate actions afterwards from the check names. That separates the action from the reason and risks the two drifting apart.
+
+### D-29 · Explanations never state a derived listing fact as a provider fact
+`Amended by D-37` · [b1da1ae](https://github.com/Beloved1310/intelligent-volunteer-brokerage/commit/b1da1ae)
+
+- **Decision.** `when_where()` writes "Friday evening, 1 mile away" when the mode is derived, and "in person" only when the record says it. Headlines quote the listing's own phrases.
+- **Consequences.** A test checks that the facilitator's headline does not contain "in person". FR3 and FR8 are enforced where the text is produced, not just by convention.
+
+### D-30 · The baseline comparison is computed live, never hand-written
+`Accepted` · [91b39d3](https://github.com/Beloved1310/intelligent-volunteer-brokerage/commit/91b39d3) · amends D-7
+
+- **Decision.** Every step reruns a naive search for exact words in the volunteer's statement, with no concepts, constraints or negation. Each disagreement with the brokerage is explained from the brokerage's own evidence: an excluded role names the failed check, and a missed role shows the different wording.
+- **Consequences.** In Case B, keyword search still shows *Digital access buddy*, because it reads "online" but not "no longer". In `different_words`, it misses "smartphone" for "technology". When the two agree, the comparison says so honestly rather than inventing a contrast.
+
+### D-31 · A stateless standard-library server and plain JavaScript, with no build step
+`Amended by D-38, D-42` · [baf02dc](https://github.com/Beloved1310/intelligent-volunteer-brokerage/commit/baf02dc)
+
+- **Context.** The interface is how the panel experiences the system. It must not hold matching logic, and it must run with `python app.py`.
+- **Decision.**
+  - The server is `http.server`, with two endpoints: `/api/meta` and `/api/run`.
+  - The page sends the *whole list of actions* on every change, and the server replays it (D-19).
+  - The page is plain JavaScript with no framework, no CDN and no build step.
+  - Static files are served only from `web/`, so paths that try to escape it return 404, and request bodies are capped in size.
+- **Alternatives.** Flask or FastAPI (a dependency). Server-side sessions (state to manage and expire). React (a build step for a single page).
+- **Consequences.** Replaying costs time proportional to the number of steps. That's trivial at demo scale and buys determinism and the ability to view any earlier step for free. It's not intended for production.
+- **Revisit when** journeys get long, or several users share one server.
+
+### D-32 · Tests grouped by requirement, including a determinism check
+`Amended by D-41, D-43` · [94f35f0](https://github.com/Beloved1310/intelligent-volunteer-brokerage/commit/94f35f0)
+
+- **Decision.** `tests/test_brokerage.py` has one class per functional requirement group (FR1–FR13), and none of the tests touch the interface (FR14). A determinism test replays a scenario twice and compares the JSON byte for byte.
+- **Consequences.** A reviewer can go from a requirement to the test that proves it. The interface has its own check: a Node script that renders every scenario and tab against the live server. It is run manually and isn't part of the suite yet.
+
+---
+
+## Phase 4: Non-functional requirements (NFR1–NFR14)
+
+*Commit links for this phase will be added once the work is committed.*
+
+### D-33 · Concepts and the ranking policy live in validated data files
+`Accepted` · amends D-3 and D-27
+
+- **Context.** NFR8 says matching rules, concepts, opportunity data and ranking policy should be separable, and that adding a concept shouldn't need a UI change. Until now, `CONCEPTS` and `POLICIES` were Python dictionaries.
+- **Decision.**
+  - The vocabulary moves to `data/concepts.json` and is loaded into a `ConceptMap` object. The *rules* (stemming, phrase matching, scanning only the activity text) stay in code.
+  - The policy moves to `data/ranking_policy.json`: band order, tie-break order and the maximum number of recommendations. The code only knows how to compute each named criterion.
+  - `load_policy` refuses a file that names an unknown criterion or a default that doesn't exist.
+- **Alternatives.**
+  - *Keep them in Python.* Every vocabulary change would be a code change, and a reviewer would have to read code to see the policy.
+  - *Move the interpretation patterns to data as well.* Regular expressions in JSON are harder to read and test than in code, and they are rules, not vocabulary.
+- **Consequences.** Tests add a concept (gardening) and an opportunity (a tablet tutor) using data alone. A bad policy file fails when the app starts, not halfway through a demo.
+
+### D-34 · Retrievers propose and never decide; a proposal without evidence is not a recommendation
+`Accepted` · amends D-21
+
+- **Context.** NFR4 allows AI or semantic retrieval to *discover* candidates, but it must not override the feasibility rules. NFR9 names embedding retrieval as a likely future replacement.
+- **Decision.**
+  - `Retriever` is an interface: `retrieve(catalogue, profile) -> [Retrieval]`, where each result has an explicit `candidate` flag and a `reason`. `ConceptRetriever` is today's implementation.
+  - Every proposed candidate goes through the same hard checks.
+  - Fit is still measured from concept evidence. A proposed role that supports no preference becomes **"Proposed, but no supporting evidence"** and is never recommended.
+- **Alternatives.**
+  - *Let the retriever's similarity score feed the ranking.* That would be an opaque score able to outrank evidence, which breaks NFR1.
+  - *Trust the retriever to filter infeasible roles.* That would put hard constraints in a component meant to be replaced.
+- **Consequences.** A test plugs in a stand-in "semantic" retriever that proposes everything. Out-of-range roles stay excluded, no check changes, and Food parcel packer is proposed but not recommended.
+
+### D-35 · The catalogue comes from a swappable `CatalogueSource`
+`Accepted`
+
+- **Decision.** Anything with `load() -> [Opportunity]` can supply opportunities. `JsonCatalogue` reads the fictional records. A TeamKinetic API or knowledge-graph source would implement the same method and reuse `parse_opportunity`, or produce `Opportunity` objects with provenance directly.
+- **Consequences.** `BrokerageService(source)` accepts any source. Each source has to state the provenance of its attributes, which makes it part of the source's job, not an afterthought.
+
+### D-36 · One evidence vocabulary on both sides: supplied, derived, inferred, missing
+`Accepted`
+
+- **Context.** NFR2 asks the system to distinguish *supplied fact*, *derived concept*, *inferred interpretation* and *missing information*. There were already provenance labels on each side (stated or inferred for volunteers; record or derived for listings), but they used different words.
+- **Decision.** `model.EVIDENCE_KIND` maps every source label onto those four kinds (plus *not applicable*), and every view row and attribute carries a `kind`.
+  - A volunteer's preference concept counts as **derived**: the volunteer said "technology"; the system derived *digital support*.
+  - A coordinator's verification or a panel correction counts as supplied, because a person said so.
+- **Consequences.** The interface shows the same four badges on the volunteer's needs, the listing attributes and the derived concepts, so a reviewer can apply one test everywhere.
+
+### D-37 · The rule against presenting derived facts as provider facts also covers check text (a bug fix)
+`Accepted` · amends D-29
+
+- **Context.** The new NFR2 test looks at every check detail for every role whose mode is derived. It found that the mode check said *"In person; the volunteer has not said…"*, and that this text reached the Youth reading mentor headline. D-29 had only protected `when_where()`.
+- **Decision.** When the mode is derived, the check now says *"In person (derived from "2 miles"; the listing does not say so)"*. The test now covers every check detail and headline for every scenario step, not one example.
+- **Lesson.** A rule enforced in one function is a convention. A rule checked against every output is a guarantee. This is the second time a rule written for one case leaked in another (see D-25).
+
+### D-38 · Three audiences, with the server shaping each payload
+`Accepted` · amends D-31
+
+- **Context.**
+  - NFR13: the volunteer shouldn't see concepts, weights, ranking or identifiers, but the panel needs a full inspection view.
+  - NFR12: don't expose unnecessary personal information, and keep the design ready for protecting volunteer data separately.
+- **Decision.** `present(result, audience)` and `Session.to_dict(audience)` produce three different payloads:
+  - **volunteer:** ordinary sentences about what was understood and what is unsure, plus suggestions and next steps.
+  - **coordinator:** the structured needs and every check, *without the raw statement*, the interpretation trace or the keyword comparison.
+  - **panel:** everything.
+  The page requests the payload for its current view, so a lower level never even receives the higher level's data. The server writes nothing to logs.
+- **Alternatives.** *Send everything and hide parts in the browser.* That's easier, but the data still reaches the client, so it is a usability feature, not a privacy one.
+- **Consequences.** A test feeds in "My name is Sam and I live at 4 Elm Road". The coordinator payload doesn't contain it, while the panel payload does. A test checks the volunteer payload against a list of internal terms.
+- **Limit (honest).** The *viewer* chooses the audience, and nothing enforces it. Production needs audiences tied to authenticated roles, and volunteer statements stored apart from opportunity data with their own access rules. The payload shapes are designed so that change is local.
+- **Revisit when** there are real users or real personal data.
+
+### D-39 · Eligibility that can't be established says "Needs confirmation", and the coordinator decides
+`Accepted` · amends D-28
+
+- **Context.** NFR10 says the system must not make unsupported eligibility decisions, and should support the coordinator rather than replace them.
+- **Decision.**
+  - Every coordinator view has an `eligibility` line: *Needs confirmation*, *Not eligible*, *Confirmed by a coordinator*, or *No requirement listed (not proof that none exists)*.
+  - UNKNOWN checks are shown as **Needs confirmation**.
+  - Verdicts were reworded to put the decision with the coordinator. For example, *"No checks outstanding: ready for the coordinator to refer"* and *"Needs confirmation before referral"*.
+  - A decision note states that the coordinator decides whether to refer.
+  - The interface offers the "verify" action only for credentials the engine lists as resolvable. It no longer matches the word "safeguarding" in check text (see D-42).
+- **Consequences.** A volunteer who says "I have a DBS check" still gets *Needs confirmation*.
+
+### D-40 · A fit score is never shown without its breakdown
+`Accepted`
+
+- **Decision.** `score_breakdown` gives each preference's weight, whether the role supports it, and what it contributes, plus a sentence such as *"0.67 = one to one support 1/1.5"*. The coordinator card and the trace show this sentence wherever the score appears.
+- **Alternatives.** Remove the score. But it is genuinely how roles are ordered within a band, so hiding it would make the ranking *less* explainable.
+- **Consequences.** A test checks that the parts add up to the score for every recommendation in every scenario.
+
+### D-41 · Scenarios state their expected outcomes, and one evaluator checks them everywhere
+`Accepted` · amends D-20 and D-32
+
+- **Context.** NFR14 asks for repeatable demonstrations of seven behaviours that are easy to show in an interview.
+- **Decision.**
+  - Each scenario in `data/scenarios.json` names what it `demonstrates`, and each step can carry an `expect` block (top result, category, check status, entered or left, cause, and the keyword-search contrast).
+  - `brokerage/evaluation.py` checks those claims.
+  - The same claims run in the tests, in `python evaluate.py` (which exits non-zero on failure, so it is ready for CI) and in the interface's *Demo checklist* tab, which can load any scenario.
+- **Lesson from building it.** One expectation was wrong. In `unknown_fact`, I expected Form-filling volunteer to rank first, but under *confirmed first*, a confirmed partial fit correctly outranks it. I changed the expectation, not the code. Expectations are claims about the policy, and they have to be right about it.
+- **Consequences.** There are now 43 stated claims, and the demonstration can't drift from what is verified.
+
+### D-42 · The presentation layer reaches the engine only through a service, and layering is tested
+`Accepted` · amends D-31
+
+- **Context.** NFR5 says matching logic must not sit inside UI components. An audit found two places where it did:
+  - The page decided whether to offer "verify clearance" by matching `/safeguarding/` against check text.
+  - `app.py` imported ranking and knowledge internals directly.
+- **Decision.**
+  - `BrokerageService` (`meta`, `run`, `evaluate`) is the only thing `app.py` imports.
+  - Everything the page needs, including the days, times and credential statuses used by its editors, arrives from `meta`.
+  - An architecture test parses every module's imports against an allowed-dependency table. It also checks that the page script contains no regular-expression matching and no ranking terms.
+- **Alternatives.** Rely on code review. But layering erodes one convenient import at a time, and a test stops that.
+- **Consequences.** Changing the vocabulary or a rule can't leave the page out of step.
+
+### D-43 · Invariant tests over every scenario step, not just examples
+`Accepted` · amends D-32
+
+- **Decision.** The NFR tests check properties across *every step of every scenario*:
+  - no PASS rests on missing evidence
+  - every UNKNOWN reaches the coordinator with an action
+  - derived facts are always marked
+  - the score adds up
+  - shuffling the catalogue doesn't change the ranking
+- **Consequences.** Each new scenario automatically widens the safety checks. This is the approach that caught D-37.
+
+### D-44 · Performance budgets, not infrastructure
+`Accepted`
+
+- **Decision.** No database, cache, queue or framework. A test sets budgets: under 50 ms for a brokerage run, and under 2 s to evaluate every scenario. Measured, a run takes about 1 ms, and a full four-step journey through the HTTP server takes about 17 ms.
+- **Revisit when** the catalogue grows to thousands of records. The first change would be indexing opportunities by concept for retrieval. Feasibility and ranking are linear in the number of candidates and would not need to change.
+
+---
+
+## Open questions and likely next decisions
+
+- **Day and time pairs.** "Monday mornings and Friday evenings" is read as every combination of those days and times. The fix is to store availability as (day, time) slots. This would change the profile model, so it needs its own decision entry.
+- **Where concept-map changes come from.** Today a developer edits `CONCEPTS`. With real data, should suggestions come from coordinator corrections, or from an embedding model whose suggestions a person approves? Either way the principle from D-1 stands: models suggest, rules decide.
+- **Choosing the default policy.** `confirmed_first` is a safety-led default chosen without user research. Coordinators should choose it.
+- **Interface check in CI.** The Node render check (D-32) should join the automated suite once the project has CI. `python evaluate.py` is already CI-ready (D-41).
+- **Enforcing audiences.** Audiences are chosen by the viewer (D-38). Tying them to authenticated roles, and storing volunteer statements separately, is the first production change.
+- **An embedding retriever.** The interface exists (D-34). The open question is how its proposals are explained to the panel, for example "proposed because it is semantically close to …", since a proposal is not evidence.

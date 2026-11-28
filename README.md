@@ -10,9 +10,10 @@ An interactive brokerage simulation, built in `brokerage/`, with a local web int
 
 ```
 python app.py        # then open http://127.0.0.1:8000
+python evaluate.py   # replay every demonstration scenario and check its stated outcomes
 ```
 
-Describe a volunteer in ordinary words, change their circumstances (for example, Case A → Case B), correct the interpretation, and inspect every stage: interpreted needs → candidates → hard checks → preference fit → uncertainty → ranking → recommendation → explanation. It includes a coordinator view and a side-by-side comparison with naive keyword search. See [ARCHITECTURE.md](ARCHITECTURE.md) for how each requirement maps onto the code.
+Describe a volunteer in ordinary words, change their circumstances (for example, Case A → Case B), correct the interpretation, and inspect every stage: interpreted needs → candidates → hard checks → preference fit → uncertainty → ranking → recommendation → explanation. It includes a coordinator view and a side-by-side comparison with naive keyword search. See [ARCHITECTURE.md](ARCHITECTURE.md) for how each requirement maps onto the code, and [docs/DECISIONS.md](docs/DECISIONS.md) for the engineering decisions behind it and the alternatives that were rejected.
 
 The command-line prototype below is the earlier version. It is kept for comparison.
 
