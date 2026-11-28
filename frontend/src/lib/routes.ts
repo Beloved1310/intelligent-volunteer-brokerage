@@ -1,6 +1,4 @@
-// The navigation model: one list drives the top bar, the previous/next links and
-// each page's <title>. The story follows the brief's order (D-65); the panel's
-// inspection tools sit in their own "Behind the scenes" menu (D-72, D-73).
+// One route list drives navigation, page titles and journey order.
 import type { Metadata } from "next";
 
 export interface RouteDef {

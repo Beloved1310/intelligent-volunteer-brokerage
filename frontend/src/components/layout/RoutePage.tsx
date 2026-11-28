@@ -3,7 +3,7 @@ import { PageHeader } from "./PageHeader";
 import { PageNav } from "./PageNav";
 import { Ready } from "./Ready";
 
-/** The frame every route uses: heading, the page's content once its data has arrived, then previous/next. */
+/** Shared page frame with heading and journey navigation. */
 export function RoutePage({ children, run = false, title, caption }: { children: ReactNode; run?: boolean; title?: string; caption?: string }) {
   return (
     <>

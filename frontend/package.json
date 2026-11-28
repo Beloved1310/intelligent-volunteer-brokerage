@@ -6,7 +6,8 @@
     "dev": "next dev -p 3000",
     "prebuild": "node -e \"require('fs').rmSync('.next',{recursive:true,force:true,maxRetries:5})\"",
     "build": "next build",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "check:browser": "node --experimental-websocket scripts/browser-check.mjs"
   },
   "dependencies": {
     "next": "15.5.28",

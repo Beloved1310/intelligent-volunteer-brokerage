@@ -8,9 +8,13 @@ import { SimpleTable } from "./SimpleTable";
 export function TestsView() {
   const { evaluation, loadEvaluation } = useBroker();
   const [running, setRunning] = useState(false);
+  async function runTests() {
+    setRunning(true);
+    try { await loadEvaluation(); } finally { setRunning(false); }   // a failure is shown by the shell
+  }
   if (!evaluation) {
     return (
-      <button className="btn primary" disabled={running} onClick={async () => { setRunning(true); await loadEvaluation(); setRunning(false); }}>
+      <button type="button" className="btn primary" disabled={running} onClick={() => void runTests()}>
         {running ? "Running…" : "Run the tests"}
       </button>
     );

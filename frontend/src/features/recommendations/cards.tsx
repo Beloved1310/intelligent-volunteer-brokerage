@@ -2,10 +2,7 @@ import type { Output, Recommendation } from "@/lib/types";
 import { Badge } from "@/components/ui/Badge";
 import { BulletList } from "@/components/ui/BulletList";
 import { More } from "@/components/ui/More";
-import { toneOf } from "@/lib/format";
-
-const CHECK_NAMES: Record<string, string> = { availability: "Time", mode: "Mode", distance: "Distance", eligibility: "Eligibility" };
-const SYMBOL: Record<string, string> = { PASS: "✓", FAIL: "✕", UNKNOWN: "?" };
+import { STATUS_SYMBOL, checkLabel, toneOf } from "@/lib/format";
 
 function Head({ r }: { r: Recommendation }) {
   return (
@@ -17,6 +14,7 @@ function Head({ r }: { r: Recommendation }) {
   );
 }
 
+/** What the volunteer sees: why it fits, the practical checks, and anything still open. */
 export function VolunteerCard({ r }: { r: Recommendation }) {
   const open = [...r.open, ...r.conflicts];
   return (
@@ -26,7 +24,7 @@ export function VolunteerCard({ r }: { r: Recommendation }) {
       <ul className="facts" aria-label="Checks">
         {r.practical.map((x) => (
           <li key={x.check} className={`fact-chip ${toneOf(x.status)}`} title={x.detail}>
-            <span aria-hidden>{SYMBOL[x.status] ?? "•"}</span> {CHECK_NAMES[x.check] ?? x.check}
+            <span aria-hidden>{STATUS_SYMBOL[x.status] ?? "•"}</span> {checkLabel(x.check)}
             <span className="sr-only">: {x.detail}</span>
           </li>
         ))}
@@ -37,6 +35,7 @@ export function VolunteerCard({ r }: { r: Recommendation }) {
   );
 }
 
+/** What the coordinator sees: the verdict, who to ask about what, and why it ranks here. */
 export function CoordinatorCard({ r }: { r: Recommendation }) {
   const orgs = r.check_with_organisation, vol = r.ask_the_volunteer;
   return (

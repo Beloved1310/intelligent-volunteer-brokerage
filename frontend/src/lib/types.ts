@@ -1,6 +1,4 @@
-// Shapes of the JSON the Python service returns (brokerage.BrokerageService).
-// Only the fields the interface renders are typed. Every value here is computed by
-// the engine; the interface never derives a status, a reason or an order itself.
+// Types for BrokerageService responses. The engine supplies statuses, reasons and ordering.
 
 export type CheckName = "availability" | "mode" | "distance" | "eligibility";
 
@@ -11,6 +9,7 @@ export interface DesignDecision { id: string; title: string; rule: string; refs:
 export interface Limitation { id: string; title: string; detail: string; fact: string; next: string }
 
 export interface Guide {
+  summary: string;
   idea: { personal: string; caveat: string; principle: string; two_sides: string };
   sections: GuideSection[];
   understanding_limits: string;
@@ -25,7 +24,7 @@ export interface Meta {
   policies: Record<string, { label: string; description: string }>;
   default_policy: string;
   concepts: Record<string, string>;
-  vocabulary: { days: string[]; periods: string[]; credential_statuses: string[] };
+  vocabulary: { days: string[]; periods: string[]; credential_statuses: string[]; hedged_weight: number };
   guide: Guide;
   facts: Record<string, string | number>;
   cases: Record<"A" | "B", { title: string; statement: string }>;
@@ -45,9 +44,11 @@ export type Action =
 export interface HeardRow {
   label: string; value: string; kind: string; quote: string; note: string; source: string;
 }
+/** A hard requirement. `id` is stable ("availability", "mode", "distance", "eligibility", "avoid.<x>"). */
+export interface HeardRequirement extends HeardRow { id: string }
 export interface HeardPreference extends HeardRow { concept: string; weight: number }
 export interface Heard {
-  requirements: HeardRow[];
+  requirements: HeardRequirement[];
   preferences: HeardPreference[];
   not_understood: string[];
   raw: {
@@ -74,8 +75,13 @@ export interface Recommendation {
   check_with_organisation: string[]; ask_the_volunteer: string[]; worth_confirming: string[];
   why_considered: string; rank_reason: string; eligibility: string; verdict: string;
 }
+export interface Reasoning {
+  title: string; fit: string; supported: string[]; not_supported: string[]; conflicts: string[];
+  evidence: string[]; unknowns: string[]; assumptions: string[]; outcome: string;
+}
 export interface Story {
   considered: Considered[];
+  reasoning: Reasoning[];
   not_considered: { title: string; about: string[] }[];
   feasibility: FeasibilityRow[];
   recommendations: Recommendation[];
@@ -127,7 +133,7 @@ export interface PolicyAlternative {
 }
 
 export interface Baseline {
-  keyword_results: { id: string; title: string; hits: string[]; brokerage_match_level: string }[];
+  keyword_results: { id: string; title: string; hits: string[]; brokerage: string; brokerage_label: string; brokerage_match_level: string }[];
   brokerage_results: { id: string; title: string; rank: number; fit: string; status: string }[];
   lessons: { relevance_is_not_feasibility: string[]; keyword_is_not_brokerage: string[] };
 }

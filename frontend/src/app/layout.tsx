@@ -5,7 +5,7 @@ import { AppShell } from "@/components/layout/AppShell";
 import { BrokerProvider } from "@/state/BrokerProvider";
 import "./globals.css";
 
-// Self-hosted at build time, so the built app needs no font request at runtime.
+// Download the font at build time; the app makes no font request at runtime.
 const sans = Plus_Jakarta_Sans({ subsets: ["latin"], weight: ["400", "500", "600", "700", "800"], variable: "--font-sans", display: "swap" });
 
 export const metadata: Metadata = {

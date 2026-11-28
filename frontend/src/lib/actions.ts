@@ -1,5 +1,4 @@
-// Builders for the journey actions the page sends. They only describe what the
-// person did ("set the distance to 2 miles"); the engine decides what that means.
+// Build journey actions. The server interprets them and reruns the engine.
 import type { Action } from "./types";
 
 export const describe = (statement: string): Action => ({ action: "describe", statement });

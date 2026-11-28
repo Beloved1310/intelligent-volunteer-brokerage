@@ -1,14 +1,43 @@
-// The only module that talks to the network. Every call goes to the Python
-// BrokerageService through app.py; nothing is computed here.
+// Network calls go through app.py to BrokerageService; no matching happens here.
 import type { Action, Evaluation, Meta, Views } from "./types";
 
+/** Maximum time to wait for an engine response. */
+const TIMEOUT_MS = 20_000;
+
+/** A failed call, with a message fit to show the person using the page. */
+export class ApiError extends Error {
+  constructor(message: string, readonly status?: number) {
+    super(message);
+    this.name = "ApiError";
+  }
+}
+
 async function request<T>(path: string, body?: unknown): Promise<T> {
-  const init: RequestInit = body === undefined
-    ? { cache: "no-store" }
-    : { method: "POST", cache: "no-store", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) };
-  const res = await fetch(path, init);
-  const json = await res.json().catch(() => ({ error: res.statusText }));
-  if (!res.ok) throw new Error((json as { error?: string }).error || res.statusText);
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), TIMEOUT_MS);
+  const init: RequestInit = {
+    cache: "no-store",
+    signal: controller.signal,
+    ...(body === undefined
+      ? {}
+      : { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }),
+  };
+  let res: Response;
+  try {
+    res = await fetch(path, init);
+  } catch (e) {
+    throw new ApiError(controller.signal.aborted
+      ? "The broker took too long to answer. Try again."
+      : "Could not reach the broker. Is `python app.py` running?");
+  } finally {
+    clearTimeout(timer);
+  }
+  const json: unknown = await res.json().catch(() => null);
+  if (!res.ok) {
+    const message = (json as { error?: string } | null)?.error || res.statusText || "Request failed";
+    throw new ApiError(message, res.status);
+  }
+  if (json === null) throw new ApiError("The broker sent an empty or unreadable answer.", res.status);
   return json as T;
 }
 

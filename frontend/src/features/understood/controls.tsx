@@ -1,16 +1,28 @@
 "use client";
-// Controls that correct one field of the profile. Each sends an action; the engine reruns.
-import { useEffect, useState } from "react";
+// Each control edits one field and reruns the engine; controls lock while a run is in flight.
+import { useEffect, useState, type FormEvent } from "react";
 import { setAvailability, setClearance, setDistance, setMode } from "@/lib/actions";
+import { credentialWords } from "@/lib/format";
 import type { Heard } from "@/lib/types";
 import { useBroker, useMeta } from "@/state/BrokerProvider";
 
 type Raw = Heard["raw"];
 
+/** Add or remove one item, keeping the vocabulary's order. */
 function toggle(order: string[], current: string[] | null, item: string): string[] {
   const chosen = new Set(current ?? []);
   if (chosen.has(item)) chosen.delete(item); else chosen.add(item);
-  return order.filter((x) => chosen.has(x));   // keep the vocabulary's order
+  return order.filter((x) => chosen.has(x));
+}
+
+function CheckboxRow({ options, chosen, onToggle }: { options: string[]; chosen: string[] | null; onToggle: (item: string) => void }) {
+  return (
+    <div className="chips">
+      {options.map((o) => (
+        <label key={o}><input type="checkbox" checked={!!chosen?.includes(o)} onChange={() => onToggle(o)} /> {o}</label>
+      ))}
+    </div>
+  );
 }
 
 export function AvailabilityControl({ raw }: { raw: Raw }) {
@@ -19,63 +31,79 @@ export function AvailabilityControl({ raw }: { raw: Raw }) {
   return (
     <fieldset className="plain" disabled={busy}>
       <legend className="sr-only">Availability</legend>
-      <div className="chips">
-        {days.map((d) => (
-          <label key={d}><input type="checkbox" checked={!!raw.days?.includes(d)}
-            onChange={() => void push(setAvailability(toggle(days, raw.days, d), raw.periods ?? []))} /> {d}</label>
-        ))}
-      </div>
-      <div className="chips">
-        {periods.map((p) => (
-          <label key={p}><input type="checkbox" checked={!!raw.periods?.includes(p)}
-            onChange={() => void push(setAvailability(raw.days ?? [], toggle(periods, raw.periods, p)))} /> {p}</label>
-        ))}
-      </div>
+      <CheckboxRow options={days} chosen={raw.days}
+        onToggle={(d) => void push(setAvailability(toggle(days, raw.days, d), raw.periods ?? []))} />
+      <CheckboxRow options={periods} chosen={raw.periods}
+        onToggle={(p) => void push(setAvailability(raw.days ?? [], toggle(periods, raw.periods, p)))} />
     </fieldset>
   );
 }
 
-function TriState({ id, value, onChange }: { id: string; value: boolean | null; onChange: (v: boolean | null) => void }) {
-  const selected = value === true ? "yes" : value === false ? "no" : "";
+const TRI_STATE: [string, boolean | null, string][] = [["yes", true, "yes"], ["no", false, "no"], ["", null, "not stated"]];
+
+function TriState({ id, value, disabled, onChange }: {
+  id: string; value: boolean | null; disabled: boolean; onChange: (v: boolean | null) => void;
+}) {
+  const selected = TRI_STATE.find(([, v]) => v === value)?.[0] ?? "";
   return (
-    <select id={id} value={selected} onChange={(e) => onChange(e.target.value === "yes" ? true : e.target.value === "no" ? false : null)}>
-      <option value="yes">yes</option><option value="no">no</option><option value="">not stated</option>
+    <select id={id} value={selected} disabled={disabled}
+      onChange={(e) => onChange(TRI_STATE.find(([k]) => k === e.target.value)?.[1] ?? null)}>
+      {TRI_STATE.map(([k, , label]) => <option key={k} value={k}>{label}</option>)}
     </select>
   );
 }
 
 export function ModeControl({ raw }: { raw: Raw }) {
-  const { push } = useBroker();
+  const { push, busy } = useBroker();
   return (
     <div className="row">
-      <label>Online <TriState id="ctl-online" value={raw.online} onChange={(v) => void push(setMode("online", v))} /></label>
-      <label>In person <TriState id="ctl-in-person" value={raw.in_person} onChange={(v) => void push(setMode("in_person", v))} /></label>
+      <label>Online <TriState id="ctl-online" value={raw.online} disabled={busy} onChange={(v) => void push(setMode("online", v))} /></label>
+      <label>In person <TriState id="ctl-in-person" value={raw.in_person} disabled={busy} onChange={(v) => void push(setMode("in_person", v))} /></label>
     </div>
   );
+}
+
+/** Parse a distance limit; an empty value clears it. */
+function parseMiles(text: string): { miles: number | null } | { problem: string } {
+  if (text.trim() === "") return { miles: null };
+  const miles = Number(text);
+  return Number.isFinite(miles) && miles >= 0 ? { miles } : { problem: "Enter a number of miles, 0 or more." };
 }
 
 export function DistanceControl({ raw }: { raw: Raw }) {
   const { push, busy } = useBroker();
   const saved = raw.max_distance_miles === null ? "" : String(raw.max_distance_miles);
   const [value, setValue] = useState(saved);
-  useEffect(() => setValue(saved), [saved]);
+  const [problem, setProblem] = useState("");
+  useEffect(() => { setValue(saved); setProblem(""); }, [saved]);
+
+  function submit(e: FormEvent) {
+    e.preventDefault();
+    const parsed = parseMiles(value);
+    if ("problem" in parsed) { setProblem(parsed.problem); return; }
+    setProblem("");
+    void push(setDistance(parsed.miles));
+  }
+
   return (
-    <form className="row" onSubmit={(e) => { e.preventDefault(); void push(setDistance(value === "" ? null : Number(value))); }}>
-      <input type="number" min={0} step={0.5} value={value} aria-label="Maximum travel in miles" onChange={(e) => setValue(e.target.value)} /> miles
+    <form className="row" onSubmit={submit} noValidate>
+      <input type="number" min={0} step={0.5} value={value} aria-label="Maximum travel in miles"
+        aria-invalid={problem ? true : undefined} aria-describedby={problem ? "distance-problem" : undefined}
+        onChange={(e) => setValue(e.target.value)} /> miles
       <button type="submit" className="btn small" disabled={busy || value === saved}>Apply</button>
+      {problem && <p id="distance-problem" className="error inline" role="alert">{problem}</p>}
     </form>
   );
 }
 
-const CLEARANCE: [string, string][] = [
-  ["", "not mentioned"], ["unknown", "unknown"], ["claimed", "says they hold it"], ["verified", "verified"], ["not_held", "not held"],
-];
-
 export function ClearanceControl({ raw }: { raw: Raw }) {
-  const { push } = useBroker();
+  const { push, busy } = useBroker();
+  const statuses = useMeta().vocabulary.credential_statuses;
   return (
-    <select aria-label="Safeguarding clearance" value={raw.safeguarding_clearance ?? ""} onChange={(e) => void push(setClearance(e.target.value))}>
-      {CLEARANCE.map(([k, l]) => <option key={k} value={k}>{l}</option>)}
+    <select aria-label="Safeguarding clearance" value={raw.safeguarding_clearance ?? ""} disabled={busy}
+      onChange={(e) => void push(setClearance(e.target.value))}>
+      <option value="">not mentioned</option>
+      {statuses.map((s) => <option key={s} value={s}>{credentialWords(s)}</option>)}
     </select>
   );
 }

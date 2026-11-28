@@ -1,6 +1,7 @@
 "use client";
 import Link from "next/link";
 import { useMeta } from "@/state/BrokerProvider";
+import { CommunityIllustration } from "@/components/ui/CommunityIllustration";
 
 export function IdeaView() {
   const { idea } = useMeta().guide;
@@ -15,8 +16,8 @@ export function IdeaView() {
         <Link className="btn primary large" href="/input">Meet the volunteer <span aria-hidden="true">→</span></Link>
       </div>
       <figure className="hero-art">
-        <img src="/images/community-connection.svg" alt="A volunteer helping a neighbour learn to use a laptop at a community table." />
-        <figcaption><span className="art-dot" aria-hidden="true" /> Making the right connection, together</figcaption>
+        <CommunityIllustration scene="idea" alt="A volunteer and coordinator talk about the volunteer's technology and teaching interests while looking through opportunities on a laptop." />
+        <figcaption><span className="art-dot" aria-hidden="true" /> From volunteer needs to role opportunities</figcaption>
       </figure>
     </div>
   );

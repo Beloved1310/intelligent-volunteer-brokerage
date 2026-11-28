@@ -1,6 +1,6 @@
 "use client";
 import { CORRECTIONS } from "@/lib/actions";
-import { describeValue } from "@/lib/format";
+import { describeValue, plural } from "@/lib/format";
 import type { CaseCheck, PanelStep } from "@/lib/types";
 import { BulletList } from "@/components/ui/BulletList";
 import { Card } from "@/components/ui/Card";
@@ -19,15 +19,25 @@ function AfterCorrection({ step }: { step: PanelStep }) {
   );
 }
 
+const PREFERENCE = "preference.";
+
+/** "preference.digital_support" -> "Digital support"; other fields stay as the engine names them. */
+function fieldName(field: string, concepts: Record<string, string>): string {
+  return field.startsWith(PREFERENCE) ? concepts[field.slice(PREFERENCE.length)] ?? field : field;
+}
+
 function CaseFileNote({ check }: { check: CaseCheck | null }) {
+  const { concepts } = useMeta();
   if (!check) return null;
   const diffs = check.differences;
   return (
-    <More label={`Compared with the case file: ${diffs.length ? `${diffs.length} difference${diffs.length > 1 ? "s" : ""}` : "matches"}`}>
+    <More label={`Compared with the case file: ${diffs.length ? plural(diffs.length, "difference") : "matches"}`}>
       {diffs.length ? (
         <>
-          <BulletList items={diffs.map((d) => `${d.field.replace("preference.", "")}: read as ${describeValue(d.interpreted)}, case file says ${describeValue(d.case_file)}`)} />
-          {diffs.some((d) => d.field.startsWith("preference.")) && <p className="hint">&quot;Ideally&quot; is read as a softer wish. The top three are the same either way.</p>}
+          <BulletList items={diffs.map((d) =>
+            `${fieldName(d.field, concepts)}: read as ${describeValue(d.interpreted)}, case file says ${describeValue(d.case_file)}`)} />
+          {diffs.some((d) => d.field.startsWith(PREFERENCE)) &&
+            <p className="hint">&quot;Ideally&quot; and &quot;if possible&quot; are read as softer wishes; the case file weighs every wish fully.</p>}
         </>
       ) : <p>Every field agrees.</p>}
     </More>
