@@ -1,0 +1,119 @@
+==============================================================================
+CASE A · Online or in person
+==============================================================================
+Volunteer said: "I'd like to help people one to one, ideally using the digital support skills I already have. I can only volunteer on weekday evenings. Online is fine, but I can't travel more than three miles. I don't know if my safeguarding clearance is valid for a new role."
+Interpreted as:
+  Requirements (hard): weekdays, evening; online or in person; in person within 3 miles
+  Preferences (soft):  one to one support (weight 1.0), digital support (weight 1.0)
+  Uncertain facts:     safeguarding clearance = unknown
+  Concepts the map finds in the statement: one_to_one ("one to one"), digital_support ("digital")
+Ranking policy: confirmed_first
+
+RECOMMENDED (3 of up to 3)
+  1. Digital access buddy  [Strong fit, confirmed · fit score 1.00]
+     For the volunteer:   Matches one to one support (the listing says "individually") and digital support (the listing says "get online"). Wednesday evening, online.
+     For the coordinator: All hard checks confirmed from the record.
+  2. Digital skills facilitator  [Partial fit, confirmed · fit score 0.50]
+     For the volunteer:   Matches digital support (the listing says "smartphone"). Does not offer one to one support. Friday evening, in person, 1 mile away.
+     For the coordinator: Conflicting signal: volunteer prefers one to one support, but the role involves group or team work ("group").
+  3. Form-filling volunteer  [Strong fit, needs a check · fit score 1.00]
+     For the volunteer:   Matches one to one support (the listing says "individually") and digital support (the listing says "online forms"). Thursday evening, in person (distance not recorded).
+     For the coordinator: Distance not recorded; confirm the venue is within 3 miles.
+  Note: only 2 of 3 recommendations are fully confirmed; the others need the checks listed before referral.
+
+ALSO VIABLE (beyond the top three)
+  - Youth reading mentor [Partial fit, needs a check]: Role requires verified safeguarding clearance; the volunteer does not know whether their current clearance is valid for this role. Confirm before referral.
+
+FEASIBLE BUT NOT RECOMMENDED
+  - Food parcel packer: Feasible, but meets none of the stated preferences (one to one support, digital support). Not recommended; a coordinator could still offer it if the volunteer is flexible.
+
+EXCLUDED BY HARD CONSTRAINTS
+  - Community café host: Tuesday daytime is outside the volunteer's availability.
+  - Conversation partner: 5 miles, beyond the 3-mile limit.
+
+TRACE (every role, every check)
+  Role                         avail    mode     dist     elig     fit      score  derived concepts
+  Digital access buddy         pass     pass     pass     pass     strong   1.00   one_to_one<-"individually", digital_support<-"get online", adults<-"adults"
+  Community café host          fail     pass     pass     pass     none     0.00   hospitality<-"welcome visitors"
+  Youth reading mentor         pass     pass     pass     unknown  partial  0.50   one_to_one<-"one to one", reading<-"readers", young_people<-"young"
+  Food parcel packer           pass     pass     pass     pass     none     0.00   group<-"alongside", food<-"parcels"
+  Conversation partner         pass     pass     fail     pass     partial  0.50   one_to_one<-"individually", language_support<-"practise english", adults<-"adults"
+  Form-filling volunteer       pass     pass     unknown  pass     strong   1.00   one_to_one<-"individually", digital_support<-"online forms"
+  Digital skills facilitator   pass     pass     pass     pass     partial  0.50   group<-"group", digital_support<-"smartphone"
+
+------------------------------------------------------------------------------
+COMPARISON FOR CASE A · Online or in person
+------------------------------------------------------------------------------
+1) Keyword search for the volunteer's words ['one to one', 'digital'], no constraints:
+   - Digital access buddy (matched: digital)
+   - Digital skills facilitator (matched: digital)
+   - Youth reading mentor (matched: one to one)
+2) Filter only (availability, mode, distance; blank distance passes), unranked:
+   - Digital access buddy
+   - Youth reading mentor
+   - Food parcel packer
+   - Form-filling volunteer
+   - Digital skills facilitator
+3) This prototype:
+   1. Digital access buddy [Strong fit, confirmed]
+   2. Digital skills facilitator [Partial fit, confirmed]
+   3. Form-filling volunteer [Strong fit, needs a check]
+
+==============================================================================
+CASE B · In person only
+==============================================================================
+Volunteer said: "The same volunteer can no longer volunteer online. Everything else stays the same."
+Interpreted as:
+  Requirements (hard): weekdays, evening; in person; in person within 3 miles
+  Preferences (soft):  one to one support (weight 1.0), digital support (weight 1.0)
+  Uncertain facts:     safeguarding clearance = unknown
+  Concepts the map finds in the statement: none
+Ranking policy: confirmed_first
+
+RECOMMENDED (3 of up to 3)
+  1. Digital skills facilitator  [Partial fit, confirmed · fit score 0.50]
+     For the volunteer:   Matches digital support (the listing says "smartphone"). Does not offer one to one support. Friday evening, in person, 1 mile away.
+     For the coordinator: Conflicting signal: volunteer prefers one to one support, but the role involves group or team work ("group").
+  2. Form-filling volunteer  [Strong fit, needs a check · fit score 1.00]
+     For the volunteer:   Matches one to one support (the listing says "individually") and digital support (the listing says "online forms"). Thursday evening, in person (distance not recorded).
+     For the coordinator: Distance not recorded; confirm the venue is within 3 miles.
+  3. Youth reading mentor  [Partial fit, needs a check · fit score 0.50]
+     For the volunteer:   Matches one to one support (the listing says "one to one"). Does not offer digital support. Thursday evening, in person, 2 miles away.
+     For the coordinator: Role requires verified safeguarding clearance; the volunteer does not know whether their current clearance is valid for this role. Confirm before referral.
+  Note: only 1 of 3 recommendations is fully confirmed; the others need the checks listed before referral.
+
+FEASIBLE BUT NOT RECOMMENDED
+  - Food parcel packer: Feasible, but meets none of the stated preferences (one to one support, digital support). Not recommended; a coordinator could still offer it if the volunteer is flexible.
+
+EXCLUDED BY HARD CONSTRAINTS
+  - Digital access buddy: Online, which the volunteer cannot do.
+  - Community café host: Tuesday daytime is outside the volunteer's availability.
+  - Conversation partner: 5 miles, beyond the 3-mile limit.
+
+TRACE (every role, every check)
+  Role                         avail    mode     dist     elig     fit      score  derived concepts
+  Digital access buddy         pass     fail     pass     pass     strong   1.00   one_to_one<-"individually", digital_support<-"get online", adults<-"adults"
+  Community café host          fail     pass     pass     pass     none     0.00   hospitality<-"welcome visitors"
+  Youth reading mentor         pass     pass     pass     unknown  partial  0.50   one_to_one<-"one to one", reading<-"readers", young_people<-"young"
+  Food parcel packer           pass     pass     pass     pass     none     0.00   group<-"alongside", food<-"parcels"
+  Conversation partner         pass     pass     fail     pass     partial  0.50   one_to_one<-"individually", language_support<-"practise english", adults<-"adults"
+  Form-filling volunteer       pass     pass     unknown  pass     strong   1.00   one_to_one<-"individually", digital_support<-"online forms"
+  Digital skills facilitator   pass     pass     pass     pass     partial  0.50   group<-"group", digital_support<-"smartphone"
+
+------------------------------------------------------------------------------
+COMPARISON FOR CASE B · In person only
+------------------------------------------------------------------------------
+1) Keyword search for the volunteer's words ['one to one', 'digital'], no constraints:
+   - Digital access buddy (matched: digital)
+   - Digital skills facilitator (matched: digital)
+   - Youth reading mentor (matched: one to one)
+2) Filter only (availability, mode, distance; blank distance passes), unranked:
+   - Youth reading mentor
+   - Food parcel packer
+   - Form-filling volunteer
+   - Digital skills facilitator
+3) This prototype:
+   1. Digital skills facilitator [Partial fit, confirmed]
+   2. Form-filling volunteer [Strong fit, needs a check]
+   3. Youth reading mentor [Partial fit, needs a check]
+
