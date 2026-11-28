@@ -117,6 +117,10 @@ class CircumstanceChange(unittest.TestCase):
                 self.assertNotIn(title, src, f"{path.name} mentions {title}")
         js = (ROOT / "web" / "app.js").read_text(encoding="utf-8")
         self.assertNotIn("Digital access buddy", js)
+        for path in (ROOT / "frontend" / "src").rglob("*.ts*"):
+            src = path.read_text(encoding="utf-8")
+            for title in ("Digital access buddy", "Youth reading mentor", "Form-filling volunteer"):
+                self.assertNotIn(title, src, f"{path.name} mentions {title}")
 
     def test_toggle_back(self):
         s, _ = opening()

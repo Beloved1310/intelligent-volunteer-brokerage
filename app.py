@@ -4,6 +4,12 @@
     python app.py            # then open http://127.0.0.1:8000
     python app.py --port 8080
 
+The interface is the Next.js app in frontend/ (D-72). Build it once with
+`cd frontend && npm install && npm run build`; this server then serves the static
+export in frontend/out alongside the API. During UI work, run `npm run dev` in
+frontend/ instead: it serves the pages on :3000 and forwards /api/* here. Without a
+build, the server falls back to the original single page in web/.
+
 Standard library only. The server holds no state and no matching logic. It talks
 to the engine only through brokerage.BrokerageService (NFR5): the page sends the
 journey so far (a list of actions) plus the audiences it needs (volunteer,
@@ -20,10 +26,28 @@ from pathlib import Path
 from brokerage import BrokerageService
 
 ROOT = Path(__file__).resolve().parent
-WEB = ROOT / "web"
+NEXT_BUILD = ROOT / "frontend" / "out"
+LEGACY_WEB = ROOT / "web"
 SERVICE = BrokerageService()
 STATIC_TYPES = {".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8",
-                ".css": "text/css; charset=utf-8"}
+                ".css": "text/css; charset=utf-8", ".txt": "text/plain; charset=utf-8",
+                ".json": "application/json; charset=utf-8", ".svg": "image/svg+xml",
+                ".ico": "image/x-icon", ".png": "image/png", ".woff2": "font/woff2"}
+
+
+def static_root() -> Path:
+    """The built Next.js export if there is one, else the original page."""
+    return NEXT_BUILD if (NEXT_BUILD / "index.html").is_file() else LEGACY_WEB
+
+
+def resolve_static(root: Path, url_path: str):
+    """Map a URL path to a file under root: '/' -> index.html, '/checked' -> checked.html."""
+    name = url_path.split("?", 1)[0].split("#", 1)[0].strip("/") or "index.html"
+    for candidate in (name, f"{name}.html", f"{name}/index.html"):
+        target = (root / candidate).resolve()
+        if root.resolve() in target.parents and target.is_file() and target.suffix in STATIC_TYPES:
+            return target
+    return None
 MAX_BODY = 200_000
 
 
@@ -46,9 +70,12 @@ class Handler(BaseHTTPRequestHandler):
             return self._json(HTTPStatus.OK, SERVICE.evaluate())
         if self.path == "/api/evaluation":
             return self._json(HTTPStatus.OK, SERVICE.evaluation_panel())
-        name = "index.html" if self.path in ("/", "/index.html") else self.path.lstrip("/")
-        target = (WEB / name).resolve()
-        if WEB not in target.parents or not target.is_file() or target.suffix not in STATIC_TYPES:
+        root = static_root()
+        target = resolve_static(root, self.path)
+        if target is None:
+            missing = root / "404.html"
+            if missing.is_file():
+                return self._send(HTTPStatus.NOT_FOUND, missing.read_bytes(), STATIC_TYPES[".html"])
             return self._json(HTTPStatus.NOT_FOUND, {"error": "not found"})
         self._send(HTTPStatus.OK, target.read_bytes(), STATIC_TYPES[target.suffix])
 
@@ -81,7 +108,8 @@ def main():
     ap.add_argument("--port", type=int, default=8000)
     a = ap.parse_args()
     server = ThreadingHTTPServer((a.host, a.port), Handler)
-    print(f"Brokerage simulation running at http://{a.host}:{a.port}  (Ctrl+C to stop)")
+    ui = "Next.js build" if static_root() == NEXT_BUILD else "original page (build frontend/ for the new UI)"
+    print(f"Brokerage simulation running at http://{a.host}:{a.port}  [{ui}]  (Ctrl+C to stop)")
     try:
         server.serve_forever()
     except KeyboardInterrupt:

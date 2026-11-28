@@ -242,6 +242,43 @@ class NFR5_SeparationOfConcerns(unittest.TestCase):
         for term in ("PERIODS", "CRED_STATUSES", ".bands", "sort(", "weight /"):
             self.assertNotIn(term, js)
 
+    FRONTEND = ROOT / "frontend" / "src"
+
+    def frontend_sources(self):
+        return {p: p.read_text(encoding="utf-8") for p in self.FRONTEND.rglob("*.ts*")}
+
+    def test_no_matching_logic_in_the_next_frontend(self):
+        """The Next.js interface (D-72) holds the same rule as the old page: no matching logic."""
+        sources = self.frontend_sources()
+        self.assertTrue(sources, "frontend/src has no sources")
+        for path, src in sources.items():
+            name = path.relative_to(ROOT)
+            self.assertIsNone(re.search(r"/[^/\n]+/\.test\(", src), f"regex matching in {name}")
+            for term in ("PERIODS", "CRED_STATUSES", ".bands", "sort(", "weight /", "score >", "score <"):
+                self.assertNotIn(term, src, f"{name} contains {term!r}")
+
+    def test_next_frontend_reaches_the_engine_only_through_the_api_client(self):
+        """Only lib/api.ts calls the network, and it calls only the service's /api/ routes."""
+        for path, src in self.frontend_sources().items():
+            rel = path.relative_to(self.FRONTEND).as_posix()
+            if rel != "lib/api.ts":
+                self.assertNotIn("fetch(", src, f"{rel} calls fetch; use lib/api.ts")
+        api = (self.FRONTEND / "lib" / "api.ts").read_text(encoding="utf-8")
+        self.assertEqual(set(re.findall(r'"(/[^"]*)"', api)), {"/api/meta", "/api/evaluation", "/api/run"})
+
+    def test_next_frontend_layers(self):
+        """lib/ knows nothing of React state or components; route pages stay thin."""
+        for path, src in self.frontend_sources().items():
+            rel = path.relative_to(self.FRONTEND).as_posix()
+            if rel.startswith("lib/"):
+                self.assertNotIn("@/state", src, rel)
+                self.assertNotIn("@/components", src, rel)
+                self.assertNotIn("@/features", src, rel)
+            if rel.startswith("components/"):
+                self.assertNotIn("@/features", src, f"{rel}: shared components must not import features")
+            if rel.startswith("app/") and rel.endswith("page.tsx"):
+                self.assertNotIn("useBroker", src, f"{rel}: pages compose features, they hold no state")
+
 
 class NFR6_Consistency(unittest.TestCase):
     def test_catalogue_order_does_not_matter(self):
@@ -428,3 +465,33 @@ class NFR14_EvaluationReadiness(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class StaticServing(unittest.TestCase):
+    """app.py serves the Next.js export by clean URL and never outside its folder (D-72)."""
+
+    def setUp(self):
+        import app
+        self.resolve = app.resolve_static
+        self.dir = tempfile.TemporaryDirectory()
+        self.root = Path(self.dir.name) / "out"
+        (self.root / "inspect").mkdir(parents=True)
+        for name in ("index.html", "checked.html", "checked.txt", "inspect/trace.html"):
+            (self.root / name).write_text("x", encoding="utf-8")
+        (Path(self.dir.name) / "secret.html").write_text("no", encoding="utf-8")
+
+    def tearDown(self):
+        self.dir.cleanup()
+
+    def test_clean_urls(self):
+        r = self.root.resolve()
+        self.assertEqual(self.resolve(self.root, "/"), r / "index.html")
+        self.assertEqual(self.resolve(self.root, "/checked"), r / "checked.html")
+        self.assertEqual(self.resolve(self.root, "/checked/"), r / "checked.html")
+        self.assertEqual(self.resolve(self.root, "/inspect/trace"), r / "inspect" / "trace.html")
+        self.assertEqual(self.resolve(self.root, "/checked.txt?_rsc=1x"), r / "checked.txt")
+
+    def test_nothing_outside_the_export(self):
+        self.assertIsNone(self.resolve(self.root, "/../secret.html"))
+        self.assertIsNone(self.resolve(self.root, "/../secret"))
+        self.assertIsNone(self.resolve(self.root, "/missing"))
