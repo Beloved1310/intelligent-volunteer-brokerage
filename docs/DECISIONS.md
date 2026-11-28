@@ -1,20 +1,18 @@
 # Engineering decision log
 
-This log explains why the code is the way it is. Each entry records:
-- the problem the decision was facing
-- what was decided
-- the alternatives that were rejected
-- the cost of the decision
-- what would make it worth revisiting
+This log records why the project was designed and changed as it was. Each entry describes the problem, the decision, other options considered, and the impact. Some entries also say when the decision should be reviewed.
 
-The entries are in the order the decisions were made and link to the commit that introduced each one. Read them alongside [ARCHITECTURE.md](../ARCHITECTURE.md), which describes *what* the system is. This file explains *why*.
+The entries are historical and appear in the order they were made. The [architecture guide](../ARCHITECTURE.md) describes how the current system works; this log explains why.
 
-**Rules for this log**
-- Add an entry whenever a change affects the architecture, a design rule, a data model, a user-visible behaviour, or something a reviewer is likely to ask about.
-- Never delete an entry. If a decision changes, mark the old one `Superseded by D-n` or `Amended by D-n` and write a new entry. Showing how the thinking changed is part of the point.
-- Keep each entry short enough to read in a minute.
+## How to read this log
 
-**Status key:** `Accepted` · `Amended` (still holds, with a later refinement) · `Superseded` (replaced)
+- **Accepted:** the decision still stands.
+- **Amended:** a later decision refined it.
+- **Superseded:** a later decision replaced it.
+
+The index below links each decision to its status and project phase. Later entries may amend or replace earlier ones; follow those links to see how the design changed.
+
+When adding an entry, record a change that affects the architecture, data model, design rules or user-visible behaviour. Keep the earlier entry and mark it as amended or superseded. Keep each new entry short enough to read in about a minute.
 
 ---
 
@@ -106,6 +104,7 @@ The entries are in the order the decisions were made and link to the commit that
 | D-82 | A web application only: remove the command line and the original engine | Accepted | Web application |
 | D-83 | A pre-push hook runs the frontend build and the browser check | Accepted | Repository tooling |
 | D-84 | Split modules by job, not by length | Accepted | Code structure |
+| D-85 | Document the API with OpenAPI and a local Swagger UI, tested against the server | Accepted | API documentation |
 
 ---
 
@@ -1111,6 +1110,33 @@ The entries are in the order the decisions were made and link to the commit that
   - *Split `domain.py` (about 500 lines).* It is one job, the shared vocabulary and data model, and holds no logic. Almost every module imports it, so splitting it would add imports everywhere for no gain in clarity.
   - *Keep `knowledge.py` as a shim that re-exports the new modules.* Nothing outside the repo imports it, and a shim would keep two names for one thing.
 - **Consequences.** No behaviour changed: all 182 tests, 71 scenario claims and the browser check pass. Code that imported from `brokerage.knowledge`, from `brokerage.evaluation` (for the claims), or `apply_correction` from `brokerage.interpret` now imports from the new modules. Every caller in the repo was updated.
+
+### D-85 · Document the API with OpenAPI and a local Swagger UI, tested against the server
+`Accepted` · commit: (to be added)
+
+- **Context.** The web application talks to the engine only through four HTTP routes (D-42), but nothing described them. Each request's shape, its actions, the audiences and the error messages could only be learned by reading `service.py` and `simulation.py`. The owner asked for Swagger documentation, linked from the README.
+- **Decision.**
+  - **The spec.** [docs/api/openapi.json](api/openapi.json) is an OpenAPI 3.1 description of every route. It covers each action as its own schema, the run request, each audience's journey, the reference data and the two evaluations. It has working request examples (Case A, Case B, a correction, a verification, the other policy, a single audience) and the real error messages. `app.py` serves it at `/api/openapi.json`.
+  - **Swagger UI, local and pinned.** `swagger-ui-dist` 5.34.1 is vendored in `docs/api/vendor/swagger-ui/`: two files plus the licence. Their SHA-256 hashes are recorded in `VERSION.md`, and `app.py` serves the page at `/api/docs`. The page loads nothing from the internet, so the documentation works offline, like the rest of the app (D-1). Files are served only from `docs/api/`, using the same path-escape guard as the static pages.
+  - **Kept honest by tests** (`tests/test_api_docs.py`). The test checks that:
+    - the documented routes and the served routes are the same set
+    - every `$ref` resolves
+    - each request example matches its schema, runs through the service, and its real response matches the documented response schema
+    - each documented error message is exactly what the server says for the bad request behind it
+    - the enums (audiences, policies, actions, days, periods, credential statuses) equal the engine's vocabulary
+    - the three GET responses match their schemas
+    - the docs page and its files are served, load nothing external, and match their recorded hashes
+
+    The responses are checked with the project's own validator (D-80), so no new dependency is needed.
+- **Alternatives.**
+  - *Load Swagger UI from a CDN.* That's the usual way, but it would make the documentation the one part of the app that needs the internet, and would load unpinned third-party code into the page.
+  - *Generate the spec from the code.* The routes are four lines in `app.py`, and the request shapes are spread across hand-written validators. A generator would be more code than the spec. Testing the spec against the running service gives the same guarantee: it cannot drift without a failing test.
+  - *ReDoc or a hand-written Markdown page.* The owner asked for Swagger, and **Try it out** is the most useful part for an API reviewer.
+- **Consequences.**
+  - About 1.9 MB of vendored, minified third-party files sit in the repo. Upgrading Swagger UI is a deliberate step, described in `VERSION.md`.
+  - A change to a route, a request field or an error message must update the spec in the same change, and CLAUDE.md says so.
+  - Swagger UI has been driven in headless Chrome against a running server: it rendered the spec, **Try it out** sent the Case A example to `/api/run`, and the engine answered 200 with Digital access buddy first. No request left the machine. That check is not yet automated.
+- **Revisit when** the API is used by anything other than this interface (it would then need versioning and authentication, D-38), or the vendored Swagger UI needs a security update.
 
 ---
 

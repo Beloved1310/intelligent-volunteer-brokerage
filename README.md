@@ -1,74 +1,106 @@
-# An intelligent volunteer broker (TeamKinetic × NTU KTP exercise)
+# Volunteer Brokerage
 
-A small, inspectable prototype of a broker that sits between what a volunteer wants and can realistically do, and what an organisation actually needs. It doesn't just recommend opportunities that sound relevant. It recommends ones with enough supporting evidence to be worth pursuing, and says clearly what remains uncertain.
+A small web application that helps match volunteers with community opportunities. It considers what a volunteer wants to do, what they can realistically do, and what the opportunity listing actually tells us.
 
-It is a web application. The engine, the server and the tests need Python 3.9 or later and the standard library only. There's no account, API key or AI service. The interface is a Next.js app in [frontend/](frontend/), which needs Node 18.18 or later to build once.
+The app shows its reasoning. It keeps facts, assumptions and missing information separate, so a coordinator can see what still needs checking before making a referral.
 
-## Run it
+This is a local prototype for the TeamKinetic and NTU KTP exercise. It uses fictional listings and cases; it is not connected to TeamKinetic or intended for live referrals.
 
+## Start the app
+
+You need Python 3.9 or later and Node.js 18.18 or later.
+
+Build the interface once, then start the application:
+
+```sh
+cd frontend
+npm install
+npm run build
+cd ..
+python app.py
 ```
-cd frontend && npm install && npm run build && cd ..   # once: build the interface
-python app.py                 # the interactive demonstration, at http://127.0.0.1:8000
+
+Open [http://127.0.0.1:8000](http://127.0.0.1:8000). Stop the server with **Ctrl+C**.
+
+The build serves the Next.js interface. If you skip the build, the server serves the older page in `web/` instead.
+
+For interface development, run the Python server in one terminal and this in another:
+
+```sh
+cd frontend
+npm run dev
+```
+
+Then open [http://localhost:3000](http://localhost:3000). The development server forwards API requests to Python on port 8000.
+
+## Explore the demonstration
+
+The main pages follow a volunteer's journey:
+
+1. **The idea** explains the motivation behind the project.
+2. **Tell us** starts with the supplied Case A statement. You can edit it.
+3. **Heard** shows the requirements and preferences the app understood, where each came from, and what is uncertain. You can correct the values.
+4. **Checked** shows how the app found and checked opportunities.
+5. **Matches** explains recommendations from the volunteer's or coordinator's point of view.
+6. **Next steps** shows what needs confirming before referral.
+7. **Life changes** applies Case B as a change to the same volunteer's circumstances.
+8. **Limits** explains what the prototype cannot establish and what needs research.
+
+The **Behind the scenes** menu contains the keyword-search comparison and inspection pages for the decision trace, evidence layers, design decisions and behaviour checks.
+
+## API
+
+With the server running, open [http://127.0.0.1:8000/api/docs](http://127.0.0.1:8000/api/docs) for interactive API documentation. The OpenAPI file is at [docs/api/openapi.json](docs/api/openapi.json).
+
+| Route | Purpose |
+|---|---|
+| `POST /api/run` | Replay a journey and return results for the requested audience. |
+| `GET /api/meta` | Return the vocabulary, policies, cases, catalogue and demonstration content. |
+| `GET /api/evaluation` | Run the designed-behaviour checks. |
+| `GET /api/evaluate` | Check the outcomes stated in the demonstration scenarios. |
+
+The API documentation and Swagger UI are stored locally, so they work without a connection to an external service.
+
+## Run the checks
+
+From the project root:
+
+```sh
 python -m unittest discover tests -v
-python evaluate.py -v         # eight designed-behaviour tests and every scenario's stated outcomes
+python evaluate.py -v
 ```
 
-### Git hooks
+The first command runs the Python test suite. The second checks the designed behaviours and the claims in the sample scenarios. These checks show that the prototype follows its rules; they do not prove real-world accuracy.
 
-```
-npm install                   # once, at the repo root: installs husky and the hooks in .husky/
-```
+For frontend checks:
 
-- **pre-commit** runs the unit tests and `evaluate.py`, plus the frontend typecheck when `frontend/` files are staged.
-- **commit-msg** requires a subject line of 72 characters or fewer, with no full stop at the end.
-- **pre-push** runs the tests and `evaluate.py` again. If the commits being pushed touch `frontend/`, it also runs the typecheck, the production build and `check:browser` against a temporary server on port 8765 (`BROKER_CHECK_PORT` changes it). Without Chrome it skips only the browser check. A push takes about 1 second for Python-only changes and about 20 seconds with frontend changes.
-
-## The interactive demonstration
-
-One page per step of the story, in the order of the brief. A top navigation bar, "Step n of 8", Previous/Next buttons and a slim journey strip (**Undo**, **Start over**) appear on every page, and the journey carries across pages. A short footer gives a one-line summary, **Journey** and **Behind the scenes** dropdowns, and the small print. Detail opens on request, so each page leads with the answer:
-
-1. **Where the idea comes from:** my own experience of trying to volunteer after moving to the UK. It's framed as the starting point, not a claim about every volunteer.
-2. **What the volunteer wants to contribute:** the supplied Case A statement, which you can edit.
-3. **What the broker understood:**
-   - hard requirements, preferences and uncertain information
-   - for each value, whether it came from the volunteer's words, was *assumed* from them, or was set with a control
-   - controls to correct days and times, online and in person, travel distance, safeguarding status and preferences, after which the broker reruns
-   - a comparison with the supplied case file, showing the one difference: how "ideally" is weighted
-4. **How it found and checked opportunities:** roles found from what they involve, in both sides' words, and availability, mode, distance and eligibility checked for all seven records.
-5. **Recommendations:** up to three, each with its fit, feasibility, evidence phrases, practical details, a reason, and anything still open. Switch between the **volunteer's view** and the **coordinator's view**. The ranking policy can be changed, the other policy's order is shown, and so are all the excluded and "feasible but not recommended" roles.
-6. **What the coordinator needs to verify:** split into checks with the organisation and questions for the volunteer.
-7. **When the volunteer can no longer volunteer online:** the supplied Case B, applied as a change. It shows before and after, which check flipped, what is still possible, what is incomplete, and what to do next.
-8. **Limitations, and what to research before a pilot.**
-
-A "Behind the scenes" menu holds a comparison with simple keyword search and the inspection tools (decision trace, evidence layers, design decisions and the designed-behaviour tests). [docs/DEMO.md](docs/DEMO.md) is the presenter's runbook.
-
-### Working on the interface
-
-```
-python app.py                       # the API, on :8000
-cd frontend && npm run dev          # the pages, on http://localhost:3000, with /api/* forwarded to :8000
-npm run typecheck                   # strict: unused code is an error
-npm run build && npm run check:browser   # with python app.py running: drives Chrome through the key flows
+```sh
+cd frontend
+npm run typecheck
+npm run build
 ```
 
-How `frontend/src` is laid out (enforced by `tests/test_nfr.py`):
+To check key browser flows, keep `python app.py` running and run `npm run check:browser` from `frontend/`.
 
-| Folder | Holds | Rule |
-|---|---|---|
-| `lib/` | `api.ts` (the only network calls, with a timeout), `types.ts`, `actions.ts`, `format.ts` (display labels), `routes.ts` (the navigation model), `pageArt.ts` and `scenes.ts` (illustration content) | No React state, no components |
-| `state/` | `BrokerProvider`: the journey, replayed on the server after each action. Actions queue on the latest intended journey; a failed run reports it and can be retried. | |
-| `components/` | The shell (top navigation with `DropdownMenu`, journey strip, page header, previous/next, footer) and shared UI | Never imports a feature |
-| `features/<section>/` | One folder per section | Renders server data; no matching logic, no domain lists, never keys on display wording |
-| `app/**/page.tsx` | One thin page per route | Holds no state |
+To install the repository's Git hooks, run `npm install` from the project root. The hooks run checks before commits and pushes.
 
-## How it works
+## How the code is organised
 
-The matching engine is in `brokerage/`, with one module per stage: interpret → retrieve → check feasibility → measure fit → assess uncertainty → rank → explain → coordinator decision support. The vocabulary (`data/concepts.json`), the ranking policy (`data/ranking_policy.json`), the seven records and both cases are all data. See [ARCHITECTURE.md](ARCHITECTURE.md) for the design, and [docs/DECISIONS.md](docs/DECISIONS.md) for every decision and the alternatives that were rejected.
+| Path | Purpose |
+|---|---|
+| `brokerage/` | The matching engine, split into interpretation, retrieval, checks, fit, ranking and explanations. |
+| `frontend/` | The Next.js pages and shared interface components. |
+| `data/` | The volunteer cases, opportunity listings, concepts, policies and scenarios. |
+| `tests/` | Automated checks for the engine, API and application rules. |
+| `docs/` | Architecture, design decisions, demo notes and API documentation. |
+| `app.py` | Local HTTP server for the interface and API. |
 
-## Known limits
+Read [ARCHITECTURE.md](ARCHITECTURE.md) for how the engine and interface fit together. [docs/DECISIONS.md](docs/DECISIONS.md) records why the design evolved. Presenters can use the [demo runbook](docs/DEMO.md).
 
-- **Fictional data:** seven fictional records and two supplied cases. The results show the logic behaves as designed, not that it matches well in the real world.
-- **Small vocabulary:** the concept map is small and hand-written, and wording outside it is shown as "not used" rather than guessed.
-- **Hand-set ranking:** the ranking policy and weights are design choices, not learned from data.
-- **Incomplete records:** opportunity records are incomplete, and missing facts become checks.
-- **No real integration:** there's no TeamKinetic integration, no authentication and no storage.
+## What the prototype cannot do
+
+- It uses seven fictional opportunities and two supplied volunteer cases.
+- Its phrase map is small and written by hand. Unrecognised wording may not be understood.
+- Its ranking policies and weights are design choices, not learned from real outcomes.
+- It does not connect to TeamKinetic, store user data, or authenticate volunteers and coordinators.
+- It cannot make a referral decision. A coordinator must resolve unknown facts and decide what to do.
