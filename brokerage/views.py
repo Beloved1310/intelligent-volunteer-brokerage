@@ -261,6 +261,28 @@ def controls_state(vol: VolunteerNeeds) -> Dict[str, Any]:
             "safeguarding_clearance": vol.credential("safeguarding_clearance").value}
 
 
+# ---- no viable result -------------------------------------------------------------
+
+NO_RESULT = "No suitable confirmed opportunity found."
+
+
+def no_result_view(result: BrokerageResult):
+    """When nothing can be recommended, say so and say why. Never force a recommendation."""
+    if result.recommendations:
+        return None
+    why = [f"{e.opportunity.title} would match {', '.join(label(c) for c in e.bridges)}, but it is "
+           f"not possible: {e.failures[0].detail}" for e in result.excluded]
+    if not any(is_activity(c) for c in result.needs.preferences):
+        why.append("The volunteer has not said what kind of volunteering they would like, so "
+                   "there was nothing to match against.")
+    elif result.not_relevant:
+        names = ", ".join(e.opportunity.title for e in result.not_relevant)
+        why.append(f"The other opportunities ({names}) offer nothing the volunteer asked for.")
+    return {"message": NO_RESULT, "why": why,
+            "next_step": "A coordinator can talk through whether any constraint could change, "
+                         "or look for opportunities outside this list."}
+
+
 # ---- one payload per audience -----------------------------------------------------
 
 def _volunteer_rec(r: Recommendation) -> Dict:
@@ -298,9 +320,9 @@ def present(result: BrokerageResult, audience: str = "panel") -> Dict:
         raise ValueError(f"Unknown audience {audience!r}; choose from {list(AUDIENCES)}")
     if audience == "volunteer":
         recs = [_volunteer_rec(r) for r in result.recommendations]
+        nr = no_result_view(result)
         return {"audience": audience, **volunteer_summary(result.needs), "recommendations": recs,
-                "message": ("" if recs else "We couldn't find a suitable opportunity right now. "
-                            "A coordinator can talk through other options with you.")}
+                "message": nr["message"] if nr else "", "no_result": nr}
     base = {
         "audience": audience,
         "policy": result.policy,
@@ -310,6 +332,7 @@ def present(result: BrokerageResult, audience: str = "panel") -> Dict:
         "also_viable": [_coordinator_rec(r) for r in result.also_viable],
         "excluded": [_excluded(e) for e in result.excluded],
         "not_relevant": [_not_relevant(e) for e in result.not_relevant],
+        "no_result": no_result_view(result),
     }
     if audience == "coordinator":
         return base
