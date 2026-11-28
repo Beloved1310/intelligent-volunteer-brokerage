@@ -24,6 +24,8 @@ let STEPS = [];
 let VIEWS = null;   // {coordinator, panel}: one replay, payloads shaped separately
 let VIEW = -1;
 let MODE = "journey";
+let EXTRA = [];        // opportunities an evaluation test adds for its own run only
+let EVALUATION = null; // cached evaluation panel
 const TITLES = {};
 
 const $ = (id) => document.getElementById(id);
@@ -46,10 +48,11 @@ async function api(path, body) {
 }
 function showError(msg) { $("error").textContent = msg; $("error").hidden = !msg; }
 
-async function run(steps) {
+async function run(steps, extra = null) {
+  if (extra !== null) EXTRA = extra;
   try {
     if (!steps.length) { STEPS = []; VIEWS = null; VIEW = -1; showError(""); render(); return; }
-    VIEWS = await api("/api/run", { steps, audiences: ["coordinator", "panel"], policy: META.default_policy });
+    VIEWS = await api("/api/run", { steps, audiences: ["coordinator", "panel"], policy: META.default_policy, extra_opportunities: EXTRA });
     STEPS = steps; VIEW = VIEWS.panel.steps.length - 1; showError(""); render();
   } catch (e) { showError(e.message); }
 }
@@ -64,7 +67,7 @@ function wire() {
   $("run").onclick = () => {
     const text = $("statement").value.trim();
     if (!text) { showError("Type what the volunteer says first."); return; }
-    run([{ action: "describe", statement: text }]);   // a fresh journey from this statement
+    run([{ action: "describe", statement: text }], []);   // a fresh journey from this statement
   };
   $("restart").onclick = startStory;
   $("change-online").onclick = () => push({ action: "describe", statement: latest().output.controls.online === false ? CHANGE_ON : CHANGE_OFF });
@@ -83,7 +86,7 @@ function wire() {
   $("scenario").onchange = describeScenario;
   $("load-scenario").onclick = () => {
     const sc = META.scenarios.find((s) => s.id === $("scenario").value);
-    if (sc) { $("statement").value = sc.steps[0].statement || ""; run(sc.steps.slice()); }
+    if (sc) { $("statement").value = sc.steps[0].statement || ""; run(sc.steps.slice(), []); }
   };
   document.querySelectorAll(".modes button").forEach((b) => { b.onclick = () => { MODE = b.dataset.mode; render(); }; });
   $("timeline").onclick = (e) => {
@@ -96,8 +99,17 @@ function wire() {
   });
   $("view-inspect").addEventListener("click", (e) => {
     const b = e.target.closest("button[data-scenario]");
-    if (b) { const sc = META.scenarios.find((s) => s.id === b.dataset.scenario); if (sc) run(sc.steps.slice()); }
+    if (b) { const sc = META.scenarios.find((s) => s.id === b.dataset.scenario); if (sc) run(sc.steps.slice(), []); }
     if (e.target.closest("#run-checklist")) renderChecklist();
+  });
+  $("view-evaluation").addEventListener("click", (e) => {
+    const b = e.target.closest("button[data-test]");
+    if (!b || !EVALUATION) return;
+    const t = EVALUATION.tests.find((x) => x.id === b.dataset.test);
+    if (!t) return;
+    $("statement").value = t.steps[0].statement || "";
+    MODE = "journey";
+    run(t.steps.slice(), t.extra_opportunities || []);
   });
 }
 
@@ -119,14 +131,15 @@ function fillStatic() {
 function startStory() {
   const first = storyScenario().steps[0];
   $("statement").value = first.statement;
-  run([{ action: "describe", statement: first.statement }]);
+  run([{ action: "describe", statement: first.statement }], []);
 }
 
 // ---- render ------------------------------------------------------------------
 
 function render() {
   document.querySelectorAll(".modes button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.mode === MODE)));
-  ["journey", "coordinator", "compare", "inspect"].forEach((m) => { $("view-" + m).hidden = m !== MODE; });
+  ["journey", "coordinator", "compare", "inspect", "evaluation"].forEach((m) => { $("view-" + m).hidden = m !== MODE; });
+  if (MODE === "evaluation") { renderEvaluation(); }
   renderControls();
   renderTimeline();
   if (!VIEWS) { $("transition").innerHTML = ""; $("view-journey").innerHTML = `<div class="panel muted">Run the brokerage to begin.</div>`; return; }
@@ -203,12 +216,17 @@ function journeyHtml(out) {
   const step5 = s.recommendations.length ? s.recommendations.map((r) => `<article class="card rec">
       <div class="title"><span class="rank">#${r.rank}</span><h3 class="rec-title">${esc(r.title)}</h3></div>
       <dl class="recdl"><dt>Match</dt><dd>${badge(r.fit, fitCls(r.fit))}</dd><dt>Evidence</dt><dd>${esc(r.evidence)}</dd><dt>Status</dt><dd>${badge(r.status, statusCls(r.status))}</dd></dl>
-    </article>`).join("") : `<div class="card"><p>No recommendation. No opportunity is both relevant and possible, and the system does not pad the list.</p></div>`;
+    </article>`).join("") : noResultHtml(out.no_result);
   const step6 = s.coordinator_actions.length ? s.coordinator_actions.map((a) => `<div class="panel action"><p><strong>${esc(a.title)}</strong> ${badge(a.status, statusCls(a.status))}</p><p class="field-label">Before referral, confirm…</p>${list(a.confirm)}</div>`).join("") : `<p class="muted">Nothing to confirm: every recommendation is confirmed from the record.</p>`;
   return section(1, "What we heard", step1) + section(2, "Opportunities considered", step2) +
     section(3, "Feasibility", step3, "can the volunteer actually take it up?") +
     section(4, "Match reasoning", step4, "how well does it fit?") +
     section(5, "Recommendation", step5, "up to three") + section(6, "Coordinator action", step6);
+}
+
+function noResultHtml(nr) {
+  if (!nr) return "";
+  return `<div class="card noresult"><h3>${esc(nr.message)}</h3><p class="field-label">Why</p>${list(nr.why)}<p class="hint">${esc(nr.next_step)}</p></div>`;
 }
 
 // ---- coordinator view -----------------------------------------------------------------
@@ -244,7 +262,7 @@ function coordinatorHtml(out, live) {
   const needs = `<details class="panel"><summary><strong>Volunteer requirements</strong> <span class="hint">interpreted; the raw statement is not shown here</span></summary>
     <ul>${[...n.hard.map((f) => `${f.label}: ${f.text} (${f.kind})`), ...n.preferences.map((p) => `Prefers ${p.label} (weight ${p.weight})`), ...n.unknown.map((u) => `${u.label}: ${u.text} (${u.kind})`)].map((x) => `<li>${esc(x)}</li>`).join("")}</ul></details>`;
   const recs = out.recommendations.length ? out.recommendations.map((r) => coordinatorCard(r, live)).join("")
-    : `<div class="card"><p>No recommendation. Nothing is both relevant and possible.</p></div>`;
+    : noResultHtml(out.no_result);
   const excl = out.excluded.length ? `<div class="card"><h4>Relevant, but not possible</h4><ul>${out.excluded.map((e) => `<li><strong>${esc(e.title)}</strong> <span class="muted">(would match ${esc(e.would_have_matched.join(", "))})</span>: ${esc(e.reason)}</li>`).join("")}</ul></div>` : "";
   return needs + recs + excl;
 }
@@ -320,6 +338,39 @@ async function renderChecklist() {
     el.innerHTML = `<p>${r.ok ? "Every demonstration behaves as expected." : "Some expectations do not hold."} ${badge(`${r.claims_passed}/${r.claims_total} claims`, r.ok ? "pass" : "fail")}</p>` +
       tbl(["Demonstrates", "Scenario", "Result", ""], r.scenarios.map((sc) => `<tr><td>${esc(sc.demonstrates)}</td><td>${esc(sc.title)}<details><summary class="hint">claims</summary>${list(sc.steps.flatMap((st) => st.claims.map((c) => `${c.ok ? "✓" : "✗"} step ${st.step}: ${c.claim}`)))}</details></td><td>${badge(sc.ok ? "pass" : "fail", sc.ok ? "pass" : "fail")}</td><td><button class="small" data-scenario="${esc(sc.id)}">Load</button></td></tr>`));
   } catch (e) { el.innerHTML = `<p class="error">${esc(e.message)}</p>`; }
+}
+
+// ---- evaluation panel -------------------------------------------------------------------
+
+async function renderEvaluation() {
+  const el = $("view-evaluation");
+  if (!EVALUATION) {
+    el.innerHTML = `<p class="muted">Running the evaluation tests…</p>`;
+    try { EVALUATION = await api("/api/evaluation"); } catch (e) { el.innerHTML = `<p class="error">${esc(e.message)}</p>`; return; }
+  }
+  const r = EVALUATION;
+  const card = (t) => `<article class="card evaltest">
+    <div class="title"><span class="rank">Test ${t.number}</span><h3 class="rec-title">${esc(t.title)}</h3>${badge(t.result, t.result === "PASS" ? "pass" : "fail")}
+      <button class="small" data-test="${esc(t.id)}">Open in the simulation</button></div>
+    <table class="evaltable">
+      <tr><th>Input</th><td><p><strong>Volunteer:</strong> ${esc(t.input.volunteer)}</p><p><strong>Opportunity:</strong> ${esc(t.input.opportunity)}</p></td></tr>
+      <tr><th>Expected behaviour</th><td>${esc(t.expected)}</td></tr>
+      <tr><th>Actual behaviour</th><td>${list(t.actual)}<p class="hint">Written from the system's output, not from the expectation.</p></td></tr>
+      <tr><th>Pass / fail</th><td>${badge(t.result, t.result === "PASS" ? "pass" : "fail")}</td></tr>
+      <tr><th>Reason</th><td><details><summary>${esc(t.claims.filter((c) => c.ok).length)}/${esc(t.claims.length)} claims held</summary>${list(t.claims.map((c) => `${c.ok ? "✓" : "✗"} ${c.claim}${c.ok ? "" : ` (got ${JSON.stringify(c.actual)})`}`))}</details></td></tr>
+    </table>
+    <details class="limits"><summary><strong>Limits of this test</strong></summary>
+      <dl class="recdl wide">
+        <dt>Known limitation</dt><dd>${esc(t.known_limitation)}</dd>
+        <dt>Potential false positive</dt><dd>${esc(t.potential_false_positive)}</dd>
+        <dt>Potential false negative</dt><dd>${esc(t.potential_false_negative)}</dd>
+        <dt>Next research question</dt><dd>${esc(t.next_research_question)}</dd>
+      </dl></details>
+  </article>`;
+  el.innerHTML = `<section class="step"><h2>Evaluation <span class="hint">does the brokerage logic behave as designed?</span></h2>
+    <div class="panel disclaimer"><strong>What these tests do and do not show.</strong> ${esc(r.disclaimer)}</div>
+    <p>${badge(`${r.passed}/${r.total} tests pass`, r.ok ? "pass" : "fail")} <span class="hint">Each test replays its input through the same pipeline and checks the observable claims behind its expected behaviour.</span></p>
+    ${r.tests.map(card).join("")}</section>`;
 }
 
 (async function init() {
