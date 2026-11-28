@@ -13,11 +13,12 @@ from dataclasses import dataclass
 from typing import Any, Dict, List, Optional
 
 from .baseline import compare_with_brokerage
-from .explain import present
+from .explain import AUDIENCES, present
 from .interpret import apply_correction, interpret
-from .knowledge import load_catalogue
+from .knowledge import ConceptMap, label, load_catalogue
 from .model import BrokerageResult, Opportunity, VolunteerProfile
 from .pipeline import broker
+from .retrieval import Retriever
 from .ranking import DEFAULT_POLICY, POLICIES
 
 
@@ -30,10 +31,47 @@ class Step:
     changes: Optional[Dict[str, Any]]
     baseline: Dict[str, Any]
 
-    def to_dict(self) -> Dict[str, Any]:
-        return {"number": self.number, "action": self.action, "detail": self.detail,
-                "changes": self.changes, "output": present(self.result),
-                "baseline": self.baseline}
+    def label(self, audience: str = "panel") -> str:
+        d = self.detail
+        if self.action == "describe":
+            if audience == "panel":
+                text = d["statement"]
+                return f"“{text[:70]}…”" if len(text) > 70 else f"“{text}”"
+            return ("The volunteer described what they want" if self.number == 1
+                    else "The volunteer's circumstances changed")
+        if self.action == "correct":
+            return ("We corrected what we understood" if audience == "volunteer"
+                    else f"Interpretation corrected: {d['field']}")
+        if self.action == "verify_credential":
+            return f"Coordinator recorded {label(d['credential']).lower()} as {d['status']}"
+        if self.action == "set_policy":
+            return ("The coordinator reviewed the options" if audience == "volunteer"
+                    else f"Ranking policy: {POLICIES[d['policy']]['label']}")
+        return self.action
+
+    def to_dict(self, audience: str = "panel") -> Dict[str, Any]:
+        """One step, containing only what the audience needs (NFR12)."""
+        if audience not in AUDIENCES:
+            raise ValueError(f"Unknown audience {audience!r}")
+        top = [a.opportunity.title for a in self.result.recommended]
+        out: Dict[str, Any] = {"number": self.number, "label": self.label(audience), "top": top,
+                               "output": present(self.result, audience)}
+        if audience == "volunteer":
+            out["changes"] = volunteer_changes(self.changes, self.result)
+            return out
+        out["changes"] = self.changes
+        if audience == "panel":
+            out.update({"action": self.action, "detail": self.detail, "baseline": self.baseline})
+        return out
+
+
+def volunteer_changes(changes: Optional[Dict[str, Any]], result: BrokerageResult) -> List[str]:
+    if not changes:
+        return []
+    title = {a.opportunity.id: a.opportunity.title for a in result.assessments}
+    rec = changes["recommendations"]
+    return ([f"New suggestion: {title[i]}." for i in rec["entered"]]
+            + [f"No longer suggested: {title[i]}." for i in rec["left"]])
 
 
 def compare(before: BrokerageResult, after: BrokerageResult) -> Dict[str, Any]:
@@ -77,9 +115,11 @@ def compare(before: BrokerageResult, after: BrokerageResult) -> Dict[str, Any]:
 
 class Session:
     def __init__(self, catalogue: Optional[List[Opportunity]] = None,
-                 policy: str = DEFAULT_POLICY):
+                 policy: str = DEFAULT_POLICY, retriever: Optional[Retriever] = None,
+                 cmap: Optional[ConceptMap] = None):
         self.catalogue = catalogue if catalogue is not None else load_catalogue()
         self.policy = policy
+        self.retriever, self.cmap = retriever, cmap
         self.steps: List[Step] = []
 
     @property
@@ -92,7 +132,7 @@ class Session:
 
     def describe(self, statement: str) -> Step:
         """The volunteer says something, first time or as a change in circumstances."""
-        return self._run("describe", {"statement": statement}, interpret(statement, self.profile))
+        return self._run("describe", {"statement": statement}, interpret(statement, self.profile, self.cmap))
 
     def correct(self, field: str, value: Any) -> Step:
         """The panel corrects one field of the interpretation."""
@@ -116,20 +156,26 @@ class Session:
         return self.profile
 
     def _run(self, action: str, detail: Dict[str, Any], profile: VolunteerProfile) -> Step:
-        result = broker(profile, self.catalogue, self.policy)
+        result = broker(profile, self.catalogue, self.policy, retriever=self.retriever,
+                        cmap=self.cmap)
         changes = compare(self.current.result, result) if self.current else None
         step = Step(len(self.steps) + 1, action, detail, result, changes,
                     compare_with_brokerage(result, self.catalogue))
         self.steps.append(step)
         return step
 
-    def to_dict(self) -> Dict[str, Any]:
-        return {"policy": self.policy, "steps": [s.to_dict() for s in self.steps]}
+    def to_dict(self, audience: str = "panel") -> Dict[str, Any]:
+        out: Dict[str, Any] = {"audience": audience,
+                               "steps": [s.to_dict(audience) for s in self.steps]}
+        if audience != "volunteer":
+            out["policy"] = self.policy
+        return out
 
 
-def run_scenario(scenario: Dict[str, Any], catalogue=None) -> Session:
-    """Replay a scripted journey from data/scenarios.json."""
-    s = Session(catalogue, scenario.get("policy", DEFAULT_POLICY))
+def run_scenario(scenario: Dict[str, Any], catalogue=None, retriever: Optional[Retriever] = None,
+                 cmap: Optional[ConceptMap] = None) -> Session:
+    """Replay a scripted journey (data/scenarios.json). The same actions always give the same result."""
+    s = Session(catalogue, scenario.get("policy", DEFAULT_POLICY), retriever, cmap)
     for step in scenario["steps"]:
         action = step["action"]
         if action == "describe":

@@ -231,12 +231,12 @@ class FR8_FR9_FR10_Explanation(unittest.TestCase):
 
     def test_coordinator_view_answers_what_to_do(self):
         c = self.recs["form_filling_volunteer"]["coordinator"]
-        self.assertEqual(c["verdict"], "Check before referral")
+        self.assertEqual(c["verdict"], "Needs confirmation before referral")
         self.assertTrue(c["actions_before_referral"])
         self.assertTrue(c["constraints_checked"])
         c2 = self.recs["digital_skills_facilitator"]["coordinator"]
         self.assertTrue(c2["conflicts"])
-        self.assertEqual(c2["verdict"], "Ready to refer after a conversation")
+        self.assertEqual(c2["verdict"], "Discuss with the volunteer before referring")
 
     def test_statuses(self):
         self.assertEqual({r["status"] for r in self.out["recommended"]},
@@ -257,7 +257,7 @@ class FR11_FR12_Simulation(unittest.TestCase):
             self.assertNotEqual(x.opportunity.mode, "online")
 
     def test_verification_resolves_unknown(self):
-        s = run_scenario(SCENARIOS["case_a_to_b"])
+        s = run_scenario(SCENARIOS["ranking_change"])
         verify = s.steps[2]
         self.assertEqual(verify.result.by_id("youth_reading_mentor").feasibility, CONFIRMED)
         moved = next(r for r in verify.changes["roles"] if r["id"] == "youth_reading_mentor")
@@ -277,8 +277,8 @@ class FR11_FR12_Simulation(unittest.TestCase):
             self.assertIn(stage, t)
 
     def test_deterministic(self):
-        one = json.dumps(run_scenario(SCENARIOS["case_a_to_b"]).to_dict(), sort_keys=True)
-        two = json.dumps(run_scenario(SCENARIOS["case_a_to_b"]).to_dict(), sort_keys=True)
+        one = json.dumps(run_scenario(SCENARIOS["ranking_change"]).to_dict(), sort_keys=True)
+        two = json.dumps(run_scenario(SCENARIOS["ranking_change"]).to_dict(), sort_keys=True)
         self.assertEqual(one, two)
 
 
