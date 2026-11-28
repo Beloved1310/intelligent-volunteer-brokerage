@@ -1,0 +1,161 @@
+// Shapes of the JSON the Python service returns (brokerage.BrokerageService).
+// Only the fields the interface renders are typed. Every value here is computed by
+// the engine; the interface never derives a status, a reason or an order itself.
+
+export type CheckName = "availability" | "mode" | "distance" | "eligibility";
+
+// ---- /api/meta ---------------------------------------------------------------------
+
+export interface GuideSection { id: string; number: number; title: string; caption?: string }
+export interface DesignDecision { id: string; title: string; rule: string; refs: string[] }
+export interface Limitation { id: string; title: string; detail: string; fact: string; next: string }
+
+export interface Guide {
+  idea: { personal: string; caveat: string; principle: string; two_sides: string };
+  sections: GuideSection[];
+  understanding_limits: string;
+  policy_tradeoff: string;
+  design_decisions: DesignDecision[];
+  limitations: Limitation[];
+  research_before_pilot: string[];
+}
+
+export interface Meta {
+  audiences: string[];
+  policies: Record<string, { label: string; description: string }>;
+  default_policy: string;
+  concepts: Record<string, string>;
+  vocabulary: { days: string[]; periods: string[]; credential_statuses: string[] };
+  guide: Guide;
+  facts: Record<string, string | number>;
+  cases: Record<"A" | "B", { title: string; statement: string }>;
+}
+
+// ---- journey actions (what the page sends) -------------------------------------------
+
+export type Action =
+  | { action: "describe"; statement: string }
+  | { action: "correct"; field: string; value: string | number | boolean | null }
+  | { action: "set_availability"; days: string[]; periods: string[] }
+  | { action: "verify_credential"; credential: string; status: string }
+  | { action: "set_policy"; policy: string };
+
+// ---- /api/run: the panel audience ------------------------------------------------------
+
+export interface HeardRow {
+  label: string; value: string; kind: string; quote: string; note: string; source: string;
+}
+export interface HeardPreference extends HeardRow { concept: string; weight: number }
+export interface Heard {
+  requirements: HeardRow[];
+  preferences: HeardPreference[];
+  not_understood: string[];
+  raw: {
+    days: string[] | null; periods: string[] | null;
+    online: boolean | null; in_person: boolean | null;
+    max_distance_miles: number | null; safeguarding_clearance: string | null;
+  };
+}
+
+export interface ShownCheck { status: string; shown: string; detail: string }
+export interface FeasibilityRow {
+  title: string; checks: Partial<Record<CheckName, ShownCheck>>;
+  result: string; fit: string; considered: boolean;
+}
+export interface Considered {
+  title: string;
+  because: { need: string; you_said: string; from_words: boolean; listing_says: string }[];
+}
+export interface Recommendation {
+  rank: number; title: string; fit: string; status: string;
+  evidence_phrases: string[];
+  practical: { check: string; status: string; detail: string }[];
+  reason: string[]; next_step: string; open: string[]; conflicts: string[];
+  check_with_organisation: string[]; ask_the_volunteer: string[]; worth_confirming: string[];
+  why_considered: string; rank_reason: string; eligibility: string; verdict: string;
+}
+export interface Story {
+  considered: Considered[];
+  not_considered: { title: string; about: string[] }[];
+  feasibility: FeasibilityRow[];
+  recommendations: Recommendation[];
+  excluded: { title: string; fit: string; reason: string; would_match: string[] }[];
+  feasible_not_recommended: { title: string; fit: string; status: string; why_not: string; open: string[] }[];
+}
+
+export interface Trace {
+  input: string[];
+  interpretation: {
+    hard: { label: string; text: string; kind: string; quote: string }[];
+    preferences: { label: string; weight: number; kind: string; quote: string }[];
+  };
+  retrieval: { title: string; candidate: boolean; reason: string; derived_concepts: Record<string, string[]> }[];
+  feasibility: { title: string; status: string; checks: { status: string; check: string; detail: string }[] }[];
+  fit: { title: string; relevance: string; score: number; supported: string[]; unsupported: string[]; conflicts: string[]; match_level: string }[];
+  uncertainty: { title: string; items: { kind: string; side: string; detail: string; blocks_referral: boolean }[] }[];
+  ranking: { policy_label: string; policy_description: string; tie_breaks: string[]; order: { rank: number; title: string; score: number; reason: string }[] };
+  explanation: { title: string; headline: string }[];
+  decision_support: { title: string; verdict: string }[];
+}
+
+export interface Layers {
+  labels: { said: string; interpreted: string; record: string; derived: string };
+  said: { statements: string[] };
+  interpreted: { hard: { label: string; text: string; kind: string }[]; preferences: { label: string; kind: string }[] };
+  record: { title: string; record: Record<string, string> }[];
+  derived: { title: string; attributes: Record<string, { value: string; from: string }>; concepts: Record<string, string[]> }[];
+}
+
+export interface Output {
+  policy: string;
+  heard: Heard;
+  story: Story;
+  interpretation: { unknown: { label: string; text: string }[] };
+  no_result: { message: string; why: string[]; next_step: string } | null;
+  trace: Trace;
+  layers: Layers;
+  design_examples: Record<string, string[]>;
+}
+
+export interface RankedRow { title: string; fit: string; status: string }
+export interface Transition { headline: string; what_changed: string[]; previous: RankedRow[]; now: RankedRow[]; why: string[] }
+export interface Changes { roles: { title: string; checks_flipped: { check: string; before: string; after: string }[]; caused_by: string[] }[] }
+
+export interface PolicyAlternative {
+  current: { policy: string; label: string; description: string; order: string[] };
+  alternatives: Record<string, { label: string; description: string; order: string[]; same_as_current: boolean }>;
+}
+
+export interface Baseline {
+  keyword_results: { id: string; title: string; hits: string[]; brokerage_match_level: string }[];
+  brokerage_results: { id: string; title: string; rank: number; fit: string; status: string }[];
+  lessons: { relevance_is_not_feasibility: string[]; keyword_is_not_brokerage: string[] };
+}
+
+export interface CaseCheck {
+  case: string; title: string;
+  differences: { field: string; interpreted: unknown; case_file: unknown }[];
+}
+
+export interface PanelStep {
+  number: number;
+  label: string;
+  top: string[];
+  action: Action["action"];
+  detail: Record<string, unknown>;
+  output: Output;
+  transition: Transition | null;
+  changes: Changes | null;
+  policy_alternative: PolicyAlternative;
+  baseline: Baseline;
+  case_check: CaseCheck | null;
+}
+
+export interface Views { panel: { steps: PanelStep[] } }
+
+// ---- /api/evaluation ----------------------------------------------------------------
+
+export interface Evaluation {
+  disclaimer: string; passed: number; total: number; ok: boolean;
+  tests: { number: number; title: string; input: { volunteer: string }; expected: string; actual: string[]; result: string; reason: string }[];
+}
