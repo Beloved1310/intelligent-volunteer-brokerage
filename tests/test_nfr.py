@@ -183,6 +183,7 @@ class NFR5_SeparationOfConcerns(unittest.TestCase):
     ALLOWED = {
         "domain": set(),
         "knowledge": {"domain"},
+        "cases": {"domain", "knowledge"},
         "interpret": {"domain", "knowledge"},
         "retrieval": {"domain", "knowledge"},
         "feasibility": {"domain", "knowledge"},
@@ -198,7 +199,7 @@ class NFR5_SeparationOfConcerns(unittest.TestCase):
         "simulation": {"domain", "knowledge", "interpret", "retrieval", "pipeline", "ranking",
                        "views", "baseline"},
         "evaluation": {"domain", "knowledge", "simulation", "views"},
-        "service": {"domain", "evaluation", "views", "knowledge", "ranking", "simulation"},
+        "service": {"domain", "evaluation", "views", "knowledge", "ranking", "simulation", "cases"},
     }
 
     def test_relevance_feasibility_and_ranking_are_independent(self):
