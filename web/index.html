@@ -3,88 +3,39 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Volunteer Brokerage Simulation</title>
+  <title>Volunteer Broker</title>
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
   <header class="top">
-    <div>
-      <h1>Volunteer brokerage simulation</h1>
-      <p class="sub">Relevant + feasible + sufficiently evidenced. Not just matching interests.</p>
-    </div>
-    <nav class="modes" aria-label="View">
-      <button data-mode="journey" aria-pressed="true">Volunteer journey</button>
-      <button data-mode="coordinator" aria-pressed="false">Coordinator view</button>
-      <button data-mode="compare" aria-pressed="false">Compare with simple search</button>
-      <button data-mode="inspect" aria-pressed="false">Full decision trace</button>
-      <button data-mode="evaluation" aria-pressed="false">Evaluation</button>
-    </nav>
+    <h1>An intelligent volunteer broker</h1>
+    <p class="sub">A TeamKinetic × NTU KTP prototype. It recommends what is worth pursuing, with evidence, and says what is still uncertain.</p>
   </header>
   <div id="error" class="error" hidden></div>
 
-  <main class="layout">
-    <aside class="side">
-      <section class="panel">
-        <label class="field-label" for="statement">The volunteer says</label>
-        <textarea id="statement" rows="7"></textarea>
-        <div class="row">
-          <button id="run" class="primary">Run the brokerage</button>
-          <button id="restart" class="ghost">Back to the start</button>
-        </div>
-      </section>
+  <main class="page" aria-live="polite">
+    <section id="s-idea" class="sec"></section>
 
-      <section class="panel change" aria-labelledby="h-change">
-        <h2 id="h-change">Change circumstance</h2>
-        <p class="hint">Tells the system something has changed. The same pipeline reruns; nothing is precomputed.</p>
-        <button id="change-online" class="big" disabled></button>
-        <details class="more">
-          <summary>More circumstances</summary>
-          <div class="controls">
-            <fieldset class="control">
-              <legend class="field-label">Maximum travel</legend>
-              <div class="segmented" id="ctl-distance"></div>
-            </fieldset>
-            <div class="control">
-              <label class="field-label" for="ctl-availability">Availability</label>
-              <select id="ctl-availability" disabled></select>
-            </div>
-            <div class="control">
-              <label class="field-label" for="ctl-clearance">Safeguarding clearance</label>
-              <select id="ctl-clearance" disabled>
-                <option value="unknown">Not known</option>
-                <option value="claimed">Volunteer says they have one</option>
-                <option value="verified">Verified by a coordinator</option>
-                <option value="not_held">Not held</option>
-              </select>
-            </div>
-            <div class="control">
-              <label class="field-label" for="ctl-policy">Ranking policy</label>
-              <select id="ctl-policy" disabled></select>
-            </div>
-          </div>
-          <div class="row">
-            <label class="field-label" for="scenario">Demonstration</label>
-            <select id="scenario"></select>
-            <button id="load-scenario" class="small">Load</button>
-          </div>
-          <p class="hint" id="scenario-desc"></p>
-        </details>
-      </section>
-
-      <section class="panel">
-        <h2>Journey</h2>
-        <ol id="timeline" class="timeline"></ol>
-      </section>
-    </aside>
-
-    <section class="main" aria-live="polite">
-      <div id="transition"></div>
-      <div id="view-journey"></div>
-      <div id="view-coordinator" hidden></div>
-      <div id="view-compare" hidden></div>
-      <div id="view-inspect" hidden></div>
-      <div id="view-evaluation" hidden></div>
+    <section id="s-input" class="sec">
+      <h2><span class="n">2</span>What the volunteer wants to contribute</h2>
+      <p class="caption" id="input-caption"></p>
+      <label class="field-label" for="statement">The volunteer says</label>
+      <textarea id="statement" rows="4"></textarea>
+      <div class="row">
+        <button id="run" class="primary">Run the broker</button>
+        <button id="reset" class="ghost">Back to the supplied Case A</button>
+      </div>
     </section>
+
+    <section id="s-understood" class="sec"></section>
+    <section id="s-checked" class="sec"></section>
+    <section id="s-recommendations" class="sec"></section>
+    <section id="s-coordinator" class="sec"></section>
+    <section id="s-change" class="sec"></section>
+    <section id="s-compare" class="sec"></section>
+    <section id="s-limits" class="sec"></section>
+
+    <section id="s-inspect" class="sec inspect"></section>
   </main>
   <script src="app.js"></script>
 </body>
