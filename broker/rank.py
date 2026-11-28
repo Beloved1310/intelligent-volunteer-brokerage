@@ -1,21 +1,4 @@
-"""Tiering and ranking. Rules decide feasibility; a score decides order within a tier.
-
-Feasibility (from filters.py)
-  confirmed   every hard check passed
-  unconfirmed no check failed, but at least one is unknown
-  excluded    at least one check failed
-
-Fit (from preferences only)
-  strong   every stated preference is met
-  partial  at least one is met
-  none     no stated preference is met -> never recommended, but listed
-
-Tiers, default policy "confirmed_first":
-  1 strong + confirmed     2 partial + confirmed
-  3 strong + unconfirmed   4 partial + unconfirmed
-Policy "fit_first" swaps tiers 2 and 3, so a strong but unconfirmed role
-outranks a confirmed partial one. This is the main trade-off in the design.
-"""
+"""Rank viable roles using the configured fit and feasibility policy."""
 from dataclasses import dataclass, field
 
 from . import concepts as C

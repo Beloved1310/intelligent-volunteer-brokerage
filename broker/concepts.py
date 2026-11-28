@@ -1,18 +1,4 @@
-"""Concept map: links different wordings of the same activity to one shared concept.
-
-This is the part that handles "similar interests described in different words".
-It is deliberately a readable list, not a trained model, so the panel can see
-exactly why a role matched and can add a phrase and watch the result change.
-
-Design decisions
-- Only the opportunity's title and 'involves' text are scanned. The 'when and
-  where' field is not, so the delivery mode "online" is never mistaken for the
-  activity "digital support".
-- For the same reason, the bare word "online" is not a digital-support phrase;
-  "get online" and "online forms" are, because they describe what the volunteer does.
-- Every match keeps the phrase that triggered it, so explanations can quote it
-  and a coordinator can challenge it.
-"""
+"""Map volunteer and role phrases to shared activity concepts."""
 import re
 
 CONCEPTS = {

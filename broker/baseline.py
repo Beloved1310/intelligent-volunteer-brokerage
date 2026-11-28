@@ -1,11 +1,4 @@
-"""Two simple alternatives, used only for comparison.
-
-1. keyword_search: literal search for the volunteer's own words in the listing
-   text, ranked by number of hits. No constraints, no synonyms.
-2. filter_only: availability, mode and distance filters, no ranking by fit.
-   A missing distance is treated as a pass, which is how a basic filter that
-   ignores blank fields behaves.
-"""
+"""Simple search and filter baselines used to compare with the broker."""
 import re
 
 from .filters import PASS, check_availability, check_distance, check_mode

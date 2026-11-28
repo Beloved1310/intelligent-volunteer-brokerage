@@ -1,13 +1,5 @@
 #!/usr/bin/env python3
-"""Developer harness: replay a scripted journey through the brokerage pipeline.
-
-The interface is app.py (a local web page). This prints the same output in the
-terminal, which is handy for checking the pipeline without a browser.
-
-    python simulate.py                    # list scenarios
-    python simulate.py case_a_to_b        # replay one
-    python simulate.py case_a_to_b --json # the JSON an interface would consume
-"""
+"""Replay a saved journey in the terminal. Run without a scenario name to list journeys; use --json for structured output."""
 import argparse
 import json
 from pathlib import Path

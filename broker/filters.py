@@ -1,9 +1,4 @@
-"""Hard constraints. Each check returns PASS, FAIL or UNKNOWN, never a guessed pass.
-
-A role that FAILS any check is excluded before ranking.
-A role with any UNKNOWN check can still be shown, but it is labelled
-"needs a check" and the coordinator is told exactly what to confirm.
-"""
+"""Check hard requirements and flag facts that need confirmation."""
 from dataclasses import dataclass
 
 PASS, FAIL, UNKNOWN = "pass", "fail", "unknown"

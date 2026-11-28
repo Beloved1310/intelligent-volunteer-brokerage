@@ -1,9 +1,4 @@
-"""Turns an Evaluation into two short reasons built only from the logic's own evidence.
-
-- For the volunteer: why this role fits, and when and where it is.
-- For the coordinator: what is confirmed, what still needs checking, any clash.
-No sentence here states a fact that is not in the record or the volunteer's input.
-"""
+"""Build volunteer and coordinator explanations from recorded evidence and check results."""
 from . import concepts as C
 from .filters import DAY_NAMES, FAIL, UNKNOWN, miles
 

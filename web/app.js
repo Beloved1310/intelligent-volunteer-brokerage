@@ -1,7 +1,5 @@
 "use strict";
-// Presentation only. The page keeps the journey as a list of actions, sends it to
-// /api/run, and renders what the brokerage engine returns. Every status, reason and
-// ranking on the page comes from the server; the page makes no matching decision.
+// Render the journey returned by /api/run; matching, statuses and ranking stay on the server.
 
 const CHECKS = ["availability", "mode", "distance", "eligibility"];
 const STAGES = [
