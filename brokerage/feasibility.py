@@ -3,7 +3,7 @@ from __future__ import annotations
 
 from typing import Dict, List
 
-from .knowledge import label
+from .concepts import label
 from .domain import (BASIS_NOT_LISTED, BASIS_VERIFIED, CONFIRMED, CRED_CLAIMED, CRED_NOT_HELD,
                      CRED_UNKNOWN, CRED_VERIFIED, CREDENTIAL_PREFIX, DAY_NAMES, DERIVED, FAIL,
                      INFEASIBLE, NEEDS_CHECKING, PASS, UNKNOWN, UNRECOGNISED, ConstraintCheck,

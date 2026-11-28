@@ -8,7 +8,7 @@ from .domain import (BASIS_NOT_LISTED, BASIS_VERIFIED, CRED_CLAIMED, CRED_NOT_HE
                      CRED_VERIFIED, CREDENTIAL_PREFIX, DERIVED, FAIL, FIT_LABELS, INFERRED, MATCH_LABELS,
                      NO_REL, PASS, PREFERENCE_PREFIX, AVOID_PREFIX, RELEVANT_UNCERTAIN, STATUS_LABELS, UNCONFIRMED_CREDENTIALS,
                      UNKNOWN, BrokerageResult, MatchEvaluation, Recommendation, VolunteerNeeds, format_miles)
-from .knowledge import is_activity, label
+from .concepts import is_activity, label
 from .ranking import POLICIES
 from .wording import FIELD_LABELS, availability_phrase, source_text, value_text
 

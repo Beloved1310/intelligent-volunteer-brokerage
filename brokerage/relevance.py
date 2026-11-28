@@ -3,7 +3,7 @@ from __future__ import annotations
 
 from typing import Dict, List, Optional
 
-from .knowledge import DEFAULT_MAP, ConceptMap
+from .concepts import DEFAULT_MAP, ConceptMap
 from .domain import (CASE_FILE, NO_REL, STRONG_REL, WEAK_REL, Bridge, Conflict, Opportunity,
                      Relevance, VolunteerNeeds)
 

@@ -4,7 +4,7 @@ from __future__ import annotations
 import re
 from typing import Dict, List
 
-from .knowledge import label
+from .concepts import label
 from .domain import (FIT_LABELS, MATCH_LABELS, NOT_RELEVANT, RELEVANT_INFEASIBLE,
                      RELEVANT_UNCERTAIN, STATUS_LABELS, BrokerageResult,
                     Opportunity)

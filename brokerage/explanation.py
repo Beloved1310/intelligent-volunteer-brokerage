@@ -5,7 +5,7 @@ from .domain import (DAY_NAMES, DERIVED, FEASIBILITY_LABELS, FIT_LABELS, MATCH_L
                      STATUS_LABELS, RELEVANT_UNCERTAIN,
                      STRONG_AND_FEASIBLE, WEAK_AND_FEASIBLE, Explanation, MatchEvaluation,
                      Opportunity, format_miles, lower_first)
-from .knowledge import label
+from .concepts import label
 
 VOLUNTEER_HEADINGS = {STRONG_AND_FEASIBLE: "A strong match for you",
                       WEAK_AND_FEASIBLE: "A possible match",

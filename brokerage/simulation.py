@@ -7,8 +7,10 @@ from typing import Any, Dict, List, Optional
 from .baseline import compare_with_brokerage
 from .story import transition_view
 from .views import AUDIENCES, present
-from .interpret import apply_correction, interpret
-from .knowledge import ConceptMap, label, load_catalogue
+from .corrections import apply_correction
+from .interpret import interpret
+from .catalogue import load_catalogue
+from .concepts import ConceptMap, label
 from .domain import BrokerageResult, Opportunity, VolunteerNeeds
 from .pipeline import broker, ranking_under
 from .retrieval import Retriever

@@ -7,7 +7,7 @@ import unittest
 from pathlib import Path
 
 from brokerage import Session, load_catalogue
-from brokerage.evaluation import load_scenarios
+from brokerage.claims import load_scenarios
 
 ROOT = Path(__file__).resolve().parent.parent
 CATALOGUE = load_catalogue()

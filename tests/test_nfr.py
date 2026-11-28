@@ -13,8 +13,9 @@ from pathlib import Path
 
 from brokerage import (BrokerageService, ConceptMap, JsonCatalogue, Retrieval, Session, broker,
                        interpret, load_catalogue, present, run_scenario)
-from brokerage.evaluation import evaluate_all, load_scenarios
-from brokerage.knowledge import DEFAULT_MAP, load_raw_catalogue, parse_opportunity
+from brokerage.claims import evaluate_all, load_scenarios
+from brokerage.catalogue import load_raw_catalogue, parse_opportunity
+from brokerage.concepts import DEFAULT_MAP
 from brokerage.decision_support import score_breakdown
 from brokerage.domain import (INFEASIBLE, MATCH_LABELS, NOT_RECORDED, NOT_RELEVANT, PASS,
                              RELEVANT_INFEASIBLE, REQUIREMENT_FIELDS)
@@ -182,27 +183,33 @@ class NFR5_SeparationOfConcerns(unittest.TestCase):
     # Each layer may import only the layers listed (relative imports inside brokerage/).
     ALLOWED = {
         "domain": set(),
+        "paths": set(),                       # where data/ is; nothing else
         "schema": set(),
-        "knowledge": {"domain", "schema"},
-        "cases": {"domain", "knowledge", "schema"},
-        "interpret": {"domain", "knowledge"},
-        "retrieval": {"domain", "knowledge"},
-        "feasibility": {"domain", "knowledge"},
-        "relevance": {"domain", "knowledge"},
+        "concepts": {"domain", "paths"},      # the concept map: wording -> concepts
+        "catalogue": {"domain", "concepts", "paths", "schema"},   # records -> Opportunity
+        "cases": {"domain", "paths", "schema"},
+        # The stages see the concept map, never the catalogue: they are given opportunities.
+        "interpret": {"domain", "concepts"},
+        "corrections": {"domain", "concepts"},   # nobody's words; independent of interpret
+        "retrieval": {"domain", "concepts"},
+        "feasibility": {"domain", "concepts"},
+        "relevance": {"domain", "concepts"},
         "uncertainty": {"domain"},
-        "ranking": {"domain", "knowledge"},
-        "explanation": {"domain", "knowledge"},
-        "decision_support": {"domain", "knowledge"},
+        "ranking": {"domain", "paths"},
+        "explanation": {"domain", "concepts"},
+        "decision_support": {"domain", "concepts"},
         "wording": {"domain"},
-        "story": {"domain", "knowledge", "ranking", "decision_support", "wording"},
-        "views": {"domain", "knowledge", "ranking", "decision_support", "story", "wording"},
-        "baseline": {"domain", "knowledge"},
-        "pipeline": {"domain", "knowledge", "retrieval", "feasibility", "relevance", "uncertainty",
-                     "ranking", "explanation", "decision_support"},
-        "simulation": {"domain", "knowledge", "interpret", "retrieval", "pipeline", "ranking",
-                       "views", "story", "baseline"},
-        "evaluation": {"domain", "knowledge", "simulation", "views"},
-        "service": {"domain", "evaluation", "views", "knowledge", "ranking", "simulation", "cases"},
+        "story": {"domain", "concepts", "ranking", "decision_support", "wording"},
+        "views": {"domain", "concepts", "ranking", "decision_support", "story", "wording"},
+        "baseline": {"domain", "concepts"},
+        "pipeline": {"domain", "concepts", "catalogue", "retrieval", "feasibility", "relevance",
+                     "uncertainty", "ranking", "explanation", "decision_support"},
+        "simulation": {"domain", "concepts", "catalogue", "interpret", "corrections", "retrieval",
+                       "pipeline", "ranking", "views", "story", "baseline"},
+        "claims": {"domain", "concepts", "paths", "simulation", "views"},
+        "evaluation": {"domain", "concepts", "catalogue", "paths", "simulation", "views", "claims"},
+        "service": {"domain", "paths", "concepts", "catalogue", "cases", "ranking", "simulation",
+                    "views", "claims", "evaluation"},
     }
 
     def test_relevance_feasibility_and_ranking_are_independent(self):

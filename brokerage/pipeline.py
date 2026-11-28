@@ -8,7 +8,8 @@ from .domain import (NOT_RELEVANT, RELEVANT_INFEASIBLE, BrokerageResult, MatchEv
                      Opportunity, Recommendation, Retrieval, VolunteerNeeds, match_level_of)
 from .explanation import explain
 from .feasibility import check_feasibility
-from .knowledge import ConceptMap, load_catalogue
+from .catalogue import load_catalogue
+from .concepts import ConceptMap
 from .ranking import DEFAULT_POLICY, MAX_RECOMMENDATIONS, order, rank
 from .relevance import assess_relevance
 from .retrieval import ConceptRetriever, Retriever

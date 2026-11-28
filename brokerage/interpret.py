@@ -2,16 +2,12 @@
 from __future__ import annotations
 
 import copy
-import math
 import re
-from typing import Dict, Iterable, List, Optional, Set, Tuple
+from typing import Dict, List, Optional, Set, Tuple
 
-from .knowledge import DEFAULT_MAP, ConceptMap, label
-from .domain import (AVOID_PREFIX, CORRECTED, CRED_CLAIMED, CRED_NOT_HELD, CRED_UNKNOWN, CRED_VERIFIED,
-                     CREDENTIAL_PREFIX, CREDENTIAL_STATUSES, HEDGED_WEIGHT, INFERRED, PERIODS,
-                     PREFERENCE_PREFIX,
-                     SCENARIO_CONTROL, STATED, VERIFIED, WEEK, Evidence, Preference, Requirement,
-                     VolunteerNeeds)
+from .concepts import DEFAULT_MAP, ConceptMap
+from .domain import (CRED_CLAIMED, CRED_NOT_HELD, CRED_UNKNOWN, HEDGED_WEIGHT, INFERRED, PERIODS,
+                     STATED, WEEK, Evidence, Preference, Requirement, VolunteerNeeds, in_order)
 
 # ---- vocabulary ----------------------------------------------------------
 
@@ -101,11 +97,6 @@ def _clauses(segment: str) -> List[str]:
     return [c.strip() for c in re.split(r",\s*", segment) if c.strip()]
 
 
-def _ordered(values: Iterable[str], universe: Tuple[str, ...]) -> Tuple[str, ...]:
-    vs = set(values)
-    return tuple(v for v in universe if v in vs)
-
-
 # ---- rules ---------------------------------------------------------------
 
 def _availability(segs, prior: Optional[Requirement], terms, universe, rule) -> Tuple[Optional[Requirement], Set[int]]:
@@ -133,7 +124,7 @@ def _availability(segs, prior: Optional[Requirement], terms, universe, rule) -> 
     else:
         return Requirement(None, STATED, evidence,
                     note="They said what they cannot do, but not what they can."), used
-    return Requirement(_ordered(value - neg, universe), STATED, evidence, note), used
+    return Requirement(in_order(value - neg, universe), STATED, evidence, note), used
 
 
 def _number(word: str) -> float:
@@ -307,85 +298,3 @@ def interpret(statement: str, prior: Optional[VolunteerNeeds] = None,
             used.add(i)
     profile.unused = [s for i, s in enumerate(sentences) if i not in used]
     return profile
-
-
-# ---- corrections ---------------------------------------------------------
-
-EDITED = "Set in the scenario controls, not said by the volunteer."
-
-
-def _in_universe(field_name: str, value, universe: Tuple[str, ...]) -> Tuple[str, ...]:
-    """Days or periods, in canonical order. An unknown name is an error, never dropped."""
-    if isinstance(value, str) or not isinstance(value, (list, tuple)):
-        raise ValueError(f"{field_name} must be a list, for example {list(universe[:2])}")
-    unknown = [v for v in value if v not in universe]
-    if unknown:
-        raise ValueError(f"Unknown {field_name} {unknown}; choose from {list(universe)}")
-    return _ordered(value, universe)
-
-
-def _miles(value) -> float:
-    miles = float(value)
-    if not math.isfinite(miles) or miles < 0:
-        raise ValueError(f"max_distance_miles must be zero or more, not {value!r}")
-    return miles
-
-
-def _weight(concept: str, value) -> float:
-    weight = float(value)
-    if not math.isfinite(weight) or weight <= 0:
-        raise ValueError(f"The weight for {concept!r} must be above zero (or null to remove it)")
-    return weight
-
-
-def _known_concept(concept: str, cmap: ConceptMap, activities_only: bool = False) -> str:
-    known = cmap.concepts if activities_only else {**cmap.concepts, **cmap.mode_preferences}
-    if concept not in known:
-        raise ValueError(f"Unknown concept {concept!r}; choose from {sorted(known)}")
-    return concept
-
-
-def apply_correction(profile: VolunteerNeeds, field_name: str, value,
-                     cmap: Optional[ConceptMap] = None) -> VolunteerNeeds:
-    """Copy the needs and apply one validated correction. Invalid fields or values raise ValueError."""
-    cmap = cmap or DEFAULT_MAP
-    p = copy.deepcopy(profile)
-    # No quote: nobody said this. Keeps "what the volunteer said" clean (four-layer rule).
-    ev = [Evidence("", "scenario control", origin=SCENARIO_CONTROL)]
-    if field_name.startswith(CREDENTIAL_PREFIX):
-        name = field_name[len(CREDENTIAL_PREFIX):]
-        if value is not None and value not in CREDENTIAL_STATUSES:
-            raise ValueError(f"Unknown credential status {value!r}; choose from "
-                             f"{list(CREDENTIAL_STATUSES)} or null")
-        source = VERIFIED if value == CRED_VERIFIED else CORRECTED
-        note = "Confirmed by a coordinator." if value == CRED_VERIFIED else EDITED
-        p.credentials[name] = Requirement(value, source, ev, note)
-    elif field_name.startswith(PREFERENCE_PREFIX):
-        concept = _known_concept(field_name[len(PREFERENCE_PREFIX):], cmap)
-        if value is None:
-            p.preferences.pop(concept, None)
-        else:
-            p.preferences[concept] = Preference(concept, _weight(concept, value), CORRECTED, ev)
-            p.avoid.pop(concept, None)
-    elif field_name.startswith(AVOID_PREFIX):
-        concept = _known_concept(field_name[len(AVOID_PREFIX):], cmap, activities_only=True)
-        if value is None:
-            p.avoid.pop(concept, None)
-        else:
-            p.avoid[concept] = Preference(concept, 1.0, CORRECTED, ev,
-                                          note=f"Ruled out {label(concept)} (edited).")
-            p.preferences.pop(concept, None)
-    elif field_name in ("days", "periods"):
-        universe = WEEK if field_name == "days" else PERIODS
-        days_or_periods = None if value is None else _in_universe(field_name, value, universe)
-        p.requirements[field_name] = Requirement(days_or_periods, CORRECTED, ev, EDITED)
-    elif field_name in ("online", "in_person"):
-        if value is not None and not isinstance(value, bool):
-            raise ValueError(f"{field_name} must be true, false or null, not {value!r}")
-        p.requirements[field_name] = Requirement(value, CORRECTED, ev, EDITED)
-    elif field_name == "max_distance_miles":
-        miles = None if value is None else _miles(value)
-        p.requirements[field_name] = Requirement(miles, CORRECTED, ev, EDITED)
-    else:
-        raise ValueError(f"Unknown profile field: {field_name}")
-    return p

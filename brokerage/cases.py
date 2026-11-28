@@ -6,7 +6,7 @@ from functools import lru_cache
 from typing import Any, Dict, List, Optional
 
 from .domain import PERIODS, REQUIREMENT_FIELDS, WEEK, VolunteerNeeds
-from .knowledge import DATA
+from .paths import DATA
 from .schema import check
 
 CASE_FILES = {"A": DATA / "case_a.json", "B": DATA / "case_b.json"}

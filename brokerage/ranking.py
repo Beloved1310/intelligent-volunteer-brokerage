@@ -6,7 +6,7 @@ from typing import Any, Callable, Dict, List, Optional, Tuple
 
 from .domain import (FEASIBILITY_LABELS, NOT_RELEVANT, RELEVANT_INFEASIBLE, UNKNOWN,
                      MatchEvaluation, RankingDecision)
-from .knowledge import DATA
+from .paths import DATA
 
 DEFAULT_POLICY_FILE = DATA / "ranking_policy.json"
 

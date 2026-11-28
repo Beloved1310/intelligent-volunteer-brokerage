@@ -10,10 +10,10 @@ from http.server import ThreadingHTTPServer
 
 import app
 from brokerage import BrokerageService, Session, interpret, load_catalogue
-from brokerage import evaluation
+from brokerage import claims
 from brokerage.cases import load_case
 from brokerage.domain import CREDENTIAL_STATUSES
-from brokerage.interpret import apply_correction
+from brokerage.corrections import apply_correction
 from brokerage.pipeline import broker, ranking_under
 from brokerage.simulation import ACTIONS, run_scenario
 
@@ -134,9 +134,9 @@ class ResultGroupsArePartitions(unittest.TestCase):
 
 class EvaluationRegistry(unittest.TestCase):
     def test_every_key_has_a_checker_and_is_documented(self):
-        self.assertEqual(evaluation.KNOWN_KEYS, frozenset(evaluation.CHECKERS))
-        for key in evaluation.CHECKERS:
-            self.assertIn(key, evaluation.__doc__, f"{key} is not documented")
+        self.assertEqual(claims.KNOWN_KEYS, frozenset(claims.CHECKERS))
+        for key in claims.CHECKERS:
+            self.assertIn(key, claims.__doc__, f"{key} is not documented")
 
 
 class ServerRobustness(unittest.TestCase):

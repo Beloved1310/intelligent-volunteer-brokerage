@@ -4,7 +4,8 @@ import argparse
 import json
 import sys
 
-from brokerage.evaluation import evaluate_all, run_tests
+from brokerage.claims import evaluate_all
+from brokerage.evaluation import run_tests
 
 
 def main():

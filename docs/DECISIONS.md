@@ -105,6 +105,7 @@ The entries are in the order the decisions were made and link to the commit that
 | D-81 | Husky git hooks enforce the pre-commit rule | Amended by D-83 | Repository tooling |
 | D-82 | A web application only: remove the command line and the original engine | Accepted | Web application |
 | D-83 | A pre-push hook runs the frontend build and the browser check | Accepted | Repository tooling |
+| D-84 | Split modules by job, not by length | Accepted | Code structure |
 
 ---
 
@@ -1089,6 +1090,27 @@ The entries are in the order the decisions were made and link to the commit that
   - A Python-only push takes about 1 second, and a push with frontend changes takes about 20 seconds.
   - Without Chrome, the hook skips only the browser check, and says so.
   - This is a local stand-in for CI, not a replacement. The "Interface check in CI" open question still stands.
+
+### D-84 · Split modules by job, not by length
+`Accepted` · commit: (to be added)
+
+- **Context.** The question was whether to split the code until files average about 100 lines. The frontend already averages about 45 lines a file, and the Python engine about 180, with most modules being one pipeline stage. A line target would split code that changes together, so one change would touch several files. Three modules did hold two jobs each, with different reasons to change:
+  - `knowledge.py` held the concept map (how wording is matched) and the catalogue (how records are loaded and parsed). It also defined the `data/` path, so `ranking` and `cases` imported the concept-map module just to find a folder.
+  - `evaluation.py` held both the scenario-claim checkers and the evaluation panel.
+  - `interpret.py` held both reading the volunteer's words and applying corrections made in the controls, which are nobody's words.
+- **Decision.** Split each one by job; leave everything else as it is.
+  - `knowledge.py` becomes:
+    - `concepts.py`: stemming, `ConceptMap`, `label`
+    - `catalogue.py`: `parse_opportunity`, `CatalogueSource`, `JsonCatalogue`
+    - `paths.py`: only `DATA`
+  - `evaluation.py` becomes `claims.py` (the checker registry, `check_step` and the scenario run) and `evaluation.py` (the panel). The panel's use of the private `_rec` became the public `recommendation_for`.
+  - `interpret.py` keeps the reading; `corrections.py` takes `apply_correction` and its validators. The shared ordering helper moved to `domain.in_order`, so the two modules don't depend on each other.
+  - The layering table in `NFR5_SeparationOfConcerns` names each new module. It's tighter than before: the matching stages may use the concept map but not the catalogue, so only the pipeline, the simulation and the service load data. `interpret` and `corrections` may not import each other.
+- **Alternatives.**
+  - *Split to a line target.* Size is a hint about where to look, not the rule. `feasibility.py` (205 lines) is four checks that always change together, and splitting it would scatter one rule across files.
+  - *Split `domain.py` (about 500 lines).* It is one job, the shared vocabulary and data model, and holds no logic. Almost every module imports it, so splitting it would add imports everywhere for no gain in clarity.
+  - *Keep `knowledge.py` as a shim that re-exports the new modules.* Nothing outside the repo imports it, and a shim would keep two names for one thing.
+- **Consequences.** No behaviour changed: all 182 tests, 71 scenario claims and the browser check pass. Code that imported from `brokerage.knowledge`, from `brokerage.evaluation` (for the claims), or `apply_correction` from `brokerage.interpret` now imports from the new modules. Every caller in the repo was updated.
 
 ---
 

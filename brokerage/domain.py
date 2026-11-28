@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, field, is_dataclass
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Any, Dict, Iterable, List, Optional, Tuple
 
 # ---- check outcomes and feasibility ----------------------------------------
 
@@ -131,6 +131,12 @@ DAY_NAMES = {"Mon": "Monday", "Tue": "Tuesday", "Wed": "Wednesday", "Thu": "Thur
              "Fri": "Friday", "Sat": "Saturday", "Sun": "Sunday"}
 PERIODS = ("morning", "afternoon", "daytime", "evening")
 REQUIREMENT_FIELDS = ("days", "periods", "online", "in_person", "max_distance_miles")
+
+
+def in_order(values: Iterable[str], universe: Tuple[str, ...]) -> Tuple[str, ...]:
+    """The values that appear in `universe` (such as WEEK or PERIODS), in its order."""
+    chosen = set(values)
+    return tuple(v for v in universe if v in chosen)
 
 
 def format_miles(n: float) -> str:

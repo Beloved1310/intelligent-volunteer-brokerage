@@ -9,7 +9,7 @@ from .domain import (CONFIRMED, CORRECTED, CRED_CLAIMED, CRED_NOT_HELD, CRED_VER
                      REQUIREMENT_FIELDS, UNCONFIRMED_CREDENTIALS, VERIFIED, WEEK, BrokerageResult,
                      MatchEvaluation, Opportunity, Recommendation, VolunteerNeeds, evidence_kind,
                      format_miles, lower_first, to_jsonable)
-from .knowledge import is_activity, label, opportunity_concepts
+from .concepts import is_activity, label, opportunity_concepts
 from .ranking import POLICIES, TIE_BREAKS
 from .story import design_examples, heard_view, story_view
 from .wording import FIELD_LABELS, days_text, value_text

@@ -6,7 +6,8 @@ import copy
 import unittest
 
 from brokerage import BrokerageService, broker, interpret, load_catalogue, present
-from brokerage.evaluation import check_step, load_evaluation_tests, run_test, run_tests
+from brokerage.claims import check_step
+from brokerage.evaluation import load_evaluation_tests, run_test, run_tests
 from brokerage.simulation import run_scenario
 
 SPEC = load_evaluation_tests()

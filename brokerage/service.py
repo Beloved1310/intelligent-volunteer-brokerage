@@ -6,8 +6,11 @@ from typing import Any, Dict, List, Optional, Sequence
 
 from .cases import check_against_case, load_case
 from .domain import CREDENTIAL_STATUSES, HEDGED_WEIGHT, PERIODS, WEEK
-from .evaluation import evaluate_all, load_evaluation_tests, load_scenarios, run_tests
-from .knowledge import DATA, DEFAULT_MAP, CatalogueSource, JsonCatalogue, parse_opportunity
+from .claims import evaluate_all, load_scenarios
+from .evaluation import load_evaluation_tests, run_tests
+from .catalogue import CatalogueSource, JsonCatalogue, parse_opportunity
+from .concepts import DEFAULT_MAP
+from .paths import DATA
 from .ranking import DEFAULT_POLICY, POLICIES, TIE_BREAK_ORDER, check_policy
 from .simulation import check_audience, run_scenario
 from .views import AUDIENCES, AVAILABILITY_PRESETS, DISTANCE_PRESETS, opportunity_view

@@ -11,7 +11,8 @@ from pathlib import Path
 
 from brokerage.cases import CASE_FILES, load_case, validate_case
 from brokerage.domain import CREDENTIAL_STATUSES, PERIODS, WEEK
-from brokerage.knowledge import DATA, JsonCatalogue, load_raw_catalogue, parse_opportunity
+from brokerage.catalogue import JsonCatalogue, load_raw_catalogue, parse_opportunity
+from brokerage.paths import DATA
 from brokerage.schema import SCHEMAS, SchemaError, _check_keywords, load_schema, problems
 
 ROOT = Path(__file__).resolve().parent.parent

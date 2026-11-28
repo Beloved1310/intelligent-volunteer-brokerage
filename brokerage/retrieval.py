@@ -4,7 +4,7 @@ from __future__ import annotations
 from typing import List, Optional, Protocol
 
 from .domain import Opportunity, Retrieval, VolunteerNeeds
-from .knowledge import DEFAULT_MAP, ConceptMap, label
+from .concepts import DEFAULT_MAP, ConceptMap, label
 
 
 class Retriever(Protocol):

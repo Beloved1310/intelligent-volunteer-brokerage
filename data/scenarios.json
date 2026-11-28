@@ -1,5 +1,5 @@
 {
-  "_about": "Repeatable evaluation scenarios (NFR14). Each is a list of actions a panel member could take; the same brokerage logic reruns after every step. 'expect' states what that step must produce, and brokerage/evaluation.py checks it. Scenario changes only change inputs; there is no scenario-specific code.",
+  "_about": "Repeatable evaluation scenarios (NFR14). Each is a list of actions a panel member could take; the same brokerage logic reruns after every step. 'expect' states what that step must produce, and brokerage/claims.py checks it. Scenario changes only change inputs; there is no scenario-specific code.",
   "scenarios": [
     {
       "id": "volunteer_story",

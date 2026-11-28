@@ -8,7 +8,8 @@ from pathlib import Path
 
 from brokerage import Session, broker, interpret, load_catalogue, present, run_scenario
 from brokerage.baseline import compare_with_brokerage, keyword_search
-from brokerage.knowledge import find_concepts, load_raw_catalogue
+from brokerage.catalogue import load_raw_catalogue
+from brokerage.concepts import find_concepts
 from brokerage.domain import (CONFIRMED, DERIVED, INFERRED, NEEDS_CHECKING, NOT_RELEVANT, RECORD,
                              RELEVANT_INFEASIBLE, RELEVANT_UNCERTAIN, STRONG_AND_FEASIBLE,
                              UNKNOWN, WEAK_AND_FEASIBLE)

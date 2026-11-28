@@ -42,14 +42,18 @@ Around the pipeline:
 
 | Module | Job |
 |---|---|
-| [knowledge.py](brokerage/knowledge.py) | Loads the concept map from `data/concepts.json`, provides the catalogue source (`CatalogueSource`, `JsonCatalogue`) and parses each record into its two layers. |
+| [concepts.py](brokerage/concepts.py) | The concept map from `data/concepts.json`: stems both sides' wording and finds the shared concepts, quoting the words found. |
+| [catalogue.py](brokerage/catalogue.py) | The catalogue source (`CatalogueSource`, `JsonCatalogue`), and parsing each record into its two layers, with provenance on every attribute. |
+| [paths.py](brokerage/paths.py) | Where `data/` is, so no module imports another just to find it. |
+| [corrections.py](brokerage/corrections.py) | Applies one correction made in the controls. Kept apart from `interpret.py`, because a correction is nobody's words; invalid values are refused (D-78). |
 | [schema.py](brokerage/schema.py) | Checks the case files and the catalogue against the JSON Schemas in `data/schemas/` when they are loaded, and names every problem it finds. Standard library only (D-80). |
 | [simulation.py](brokerage/simulation.py) | A journey is a replayable list of actions. Every action produces new `VolunteerNeeds`, reruns the same pipeline, and records a diff that names its cause. |
 | [views.py](brokerage/views.py) | Shapes a result for one audience (volunteer, coordinator or panel) and builds the decision trace and the four-layer evidence view. Formatting only. |
 | [story.py](brokerage/story.py) | The panel's narrative: what the broker heard, how each role was checked, the recommendations, the A → B transition and live design examples. Formatting only. |
 | [wording.py](brokerage/wording.py) | Plain-language text for volunteer values and their sources, shared by `views` and `story`. |
 | [baseline.py](brokerage/baseline.py) | A naive keyword search on the same input, for comparison. |
-| [evaluation.py](brokerage/evaluation.py) | Replays `data/scenarios.json` and checks each step's stated expectations. |
+| [claims.py](brokerage/claims.py) | Replays `data/scenarios.json` and checks each step's stated expectations, one registered checker per key. |
+| [evaluation.py](brokerage/evaluation.py) | The evaluation panel: runs `data/evaluation_tests.json` and writes each test's *actual* behaviour from the system's output. |
 | [service.py](brokerage/service.py) | The only entry point the presentation layer uses. |
 
 The allowed dependencies are tested ([tests/test_nfr.py](tests/test_nfr.py), `NFR5_SeparationOfConcerns`):
@@ -126,7 +130,7 @@ The page sends the journey (a list of actions) to `POST /api/run`. Each correcti
 
 ## Evaluation: does the logic behave as designed?
 
-[brokerage/evaluation.py](brokerage/evaluation.py) runs two kinds of evaluation, both from data:
+Two kinds of evaluation run, both from data: [brokerage/evaluation.py](brokerage/evaluation.py) runs the panel and [brokerage/claims.py](brokerage/claims.py) checks the scenario claims.
 
 | | Purpose | Source |
 |---|---|---|
@@ -159,7 +163,7 @@ Three rules keep the panel honest:
 |---|---|---|
 | 1 Capture needs | `Session.describe`; the volunteer view's input | Plain text. A later statement updates the needs rather than replacing them. |
 | 2 Interpret needs | [interpret.py](brokerage/interpret.py) → `VolunteerNeeds` | Hard requirements, preferences and unknowns are kept separate. Inferences are labelled. Unused sentences are shown. |
-| 3 Two-layer opportunities | `knowledge.parse_opportunity`, `Attribute` | The record is kept verbatim. Each attribute has provenance. A test checks the parser against the hand transcription. |
+| 3 Two-layer opportunities | `catalogue.parse_opportunity`, `Attribute` | The record is kept verbatim. Each attribute has provenance. A test checks the parser against the hand transcription. |
 | 4 Plausible retrieval | [retrieval.py](brokerage/retrieval.py) | Concept matching on word stems, so "individually with technology" reaches "individually to get online". It proposes and never decides. |
 | 5 Hard feasibility | [feasibility.py](brokerage/feasibility.py) | Availability, mode, distance, eligibility and ruled-out activities. A gap is UNKNOWN, never PASS. |
 | 6 Preference fit | [relevance.py](brokerage/relevance.py) | Supported, not supported, conflicts. It never overrides a failed check. |
