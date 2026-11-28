@@ -320,3 +320,8 @@ q { color: var(--muted); font-style: italic; }
 .review-detail { margin-bottom: 0; }
 .review-detail h2 { font-size: 1.15rem; margin: 0; }
 @media (max-width: 760px) { .review-layout { grid-template-columns: minmax(0, 1fr); } }
+
+/* ---- Before the volunteer's request: results pages wait (D-91) ---- */
+.main-nav a.waiting { color: var(--quiet); }
+.nav-wait { margin-left: 8px; font-size: 0.72rem; font-weight: 600; color: var(--quiet); background: var(--quiet-bg); border-radius: 999px; padding: 1px 7px; }
+.card.waiting { border-style: dashed; background: var(--surface-2); }

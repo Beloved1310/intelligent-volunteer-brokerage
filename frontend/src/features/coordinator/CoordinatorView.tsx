@@ -1,30 +1,17 @@
 "use client";
-// The coordinator's page (D-88): empty until a volunteer has asked for something, then the
-// volunteer's needs, every opportunity to choose from, and what to do about the chosen one.
+// The coordinator's page (D-88): the volunteer's needs, every opportunity to choose from, and what
+// to do about the chosen one. Before any request, <Ready> shows the shared empty state (D-91).
 // It reads only the coordinator's payload (D-89). Everything shown is the engine's; the page only
 // groups it and remembers which one is open.
-import Link from "next/link";
 import { useState } from "react";
-import { Card } from "@/components/ui/Card";
-import { useBroker, useCoordinatorStep, useMeta } from "@/state/BrokerProvider";
+import { useCoordinatorStep, useMeta } from "@/state/BrokerProvider";
 import { OpportunityDetail } from "./OpportunityDetail";
 import { OpportunityList } from "./OpportunityList";
 import { PolicyPanel } from "./PolicyPanel";
 import { VolunteerSummary } from "./VolunteerSummary";
 import { opportunitiesOf } from "./opportunities";
 
-function NothingYet() {
-  return (
-    <Card title="No volunteer to review yet">
-      <p>When a volunteer sends their request, their matches appear here, with what to confirm and who to ask before referral.</p>
-      <Link className="btn primary" href="/input">Go to the volunteer request</Link>
-    </Card>
-  );
-}
-
 export function CoordinatorView() {
-  const { hasVolunteerInput } = useBroker();
-  if (!hasVolunteerInput) return <NothingYet />;
   return <Review />;
 }
 

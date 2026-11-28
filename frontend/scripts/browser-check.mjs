@@ -5,11 +5,12 @@
 //
 // It drives a real page through the flows most likely to break:
 //   0. the required framing is visible on the home page (D-87)
-//   1. applying Case B explains the change
-//   2. the coordinator page is empty until the volunteer asks, then lets them pick an opportunity (D-88),
-//      and only the coordinator can verify a clearance (D-89)
-//   3. a failed run keeps the form in place and says why
-//   4. an unreachable broker offers Try again, which recovers
+//   1. results pages wait until the volunteer sends a request (D-91); the volunteer can't verify
+//      their own clearance (D-89)
+//   2. the coordinator page lets them pick an opportunity, and only it can verify (D-88, D-89)
+//   3. applying Case B explains the change; Start over empties the journey
+//   4. a failed run keeps the form in place and says why
+//   5. an unreachable broker offers Try again, which recovers
 // Needs Node 20+ and a local Chrome or Chromium.
 import { spawn } from "node:child_process";
 import { mkdtempSync, readFileSync, rmSync } from "node:fs";
@@ -75,27 +76,46 @@ const home = await evaluate("document.querySelector('main').innerText");   // in
 const missing = phrases.filter((p) => !home.includes(p));
 check(`home page shows all ${phrases.length} required framing phrases`, missing.length === 0, missing.join("; "));
 
-// 1. Case B through the page: before/after, and next steps read as complete instructions.
-await send("Page.navigate", { url: `${BASE}/change` });
-await until("[...document.querySelectorAll('button')].some(b => b.innerText.includes('Apply this change'))");
-check("Apply this change clicked", await clickButton("Apply this change"));
-check("transition shown", await until("document.querySelector('main').innerText.includes('Why it changed')"));
-await evaluate("document.querySelectorAll('details').forEach(d => d.open = true)");
-const changeText = await text();
-check("Digital access buddy explained as no longer possible", /Digital access buddy dropped out/.test(changeText));
-check("change page sends coordinators to their page", await evaluate("!!document.querySelector('main a[href=\"/coordinator\"]')") && !changeText.includes("next steps"));
-check("still-unknown list comes from the engine", /Form-filling volunteer: .*distance/i.test(changeText));
+/** Send the volunteer's request from the request page, as a person would, and wait for the result. */
+async function sendRequest() {
+  await send("Page.navigate", { url: `${BASE}/input` });
+  await until("!!document.querySelector('#statement')");
+  await sleep(500);
+  await evaluate("document.querySelector('form').requestSubmit()");
+  return until("location.pathname.startsWith('/understood') && !!document.querySelector('.heard')");
+}
+/** Move to a page through the app's own links (opening a menu if needed). A full reload would
+ *  start a new, empty journey (D-91). */
+async function goTo(href) {
+  const sel = JSON.stringify(`.main-nav a[href="${href}"]`);
+  if (!(await evaluate(`!!document.querySelector(${sel})`))) {
+    await evaluate("document.querySelectorAll('.main-nav .more-toggle').forEach(b => { if (b.getAttribute('aria-expanded') !== 'true') b.click(); })");
+    await until(`!!document.querySelector(${sel})`);
+  }
+  await evaluate(`document.querySelector(${sel}).click()`);
+  return until(`location.pathname.startsWith(${JSON.stringify(href)})`);
+}
 
-// 2. For coordinators (D-88): empty on a fresh visit, filled once the volunteer sends a request.
-await send("Page.navigate", { url: `${BASE}/coordinator` });
-check("coordinator page is empty before any request", await until("document.querySelector('main').innerText.includes('No volunteer to review yet')"));
-await send("Page.navigate", { url: `${BASE}/input` });
-await until("!!document.querySelector('#statement')");
-await sleep(500);
-await evaluate("document.querySelector('form').requestSubmit()");
-await until("location.pathname.startsWith('/understood')");
-// Through the top bar, as a person would: a full reload would start a new, empty journey.
-await evaluate("document.querySelector('.main-nav a[href=\"/coordinator\"]').click()");
+// 1. Nothing to show before the request (D-91): results pages wait, and the menu says so.
+await send("Page.navigate", { url: `${BASE}/recommendations` });
+check("results pages wait for the request", await until("document.querySelector('main').innerText.includes('Nothing to show yet')"));
+check("the menu marks pages that wait", await evaluate("[...document.querySelectorAll('.main-nav a.waiting')].some(a => a.getAttribute('href') === '/coordinator')"));
+await send("Page.navigate", { url: `${BASE}/inspect/trace` });
+check("inspection pages that show a run wait too", await until("document.querySelector('main').innerText.includes('Nothing to show yet')"));
+await send("Page.navigate", { url: `${BASE}/inspect/tests` });
+check("the Tests page needs no request", await until("[...document.querySelectorAll('button')].some(b => b.innerText.includes('Run the tests'))"));
+check("sending the request produces results", (await sendRequest()) === true);
+check("after the request, the menu no longer marks pages", !(await evaluate("!!document.querySelector('.main-nav a.waiting')")));
+
+// The volunteer's own page never offers "verified" (D-89). sendRequest() left us on it.
+// textContent, not innerText: the row labels are upper-cased by CSS.
+await evaluate("[...document.querySelectorAll('.heard')].find(r => r.textContent.includes('Eligibility')).querySelector('button').click()");
+const options = await until("!!document.querySelector('select[aria-label=\"Safeguarding clearance\"]')") &&
+  await evaluate("[...document.querySelectorAll('select[aria-label=\"Safeguarding clearance\"] option')].map(o => o.value + '=' + o.textContent).join(', ')");
+check("the volunteer cannot mark their clearance verified", !!options && !/verified/i.test(options), options);
+
+// 2. For coordinators (D-88), reached through the top bar after the request.
+await goTo("/coordinator");
 check("coordinator page fills in after the request", await until("!!document.querySelector('.review-detail') && document.querySelector('main').innerText.includes('What the broker understood')"));
 check("the top match is selected first", await until("(document.querySelector('.review-list button[aria-pressed=\"true\"]')||{}).innerText?.includes('Digital access buddy')"));
 const ruledOut = await evaluate("(() => { const b = [...document.querySelectorAll('.review-list section')].find(s => s.textContent.startsWith('Ruled out'))?.querySelector('button'); if (!b) return ''; b.click(); return b.innerText.split('\\n')[0]; })()");
@@ -106,16 +126,22 @@ check("next steps are complete instructions", !!detail && /Confirm the venue is 
 await clickButton("Record as verified");
 check("a coordinator can verify the clearance", await until("document.querySelector('.facts-list').innerText.includes('verified') && ![...document.querySelectorAll('button')].some(b => b.innerText.includes('Record as verified'))"));
 
-// The volunteer's own page never offers "verified" (D-89).
-await send("Page.navigate", { url: `${BASE}/understood` });
-// textContent, not innerText: the row labels are upper-cased by CSS.
-await until("[...document.querySelectorAll('.heard')].some(r => r.textContent.includes('Eligibility'))");
-await evaluate("[...document.querySelectorAll('.heard')].find(r => r.textContent.includes('Eligibility')).querySelector('button').click()");
-const options = await until("!!document.querySelector('select[aria-label=\"Safeguarding clearance\"]')") &&
-  await evaluate("[...document.querySelectorAll('select[aria-label=\"Safeguarding clearance\"] option')].map(o => o.value + '=' + o.textContent).join(', ')");
-check("the volunteer cannot mark their clearance verified", !!options && !/verified/i.test(options), options);
+// 3. Case B, applied after the request: before/after, and the coordinator's steps stay on their page.
+await goTo("/change");
+await until("[...document.querySelectorAll('button')].some(b => b.innerText.includes('Apply this change'))");
+check("Apply this change clicked", await clickButton("Apply this change"));
+check("transition shown", await until("document.querySelector('main').innerText.includes('Why it changed')"));
+await evaluate("document.querySelectorAll('details').forEach(d => d.open = true)");
+const changeText = await text();
+check("Digital access buddy explained as no longer possible", /Digital access buddy dropped out/.test(changeText));
+check("change page sends coordinators to their page", await evaluate("!!document.querySelector('main a[href=\"/coordinator\"]')") && !changeText.includes("next steps"));
+check("still-unknown list comes from the engine", /Form-filling volunteer: .*distance/i.test(changeText));
 
-// 3. A failed run keeps the person on the form and says why.
+// Start over empties the journey and returns to the request page.
+await clickButton("Start over");
+check("Start over returns to an empty journey", await until("location.pathname.startsWith('/input') && !!document.querySelector('.main-nav a.waiting')"));
+
+// 4. A failed run keeps the person on the form and says why.
 await send("Fetch.enable", { patterns: [{ urlPattern: "*/api/run*" }] });
 handlers.push((msg) => {
   if (msg.method === "Fetch.requestPaused") {
@@ -133,7 +159,7 @@ check("stayed on /input after failure", (await evaluate("location.pathname")).st
 await send("Fetch.disable");
 handlers.length = 0;
 
-// 4. If /api/meta fails, the page offers Try again, and it recovers.
+// 5. If /api/meta fails, the page offers Try again, and it recovers.
 let failMeta = true;
 await send("Fetch.enable", { patterns: [{ urlPattern: "*/api/meta*" }] });
 handlers.push((msg) => {
@@ -147,7 +173,8 @@ await send("Page.navigate", { url: `${BASE}/recommendations` });
 check("Try again offered when the broker is unreachable", await until("[...document.querySelectorAll('button')].some(b => b.innerText.includes('Try again'))"));
 check("message names the problem", /Could not (load|reach) the broker/.test(await evaluate("document.body.innerText")));
 await clickButton("Try again");
-check("recovers after Try again", await until("document.querySelector('main').innerText.includes('Digital access buddy')"));
+// Recovered: the reference data loaded, so the page is usable again (it waits for a request).
+check("recovers after Try again", await until("document.querySelector('main').innerText.includes('Nothing to show yet')"));
 
 console.log(`\n${results.filter(Boolean).length}/${results.length} checks passed`);
 ws.close();

@@ -4,7 +4,6 @@
 // New actions extend `intended`. Only the newest response wins; failures restore `confirmed`.
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { getEvaluation, getMeta, runJourney } from "@/lib/api";
-import { describe } from "@/lib/actions";
 import type { Action, CoordinatorStep, Evaluation, Meta, PanelStep, VolunteerStep, Views } from "@/lib/types";
 
 interface BrokerState {
@@ -12,10 +11,6 @@ interface BrokerState {
   views: Views | null;
   /** The journey the current `views` were computed from. */
   steps: Action[];
-  /** False for the automatic Case A opening and after Start over; true once a person has acted
-   *  (sent a request, corrected a value, applied a change). The coordinator page waits for this.
-   *  It lives only in memory, like the journey: nothing is stored (NFR12). */
-  hasVolunteerInput: boolean;
   busy: boolean;
   error: string;
   /** Replace the journey with these steps and rerun. Resolves true if the engine answered. */
@@ -23,7 +18,8 @@ interface BrokerState {
   /** Add one action to the journey and rerun. */
   push: (action: Action) => Promise<boolean>;
   undo: () => Promise<boolean>;
-  startCaseA: () => Promise<boolean>;
+  /** Empty the journey: no request, no results, anything in flight discarded (D-91). */
+  startOver: () => void;
   /** Try again after a failure: reload /api/meta if it never arrived, else rerun the journey. */
   retry: () => Promise<void>;
   clearError: () => void;
@@ -39,7 +35,6 @@ export function BrokerProvider({ children }: { children: ReactNode }) {
   const [meta, setMeta] = useState<Meta | null>(null);
   const [views, setViews] = useState<Views | null>(null);
   const [steps, setSteps] = useState<Action[]>([]);
-  const [hasVolunteerInput, setHasVolunteerInput] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [evaluation, setEvaluation] = useState<Evaluation | null>(null);
@@ -48,10 +43,7 @@ export function BrokerProvider({ children }: { children: ReactNode }) {
   const confirmed = useRef<Action[]>([]);
   const intended = useRef<Action[]>([]);
   const evaluationRequest = useRef<Promise<boolean> | null>(null);
-  const actedOnConfirmed = useRef(false);   // whether the confirmed journey includes a person's input
-
-  /** Replay `next`. `acted`: whether this journey includes something a person did. */
-  const execute = useCallback(async (next: Action[], acted: boolean): Promise<boolean> => {
+  const run = useCallback(async (next: Action[]): Promise<boolean> => {
     if (!meta) return false;
     const id = ++latestRequest.current;
     intended.current = next;
@@ -60,10 +52,8 @@ export function BrokerProvider({ children }: { children: ReactNode }) {
       const result = await runJourney(next, meta.default_policy);
       if (id !== latestRequest.current) return false;   // a newer request superseded this one
       confirmed.current = next;
-      actedOnConfirmed.current = acted;
       setViews(result);
       setSteps(next);
-      setHasVolunteerInput(acted);
       setError("");
       return true;
     } catch (e) {
@@ -77,8 +67,6 @@ export function BrokerProvider({ children }: { children: ReactNode }) {
     }
   }, [meta]);
 
-  const run = useCallback((next: Action[]) => execute(next, true), [execute]);
-
   const push = useCallback((a: Action) => run([...intended.current, a]), [run]);
 
   const undo = useCallback(async () => {
@@ -86,9 +74,16 @@ export function BrokerProvider({ children }: { children: ReactNode }) {
     return current.length > 1 ? run(current.slice(0, -1)) : false;
   }, [run]);
 
-  // The opening, and Start over: Case A on screen, but nobody has asked for anything yet.
-  const startCaseA = useCallback(
-    async () => (meta ? execute([describe(meta.cases.A.statement)], false) : false), [meta, execute]);
+  // Back to before any request. A run still in flight is discarded: its id is no longer the latest.
+  const startOver = useCallback(() => {
+    latestRequest.current += 1;
+    confirmed.current = [];
+    intended.current = [];
+    setViews(null);
+    setSteps([]);
+    setBusy(false);
+    setError("");
+  }, []);
 
   const loadMeta = useCallback(async () => {
     try {
@@ -102,9 +97,8 @@ export function BrokerProvider({ children }: { children: ReactNode }) {
   const retry = useCallback(async () => {
     setError("");
     if (!meta) await loadMeta();
-    else if (confirmed.current.length) await execute(confirmed.current, actedOnConfirmed.current);
-    else await startCaseA();
-  }, [meta, loadMeta, execute, startCaseA]);
+    else if (confirmed.current.length) await run(confirmed.current);
+  }, [meta, loadMeta, run]);
 
   const loadEvaluation = useCallback(() => {
     if (evaluation) return Promise.resolve(true);
@@ -125,19 +119,12 @@ export function BrokerProvider({ children }: { children: ReactNode }) {
     void loadMeta();
   }, [loadMeta]);
 
-  // Open on Case A, already run. Only once: after a failure, `retry` takes over.
-  const opened = useRef(false);
-  useEffect(() => {
-    if (!meta || opened.current) return;
-    opened.current = true;
-    void startCaseA();
-  }, [meta, startCaseA]);
+  // Nothing runs until the volunteer sends a request (D-91): every result follows from an input.
 
   const value = useMemo<BrokerState>(() => ({
-    meta, views, steps, hasVolunteerInput, busy, error, run, push, undo, startCaseA, retry, clearError,
+    meta, views, steps, busy, error, run, push, undo, startOver, retry, clearError,
     evaluation, loadEvaluation,
-  }), [meta, views, steps, hasVolunteerInput, busy, error, run, push, undo, startCaseA, retry, clearError,
-    evaluation, loadEvaluation]);
+  }), [meta, views, steps, busy, error, run, push, undo, startOver, retry, clearError, evaluation, loadEvaluation]);
 
   return <BrokerContext.Provider value={value}>{children}</BrokerContext.Provider>;
 }

@@ -39,7 +39,7 @@ Then open [http://localhost:3000](http://localhost:3000). The development server
 
 The top bar has one heading per audience. The engine shapes a separate payload for each, and each screen reads only its own (D-89).
 
-**Journey**, the volunteer's request in five steps:
+**Journey**, the volunteer's request in five steps. Nothing runs until the request is sent. Until then the later pages show "Nothing to show yet" and are marked in the menu, so every result follows from what the volunteer asked (D-91).
 
 1. **What the volunteer wants to contribute:** the supplied Case A statement, which you can edit.
 2. **What the broker understood:** hard requirements, preferences and uncertain information, with the source of each value and controls to correct it. The volunteer can say whether they hold safeguarding clearance; only a coordinator can verify it.
@@ -47,7 +47,7 @@ The top bar has one heading per audience. The engine shapes a separate payload f
 4. **Recommendations:** up to three matches, built from the volunteer's payload only (plain language, no scores or ids).
 5. **When circumstances change:** Case B applied to the same journey, with the before-and-after results.
 
-**For coordinators** is the coordinator's side of the same run. It stays empty until a volunteer sends a request or changes something. It then shows what the broker understood about the volunteer, and every opportunity to choose from: matched, possible but not in the top three, or ruled out. Choosing one shows what to do about it: the verdict, what to ask the organisation and the volunteer, why it ranks where it does, and the ranking rule. A clearance the volunteer couldn't confirm can be recorded as verified here, and only here. The page reads the coordinator's payload, which never contains the volunteer's own words. It reads the journey in this browser only; nothing is stored or shared between people (D-88).
+**For coordinators** is the coordinator's side of the same run. Like every results page, it waits until the volunteer sends a request. It then shows what the broker understood about the volunteer, and every opportunity to choose from: matched, possible but not in the top three, or ruled out. Choosing one shows what to do about it: the verdict, what to ask the organisation and the volunteer, why it ranks where it does, and the ranking rule. A clearance the volunteer couldn't confirm can be recorded as verified here, and only here. The page reads the coordinator's payload, which never contains the volunteer's own words. It reads the journey in this browser only; nothing is stored or shared between people (D-88).
 
 **About this prototype**: why it exists, framed as a starting point rather than a claim about every volunteer, and its limits and what to research before a pilot.
 
@@ -76,7 +76,7 @@ The whole app deploys as one Vercel project from this GitHub repository: the pag
 
 After a deploy, open these to check it:
 
-- [`/`](https://intelligent-volunteer-brokerage-fro.vercel.app/) the app (it opens on Case A)
+- [`/`](https://intelligent-volunteer-brokerage-fro.vercel.app/) the app (go to **Volunteer request** and choose **Find matches**)
 - [`/api/docs`](https://intelligent-volunteer-brokerage-fro.vercel.app/api/docs) the API documentation
 - [`/api/meta`](https://intelligent-volunteer-brokerage-fro.vercel.app/api/meta) raw JSON from the engine
 

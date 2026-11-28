@@ -5,5 +5,5 @@ import { pageMetadata } from "@/lib/routes";
 export const metadata = pageMetadata("/checked");
 
 export default function Page() {
-  return <RoutePage run><CheckedView /></RoutePage>;
+  return <RoutePage><CheckedView /></RoutePage>;
 }

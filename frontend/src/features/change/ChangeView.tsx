@@ -39,7 +39,7 @@ function Transition({ step }: { step: PanelStep }) {
 
 export function ChangeView() {
   const meta = useMeta();
-  const { push, startCaseA, busy } = useBroker();
+  const { push, run, busy } = useBroker();
   const journey = useJourney();
   const caseB = meta.cases.B.statement;
   const applied = journey.find((s) => s.action === "describe" && s.detail.statement === caseB);
@@ -49,7 +49,7 @@ export function ChangeView() {
       {applied ? (
         <>
           <Transition step={applied} />
-          <button className="btn ghost" disabled={busy} onClick={() => void startCaseA()}>Go back to Case A</button>
+          <button className="btn ghost" disabled={busy} onClick={() => void run([describe(meta.cases.A.statement)])}>Go back to Case A</button>
         </>
       ) : (
         <button className="btn primary large" disabled={busy} onClick={() => void push(describe(caseB))}>Apply this change</button>

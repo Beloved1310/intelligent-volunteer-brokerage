@@ -107,9 +107,10 @@ When adding an entry, record a change that affects the architecture, data model,
 | D-85 | Document the API with OpenAPI and a local Swagger UI, tested against the server | Accepted | API documentation |
 | D-86 | Deploy as one Vercel project: static pages plus one Python function per API route | Accepted | Deployment |
 | D-87 | The honest framing is required wording, and its test proves it catches weaker versions | Accepted | Demonstration |
-| D-88 | The coordinator gets their own heading: empty until the volunteer acts, then pick an opportunity | Amended by D-89 | Coordinator workflow |
+| D-88 | The coordinator gets their own heading: empty until the volunteer acts, then pick an opportunity | Amended by D-89, D-91 | Coordinator workflow |
 | D-89 | One heading per audience, each screen reading its own payload; only coordinators verify | Accepted | Coordinator workflow |
 | D-90 | The page refuses a server whose payload version differs | Accepted | Reliability |
+| D-91 | Nothing runs until the volunteer sends a request; results pages wait | Accepted | Journey |
 
 ---
 
@@ -1208,7 +1209,7 @@ When adding an entry, record a change that affects the architecture, data model,
 - **What no test can catch.** A sentence that keeps every phrase but undermines it ("…not a claim that every volunteer feels the same, though most do"), or an edit that loosens `data/required_framing.json` itself. Both are left to review, which is why changing the file needs a decision entry.
 
 ### D-88 · The coordinator gets their own heading: empty until the volunteer acts, then pick an opportunity
-`Amended by D-89` · amends D-65 · commit: (to be added)
+`Amended by D-89, D-91` · amends D-65 · commit: (to be added)
 
 - **Context.** The coordinator's view sat in two places: a **For the coordinator** toggle on the volunteer's Matches page, and the "Before referral" step in the journey. The owner wanted the coordinator to have their own heading in the top bar, empty until a volunteer has asked for something, and then able to choose which opportunity to look at.
 
@@ -1281,6 +1282,29 @@ When adding an entry, record a change that affects the architecture, data model,
   - *Default every missing field in the page (`r.checks ?? []`).* That hides drift: the page would quietly show less, and nobody would know why.
   - *A fingerprint computed from the code.* It would remove the manual bump, but it needs a build step shared by Python and Next.js, which is more machinery than one number and a test.
 - **Consequences.** A payload change without a version bump isn't caught automatically. It relies on the CLAUDE.md rule and review, and the contract tests in `tests/test_reliability.py` still catch missing fields on the server side.
+
+### D-91 · Nothing runs until the volunteer sends a request; results pages wait
+`Accepted` · amends D-88 and D-65 · commit: (to be added)
+
+- **Context.** The app ran Case A automatically on load, so "What we heard", "Role checks" and "Matches" showed results before anyone had asked for anything. The owner's point: the journey should be cause and effect. A request comes first, then its results. It also left two rules side by side: D-88 kept the coordinator page empty until a person acted, while the volunteer's own pages were filled from the start. From a data point of view, every output should trace back to an input event; outputs with no request behind them can't be explained or audited.
+- **Decision.**
+  - **No automatic run.** The journey starts empty. The request page stays pre-filled with Case A, so starting is still one click (**Find matches**).
+  - **One gate, in `<Ready>`.** A page whose route has `needsRun` (in `lib/routes.ts`, now the only place that says it) shows "Nothing to show yet" with a link to the request until a request has been sent. That covers the journey's results pages, the coordinator page, and the inspection pages that show a run (trace, evidence sources, the keyword comparison, design rules). The About pages, the request page and the Tests page stay open. Pages no longer pass their own `run` flag, and D-88's `hasVolunteerInput` and its own empty state are gone, because the shared gate covers them.
+  - **The menu shows what is waiting.** Waiting pages stay visible and clickable, marked "after the request". People see the whole journey ahead, and opening one shows the empty state, not an error.
+  - **Start over really starts over.** It empties the journey, discards any run still in flight, and returns to the request page. "Go back to Case A" on the Change page sends Case A as a request.
+- **Checked.** The browser check's flows now start by sending the request, as a person would, and move between pages through the app's links. A reload would start a new, empty journey. New checks (24/24):
+  - results pages and the inspection pages that show a run wait before the request
+  - the menu marks them, and stops marking them after the request
+  - the Tests page needs no request
+  - Start over returns to an empty journey on the request page
+  - after a failed load, Try again recovers to the waiting state
+- **Alternatives.**
+  - *Hide or disable the waiting pages.* That hides the journey's shape, and a shared link would land on nothing.
+  - *Keep the automatic run, but label it as an example.* The results would still precede the request, which is the problem.
+  - *Keep the journey in session storage, so a reload doesn't empty it.* That stores the volunteer's statement in the browser, so it would need its own decision (NFR12).
+- **Consequences.**
+  - Reloading empties the journey. The runbook starts with **Find matches**.
+  - Opening a results page directly (a bookmark, a shared link) shows the empty state until a request is sent in that browser.
 
 ---
 
