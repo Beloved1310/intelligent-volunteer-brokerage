@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 340" fill="none">
+  <title>Volunteer needs connecting with community roles</title>
+  <rect x="24" y="24" width="432" height="292" rx="28" fill="#E9F2EE"/>
+  <circle cx="100" cy="101" r="45" fill="#F4D9BD"/>
+  <circle cx="377" cy="247" r="39" fill="#D8E8DD"/>
+  <rect x="56" y="64" width="150" height="208" rx="18" fill="#FFFEFA"/>
+  <rect x="76" y="87" width="78" height="9" rx="4.5" fill="#376F65"/>
+  <rect x="76" y="105" width="104" height="6" rx="3" fill="#C2D5CA"/>
+  <circle cx="91" cy="145" r="11" fill="#F0C86D"/><path d="M87 145h8m-4-4v8" stroke="#fff" stroke-width="2" stroke-linecap="round"/>
+  <rect x="111" y="140" width="67" height="7" rx="3.5" fill="#8BAF9C"/>
+  <circle cx="91" cy="179" r="11" fill="#D99470"/><path d="M87 179h8m-4-4v8" stroke="#fff" stroke-width="2" stroke-linecap="round"/>
+  <rect x="111" y="174" width="58" height="7" rx="3.5" fill="#8BAF9C"/>
+  <circle cx="91" cy="213" r="11" fill="#77A99A"/><path d="M87 213h8m-4-4v8" stroke="#fff" stroke-width="2" stroke-linecap="round"/>
+  <rect x="111" y="208" width="74" height="7" rx="3.5" fill="#8BAF9C"/>
+  <path d="M218 167h43m-12-12 12 12-12 12" stroke="#79A797" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="277" y="85" width="145" height="87" rx="16" fill="#fffefa"/>
+  <rect x="294" y="102" width="47" height="47" rx="12" fill="#E4F0EB"/>
+  <path d="M318 111v12l9 6" stroke="#37766B" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="318" cy="125" r="15" stroke="#37766B" stroke-width="3.5"/>
+  <rect x="352" y="106" width="52" height="7" rx="3.5" fill="#376F65"/><rect x="352" y="121" width="40" height="6" rx="3" fill="#BCD0C5"/><rect x="352" y="134" width="48" height="6" rx="3" fill="#BCD0C5"/>
+  <rect x="277" y="189" width="145" height="87" rx="16" fill="#fffefa"/>
+  <rect x="294" y="206" width="47" height="47" rx="12" fill="#F8EBDD"/>
+  <path d="M304 230c8-12 18-12 27 0M308 222a6 6 0 1 0 12 0 6 6 0 0 0-12 0Z" stroke="#B76D48" stroke-width="3" stroke-linecap="round"/>
+  <rect x="352" y="210" width="52" height="7" rx="3.5" fill="#376F65"/><rect x="352" y="225" width="43" height="6" rx="3" fill="#BCD0C5"/><rect x="352" y="238" width="48" height="6" rx="3" fill="#BCD0C5"/>
+  <path d="M189 244c20 22 37 24 54 7" stroke="#D49670" stroke-width="3" stroke-linecap="round" stroke-dasharray="5 7"/>
+  <path d="M220 245c-11 7-25 5-34-4" stroke="#D49670" stroke-width="3" stroke-linecap="round"/>
+  <circle cx="235" cy="208" r="24" fill="#0F6E66"/>
+  <path d="M235 193c-8 0-14 6-14 14 0 11 14 24 14 24s14-13 14-24c0-8-6-14-14-14Z" fill="#fffefa"/>
+  <circle cx="235" cy="207" r="4.5" fill="#0F6E66"/>
+  <path d="M87 258h88" stroke="#DFEAE3" stroke-width="5" stroke-linecap="round"/>
+</svg>

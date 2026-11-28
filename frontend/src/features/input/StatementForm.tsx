@@ -1,0 +1,52 @@
+"use client";
+import { useRouter } from "next/navigation";
+import { useEffect, useState, type FormEvent } from "react";
+import { describe } from "@/lib/actions";
+import { Card } from "@/components/ui/Card";
+import { useBroker, useMeta } from "@/state/BrokerProvider";
+
+/** A new statement starts a new journey; corrections happen on the next page. */
+export function StatementForm() {
+  const meta = useMeta();
+  const { steps, run, busy } = useBroker();
+  const router = useRouter();
+  const first = steps[0];
+  const current = first?.action === "describe" ? first.statement : meta.cases.A.statement;
+  const [text, setText] = useState(current);
+  const [problem, setProblem] = useState("");
+  useEffect(() => setText(current), [current]);
+
+  async function submit(e: FormEvent) {
+    e.preventDefault();
+    const statement = text.trim();
+    if (!statement) { setProblem("Write what the volunteer says first."); return; }
+    setProblem("");
+    await run([describe(statement)]);
+    router.push("/understood");
+  }
+
+  return (
+    <div className="input-layout">
+      <Card className="statement-card">
+       <form onSubmit={submit}>
+        <label className="label" htmlFor="statement">The volunteer says</label>
+        <textarea id="statement" rows={5} aria-describedby="statement-help" value={text} onChange={(e) => setText(e.target.value)} />
+        <p id="statement-help" className="field-help">Use their own words. You can review and correct what the broker understands next.</p>
+        {problem && <p className="error inline" role="alert">{problem}</p>}
+        <div className="row">
+          <button type="submit" className="btn primary" disabled={busy}>Find matches →</button>
+          {text !== meta.cases.A.statement && (
+            <button type="button" className="btn ghost" onClick={() => setText(meta.cases.A.statement)}>Reset to Case A</button>
+          )}
+        </div>
+       </form>
+      </Card>
+      <aside className="input-aside">
+        <img src="/images/volunteer-journey.svg" alt="Illustration of a volunteer's interests and availability being brought together with an opportunity." />
+        <h2>Start with what matters to them</h2>
+        <p>Activities they care about, when they’re free, and what they can realistically do. The next step shows what was heard.</p>
+        <span className="aside-note"><span aria-hidden="true">✓</span> Nothing is saved in this prototype</span>
+      </aside>
+    </div>
+  );
+}

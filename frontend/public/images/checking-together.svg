@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 420 280" fill="none">
+  <title>A volunteer and coordinator checking role details</title>
+  <rect width="420" height="280" rx="24" fill="#F4EDE2"/>
+  <circle cx="72" cy="62" r="35" fill="#E9D4BA"/><circle cx="358" cy="74" r="39" fill="#DCE9DF"/>
+  <path d="M40 206c68-25 123-20 189 0 65 20 125 16 191-5v79H40v-74Z" fill="#DCCDB9"/>
+  <path d="M107 241c-1-42 12-66 40-75l25 6c22 18 31 39 30 69H107Z" fill="#D88E69"/><circle cx="146" cy="154" r="27" fill="#C77D59"/><path d="M120 153c-2-20 10-35 29-35 18 0 29 13 27 32-16-7-34-4-50 7l-6-4Z" fill="#36443E"/>
+  <path d="M238 242c3-42 16-65 42-72l26 8c22 18 29 38 27 64h-95Z" fill="#709D8B"/><circle cx="282" cy="153" r="27" fill="#8B573F"/><path d="M256 154c-1-23 13-37 32-35 17 2 26 15 23 31-15-6-32-5-48 6l-7-2Z" fill="#332E2B"/>
+  <path d="m164 201 43-16 41 12-42 19-42-15Z" fill="#FFFDF8"/><path d="m188 197 19-7 23 7-19 8-23-8Z" fill="#E8C66D"/><path d="M207 194v22" stroke="#E2DACA" stroke-width="3"/>
+  <rect x="172" y="74" width="78" height="91" rx="10" fill="#FFFEFA"/><rect x="193" y="64" width="37" height="18" rx="7" fill="#77A292"/>
+  <path d="m187 106 5 5 9-10m-14 26 5 5 9-10m-14 26 5 5 9-10" stroke="#408072" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M212 107h25m-25 15h20m-20 11h25m-25 15h19" stroke="#C1D2C8" stroke-width="4" stroke-linecap="round"/>
+  <path d="M145 187c8-11 17-16 29-18m77 0c12 2 20 8 29 18" stroke="#617D70" stroke-width="3" stroke-linecap="round" stroke-dasharray="4 7"/>
+</svg>
