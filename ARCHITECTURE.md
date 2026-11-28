@@ -6,7 +6,7 @@ This is a brokerage engine that matches volunteers to opportunities. It is not a
 
 **RELEVANT + FEASIBLE + SUFFICIENTLY EVIDENCED**
 
-The interface is a simulation. A panel member acts out a volunteer's journey, changes their circumstances, and inspects how each answer was reached. All of the intelligence sits in [brokerage/](brokerage/). The interface ([app.py](app.py), [web/](web/)) only renders what the engine returns.
+The interface is a simulation. A panel member acts out a volunteer's journey, changes their circumstances, and inspects how each answer was reached. All of the intelligence sits in [brokerage/](brokerage/). The interface ([app.py](app.py) and the Next.js app in [frontend/](frontend/)) only renders what the engine returns.
 
 *Why* each part is built this way, and which alternatives were rejected, is recorded in [docs/DECISIONS.md](docs/DECISIONS.md).
 
@@ -102,7 +102,7 @@ Explanations state only what the volunteer said or the record says. Anything inf
 
 ## The interactive demonstration
 
-One page ([web/](web/), served by [app.py](app.py)), in the order of the brief. The words come from [data/demo_guide.json](data/demo_guide.json), and every result comes from the live run.
+A Next.js app ([frontend/](frontend/)) with one route per section, in the order of the brief (D-72). Its static export is served by [app.py](app.py), which falls back to the original single page in [web/](web/) if the app hasn't been built. The words come from [data/demo_guide.json](data/demo_guide.json), and every result comes from the live run.
 
 | # | Section | What it shows | Built by |
 |---|---|---|---|
@@ -115,7 +115,9 @@ One page ([web/](web/), served by [app.py](app.py)), in the order of the brief. 
 | 7 | Case B | The supplied Case B statement applied as a change. It shows before and after, the flipped check, what's still possible, what's incomplete, and next steps. | `views.transition_view` |
 | 8 | Limitations and research | Seven limitations, each with a figure calculated from the data, and the research questions to answer before a pilot | guide, `service.catalogue_facts` |
 
-Below the eight sections are a comparison with keyword search and a "For the panel" area: decision trace, evidence layers, design decisions, and the eight designed-behaviour tests.
+Routes: `/` (1), `/input` (2), `/understood` (3), `/checked` (4), `/recommendations` (5), `/coordinator` (6), `/change` (7) and `/limits` (8). A "Behind the scenes" menu adds `/compare` (keyword search) and `/inspect/trace`, `/inspect/layers`, `/inspect/decisions` and `/inspect/tests`. The journey lives in one client-side provider, so it carries across routes. It isn't stored, so a reload starts again from Case A.
+
+Inside `frontend/src`, only `lib/api.ts` calls the network. `lib/` holds types, action builders and the navigation model, with no React state. Each section is a folder in `features/`, and the route pages only compose them. Tests in `NFR5_SeparationOfConcerns` enforce these rules.
 
 The page sends the journey (a list of actions) to `POST /api/run`. Each correction is just another action (`correct`, `set_availability`, `verify_credential`, `set_policy`), so correcting a value and saying it in words go through the same engine. The page makes no matching decision.
 
@@ -217,9 +219,10 @@ The prototype deliberately leaves out: a chatbot or conversational agent, a gene
 ## Running it
 
 ```
+(cd frontend && npm install && npm run build)   # once: build the interface
 python app.py                            # the demonstration, at http://127.0.0.1:8000
 python run.py --both --compare --trace   # both supplied cases through the engine, on the command line
-python -m unittest discover tests -v     # 147 tests
+python -m unittest discover tests -v     # 152 tests
 python evaluate.py -v                    # the evaluation panel and every scenario claim
 python simulate.py volunteer_story       # the story, stage by stage, in the terminal
 ```

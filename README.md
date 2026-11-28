@@ -2,11 +2,12 @@
 
 A small, inspectable prototype of a broker that sits between what a volunteer wants and can realistically do, and what an organisation actually needs. It doesn't just recommend opportunities that sound relevant. It recommends ones with enough supporting evidence to be worth pursuing, and says clearly what remains uncertain.
 
-It needs Python 3.9 or later and the standard library only. There's no account, API key, internet connection, install step or AI service.
+The engine, the command line and the tests need Python 3.9 or later and the standard library only. There's no account, API key or AI service. The interface is a Next.js app in [frontend/](frontend/), which needs Node 18.18 or later to build once.
 
 ## Run it
 
 ```
+cd frontend && npm install && npm run build && cd ..   # once: build the interface
 python app.py                 # the interactive demonstration, at http://127.0.0.1:8000
 python run.py --both          # Case A, Case B, and what changed between them (command line)
 python -m unittest discover tests -v
@@ -15,7 +16,7 @@ python evaluate.py -v         # eight designed-behaviour tests and every scenari
 
 ## The interactive demonstration
 
-One page, in the order of the brief:
+One page per step of the story, in the order of the brief. A top navigation bar, "Step n of 8", Previous/Next buttons and a slim journey strip (**Undo**, **Start over**) appear on every page, and the journey carries across pages. Detail opens on request, so each page leads with the answer:
 
 1. **Where the idea comes from:** my own experience of trying to volunteer after moving to the UK. It's framed as the starting point, not a claim about every volunteer.
 2. **What the volunteer wants to contribute:** the supplied Case A statement, which you can edit.
@@ -30,7 +31,25 @@ One page, in the order of the brief:
 7. **When the volunteer can no longer volunteer online:** the supplied Case B, applied as a change. It shows before and after, which check flipped, what is still possible, what is incomplete, and what to do next.
 8. **Limitations, and what to research before a pilot.**
 
-Below that: a comparison with simple keyword search, and an inspection area for the panel (decision trace, evidence layers, design decisions and the designed-behaviour tests). [docs/DEMO.md](docs/DEMO.md) is the presenter's runbook.
+A "Behind the scenes" menu holds a comparison with simple keyword search and the inspection tools (decision trace, evidence layers, design decisions and the designed-behaviour tests). [docs/DEMO.md](docs/DEMO.md) is the presenter's runbook.
+
+### Working on the interface
+
+```
+python app.py                       # the API, on :8000
+cd frontend && npm run dev          # the pages, on http://localhost:3000, with /api/* forwarded to :8000
+npm run typecheck
+```
+
+How `frontend/src` is laid out (enforced by `tests/test_nfr.py`):
+
+| Folder | Holds | Rule |
+|---|---|---|
+| `lib/` | `api.ts` (the only network calls), `types.ts`, `actions.ts`, `format.ts`, `routes.ts` (the navigation model) | No React state, no components |
+| `state/` | `BrokerProvider`: the journey, replayed on the server after each action | |
+| `components/` | The shell (top navigation, journey strip, page header, previous/next) and shared UI | Never imports a feature |
+| `features/<section>/` | One folder per section | Renders server data; no matching logic |
+| `app/**/page.tsx` | One thin page per route | Holds no state |
 
 ## The command line
 

@@ -85,14 +85,16 @@ The entries are in the order the decisions were made and link to the commit that
 | D-61 | Writing the tests found three gaps, and they were fixed in the product, not the tests | Accepted | Evaluation |
 | D-62 | The demonstration is a guided script over the live run | Superseded by D-65 | Interview demonstration |
 | D-63 | Design decisions and limitations are shown with evidence from the run and the data | Amended by D-65 | Interview demonstration |
-| D-64 | Restrained visual design: a reasoning tool, not an AI dashboard | Amended by D-65 | Interview demonstration |
-| D-65 | One coherent page in the brief's order, instead of modes and a guided script | Accepted | Product brief |
+| D-64 | Restrained visual design: a reasoning tool, not an AI dashboard | Amended by D-65, D-73 | Interview demonstration |
+| D-65 | One coherent page in the brief's order, instead of modes and a guided script | Amended by D-72 | Product brief |
 | D-66 | One engine: the CLI runs the supplied case files through `brokerage/` | Accepted | Product brief |
 | D-67 | Every opportunity is checked, so every exclusion has its real reason | Accepted | Product brief |
 | D-68 | Distance is a hard check, not a tie-break | Accepted | Product brief |
 | D-69 | Uncertainty is phrased as who must resolve it, and "unknown" never reads as "not held" | Accepted | Product brief |
 | D-70 | Every understood value states its source, and nobody's words are invented | Accepted | Product brief |
 | D-71 | The other ranking policy's answer is always shown | Accepted | Product brief |
+| D-72 | A Next.js interface: one route per section, the Python service stays the only engine | Amended by D-73 | Next.js interface |
+| D-73 | Plain words, a top navigation bar, and a warmer look | Accepted | Next.js interface |
 
 ---
 
@@ -730,7 +732,7 @@ The entries are in the order the decisions were made and link to the commit that
 - **Limitations are part of the demonstration.** They sit on the main demonstration page, not in a separate document.
 
 ### D-64 · Restrained visual design: a reasoning tool, not an AI dashboard
-`Amended by D-65`
+`Amended by D-65, D-73`
 
 - **Decision.**
   - One neutral palette, with colour used only for meaning: PASS/confirmed, FAIL/excluded, UNKNOWN/needs checking, and derived.
@@ -745,7 +747,7 @@ The entries are in the order the decisions were made and link to the commit that
 *Commit links for this phase will be added once the work is committed.*
 
 ### D-65 · One coherent page in the brief's order, instead of modes and a guided script
-`Accepted` · supersedes D-62 · amends D-49, D-53, D-63 and D-64
+`Amended by D-72` · supersedes D-62 · amends D-49, D-53, D-63 and D-64
 
 - **Context.** The product brief asks for *one simple, coherent interactive experience rather than a collection of dashboard widgets or unrelated pages*. It also sets out the order the panel should follow: the idea, what the volunteer wants, what was understood, how roles are found and checked, the ranking, what the coordinator verifies, Case B, and the limits. The page had grown six modes plus a twelve-beat guided script.
 - **Decision.**
@@ -813,6 +815,57 @@ The entries are in the order the decisions were made and link to the commit that
 - **Decision.** `simulation.policy_alternative` reranks the *same* evaluations under every other policy, without re-checking anything. It returns the order and whether it differs. Section 5 and the CLI show it next to the current ranking, with the trade-off stated: under *Confirmed first*, a confirmed but weaker fit ranks above a stronger fit with an unresolved check, and this is "a policy choice, not an objective truth".
 - **Example.** In Case B, *Confirmed first* puts Digital skills facilitator first and *Fit first* puts Form-filling volunteer first. Both are shown, and neither is presented as the right answer.
 
+## Phase 10: Next.js interface
+
+*Commit links for this phase will be added once the work is committed.*
+
+### D-72 · A Next.js interface: one route per section, the Python service stays the only engine
+`Amended by D-73` · amends D-65
+
+- **Context.** The single page (D-65) had grown to eight long sections, plus a panel area, in one 317-line script that built HTML strings. It was hard to find your place in it, hard to link to a section, and hard to change one part without reading the rest. The request was for a Next.js frontend, with clear separation of concerns and real navigation.
+- **Decision.**
+  - A Next.js (App Router, TypeScript) app in `frontend/`. Each of the eight sections is its own route, in the brief's order (`/`, `/input`, `/understood`, `/checked`, `/recommendations`, `/coordinator`, `/change`, `/limits`). The panel tools have their own group of routes (`/compare` and `/inspect/trace|layers|decisions|tests`).
+  - A sidebar, previous/next links and a journey bar on every page keep the story's order. The journey bar shows the latest step, the current top three, **Undo last step** and **Back to Case A**.
+  - The layers are separate, and tests enforce it:
+    - `lib/` holds `api.ts` (the only module that calls the network), `types.ts`, `actions.ts` (builders for journey actions), `format.ts` (display only) and `routes.ts` (the navigation model).
+    - `state/BrokerProvider.tsx` holds the journey and replays it on the server.
+    - `components/` holds the shell and shared UI, and never imports features.
+    - `features/<section>/` holds one folder per section.
+    - `app/**/page.tsx` contains thin pages that hold no state.
+  - The engine is unchanged. The interface still sends the journey to `POST /api/run`, and every status, reason and order comes from `BrokerageService`.
+  - **Delivery.** `npm run build` writes a static export to `frontend/out`, and `app.py` serves it by clean URL alongside the API. After one build, the demonstration still needs only `python app.py`. During UI work, `npm run dev` serves the pages on :3000 and forwards `/api/*` to `app.py`.
+  - The journey is kept in memory only. It survives navigation between pages but not a reload, so nothing is written to browser storage (NFR12).
+- **Alternatives.**
+  - *Keep one page and add in-page anchors.* That's cheaper, but it doesn't separate the code, which was the main complaint.
+  - *A Next.js server (API routes or server actions) in front of Python.* That would add a second server and a second place where logic could leak. The static export keeps the Python service the only backend.
+  - *Move the engine to TypeScript.* That would duplicate the rules, which D-66 removed.
+- **Consequences.**
+  - The interface now needs Node 18.18 or later to build. Running the engine, the CLI and the tests still needs only Python.
+  - D-65's order is kept as the route order, but the story is no longer a single scroll. "One coherent experience" now rests on the shared journey bar and previous/next links.
+  - If there's no build, `app.py` falls back to the original `web/` page, which is kept for now (see Open questions).
+- **Tests.** `NFR5_SeparationOfConcerns` gains three tests: no matching logic in `frontend/src`, the network only through `lib/api.ts` and only to `/api/meta|run|evaluation`, and the layer rules above. `StaticServing` checks clean URLs and that nothing outside the export is served. The story test also checks that no opportunity title is hard-coded in the frontend.
+
+### D-73 · Plain words, a top navigation bar, and a warmer look
+`Accepted` · amends D-64 and D-72
+
+- **Context.** Feedback on the Next.js interface was that it didn't feel human. It had too many words, a sidebar instead of familiar navigation, and a grey palette that didn't suit a volunteering product.
+- **Decision.**
+  - **Words.** `data/demo_guide.json` was rewritten in short, plain sentences. The section titles now tell a story ("Why this exists", "What does the volunteer want?", "What the broker heard", "Best matches", "Before referral", "When life changes", "What it can't do yet"), and the design rules and limitations are one or two lines each. The navigation labels are short ("Tell us", "Heard", "Checked", "Matches", "Next steps", "Life changes"). The engine's own explanations are unchanged, because they are the evidence.
+  - **Less on screen by default.** Secondary detail now opens on request. This covers:
+    - the reason for each check (Show reasons)
+    - the ranking rule and the other rule's order
+    - the "possible but not in the top three" and "ruled out" lists
+    - why a role is ranked where it is
+    - the comparison with the case file
+    - Case B's flipped checks and next steps
+
+    On a volunteer's match card, the three checks are chips (✓ Time, ✓ Mode, ? Distance), with the full sentence on hover and for screen readers. Each understood value has an **Edit** button, so the controls appear only when needed.
+  - **Navigation.** A standard top bar lists the eight story steps, and a "Behind the scenes" menu holds the panel tools. On narrow screens it becomes a Menu button. Each page shows "Step n of 8" with a progress bar, and ends with Previous/Next buttons. The journey bar is a slim strip with **Undo** and **Start over**.
+  - **Look.** The font is Plus Jakarta Sans, self-hosted by `next/font` at build time, so nothing is fetched at runtime. The palette is a teal brand colour on a warm sand background, with a warm accent for the volunteer's words and for change. There are light and dark themes. The pass, fail and unknown colours stay distinct from the brand colour, so a status is never confused with decoration.
+- **What D-64 keeps.** It's still a reasoning tool, not a dashboard. There are no charts, scores or animations, and every status shown comes from the engine.
+- **Alternatives.** *Shorten the engine's explanation sentences too.* That would change `brokerage/` output, the sample output and the scenario claims for a presentation reason. It's better done as its own decision if the explanations prove too long for volunteers.
+- **Consequences.** The four evidence layers, PASS / FAIL / UNKNOWN, and fit vs feasibility are all still visible, but some are one click away. `npm run build` now clears `.next` first, because incremental builds failed with a stale cache.
+
 ---
 
 ## Open questions and likely next decisions
@@ -822,6 +875,7 @@ The entries are in the order the decisions were made and link to the commit that
 - **Choosing the default policy.** `confirmed_first` is a safety-led default chosen without user research. Coordinators should choose it.
 - **From designed behaviour to real-world evidence.** The evaluation panel (D-58) shows only that the prototype does what it was designed to do. The research questions it records (recall of the concept map, how real volunteers phrase constraints, how complete real records are, and whether coordinators trust the trace) need real TeamKinetic data and user research.
 - **Removing `broker/`.** The original engine is no longer used (D-66). Removing it, and `tests/test_broker.py`, would leave the matching rules in exactly one place.
-- **Interface check in CI.** The Node render check (D-32) should join the automated suite once the project has CI. `python evaluate.py` is already CI-ready (D-41).
+- **Removing `web/`.** Since D-72 the original page is only a fallback for when `frontend/` hasn't been built. Once the Next build is part of the setup, removing `web/` would leave one interface.
+- **Interface check in CI.** The Node render check (D-32), and a `npm run build` plus a browser run of the Next routes (D-72), should join the automated suite once the project has CI. `python evaluate.py` is already CI-ready (D-41).
 - **Enforcing audiences.** Audiences are chosen by the viewer (D-38). Tying them to authenticated roles, and storing volunteer statements separately, is the first production change.
 - **An embedding retriever.** The interface exists (D-34). The open question is how its proposals are explained to the panel, for example "proposed because it is semantically close to …", since a proposal is not evidence.
