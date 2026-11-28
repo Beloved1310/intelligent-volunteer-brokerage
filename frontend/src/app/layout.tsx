@@ -22,7 +22,9 @@ export const viewport: Viewport = {
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="en" className={commissioner.variable}>
-      <body>
+      {/* Browser extensions (Grammarly, ColorZilla, …) add attributes to <body> before React loads.
+          This ignores attribute differences on <body> only; mismatches inside the app still warn. */}
+      <body suppressHydrationWarning>
         <BrokerProvider>
           <AppShell>{children}</AppShell>
         </BrokerProvider>
