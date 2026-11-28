@@ -20,7 +20,6 @@ export function CommunityIllustration({ scene, alt, className = "" }: { scene: I
       <Character side="right" delay=".55s"/>
       <Table />
       <SceneObject scene={scene} />
-      <path className="scene-sparkle" d="M550 219v19m-9-10h18m53 88v13m-7-7h14" stroke="#C9855E" strokeWidth="4" strokeLinecap="round"/>
       <rect width="720" height="460" rx="28" fill="url(#scene-grain)" pointerEvents="none"/>
     </svg>
   );
@@ -74,7 +73,7 @@ function SceneObject({ scene }: { scene: IllustrationScene }) {
 }
 
 function Laptop() {
-  return <g className="scene-object-float"><rect x="263" y="218" width="194" height="108" rx="12" fill="#394A44" stroke="#303A36" strokeWidth="4"/><rect x="275" y="230" width="170" height="83" rx="6" fill="#FFF9EB"/><circle cx="292" cy="247" r="6" fill="#D88B68"/><path d="M308 247h93m-93 16h112m-112 16h78" stroke="#A5BDAC" strokeWidth="6" strokeLinecap="round"/><rect x="290" y="289" width="41" height="15" rx="3" fill="#DBE9DE"/><path d="M250 327h219l-20 17H270l-20-17Z" fill="#596D62" stroke="#37463F" strokeWidth="3"/><path d="M262 108h164v64c0 12-9 21-21 21H320l-23 18 6-18h-12c-12 0-21-9-21-21v-43c0-12 9-21 21-21Z" fill="#FFFDF6" stroke="#36423D" strokeWidth="4"/><path d="M291 135h87m-87 16h64" stroke="#9AB5A4" strokeWidth="7" strokeLinecap="round"/><path d="m402 133 7 12 14 2-10 9 2 14-13-7-12 7 2-14-10-9 14-2 6-12Z" fill="#E9C56E" stroke="#A8784B" strokeWidth="3"/></g>;
+  return <g className="scene-object-float"><rect x="263" y="218" width="194" height="108" rx="12" fill="#394A44" stroke="#303A36" strokeWidth="4"/><rect x="275" y="230" width="170" height="83" rx="6" fill="#FFF9EB"/><circle cx="292" cy="247" r="6" fill="#D88B68"/><path d="M308 247h93m-93 16h112m-112 16h78" stroke="#A5BDAC" strokeWidth="6" strokeLinecap="round"/><rect x="290" y="289" width="41" height="15" rx="3" fill="#DBE9DE"/><path d="M250 327h219l-20 17H270l-20-17Z" fill="#596D62" stroke="#37463F" strokeWidth="3"/><path d="M262 108h164v64c0 12-9 21-21 21H320l-23 18 6-18h-12c-12 0-21-9-21-21v-43c0-12 9-21 21-21Z" fill="#FFFDF6" stroke="#36423D" strokeWidth="4"/><path d="M291 135h87m-87 16h64" stroke="#9AB5A4" strokeWidth="7" strokeLinecap="round"/></g>;
 }
 
 function SpeechNotes() {
@@ -94,7 +93,7 @@ function CheckRow({ y, icon }: { y: number; icon: "clock" | "laptop" | "pin" | "
 }
 
 function RoleCards() {
-  return <g className="scene-object-float"><g transform="rotate(-8 297 223)"><RoleCard x={249} icon="laptop"/></g><g><RoleCard x={318} icon="people" selected/></g><g transform="rotate(8 423 223)"><RoleCard x={387} icon="form"/></g><path d="m367 136 8 13 15 2-11 10 3 15-15-8-13 8 3-15-11-10 15-2 6-13Z" fill="#E9C56E" stroke="#936447" strokeWidth="3"/></g>;
+  return <g className="scene-object-float"><g transform="rotate(-8 297 223)"><RoleCard x={249} icon="laptop"/></g><g><RoleCard x={318} icon="people" selected/></g><g transform="rotate(8 423 223)"><RoleCard x={387} icon="form"/></g></g>;
 }
 
 function RoleCard({ x, icon, selected = false }: { x: number; icon: "laptop" | "people" | "form"; selected?: boolean }) {
@@ -126,7 +125,7 @@ function LayersCard() {
 }
 
 function PolicyCard() {
-  return <g className="scene-object-float"><rect x="254" y="123" width="212" height="194" rx="13" fill="#FFF9EB" stroke="#36423D" strokeWidth="4"/><path d="M360 123v194" stroke="#D9CDB8" strokeWidth="3"/><circle cx="307" cy="159" r="22" fill="#F5E4C8"/><path d="m307 145 5 10 11 2-8 7 2 11-10-6-10 6 2-11-8-7 11-2 5-10Z" fill="#DAA75E" stroke="#896548" strokeWidth="2"/><circle cx="413" cy="159" r="22" fill="#DFEBE2"/><path d="M413 146v25m-12-20 24 15m0-15-24 15" stroke="#568977" strokeWidth="3" strokeLinecap="round"/><circle cx="307" cy="208" r="14" fill="#E8C56F"/><path d="M307 199v10l7 4" stroke="#735A40" strokeWidth="3" strokeLinecap="round"/><path d="M334 208h54" stroke="#A7BBA9" strokeWidth="6" strokeLinecap="round"/><circle cx="413" cy="208" r="14" fill="#78A28F"/><path d="m406 208 5 5 9-11" stroke="#FFF8E8" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"/><path d="M334 250h54m-54 17h40m15-17h54m-54 17h40" stroke="#A7BBA9" strokeWidth="6" strokeLinecap="round"/><path d="M307 289h108" stroke="#C98965" strokeWidth="4" strokeLinecap="round"/></g>;
+  return <g className="scene-object-float"><rect x="254" y="123" width="212" height="194" rx="13" fill="#FFF9EB" stroke="#36423D" strokeWidth="4"/><path d="M360 123v194" stroke="#D9CDB8" strokeWidth="3"/><circle cx="307" cy="159" r="22" fill="#F5E4C8"/><path d="M297 153h20m-20 8h20m-20 8h14" stroke="#896548" strokeWidth="3" strokeLinecap="round"/><circle cx="413" cy="159" r="22" fill="#DFEBE2"/><path d="M413 146v25m-12-20 24 15m0-15-24 15" stroke="#568977" strokeWidth="3" strokeLinecap="round"/><circle cx="307" cy="208" r="14" fill="#E8C56F"/><path d="M307 199v10l7 4" stroke="#735A40" strokeWidth="3" strokeLinecap="round"/><path d="M334 208h54" stroke="#A7BBA9" strokeWidth="6" strokeLinecap="round"/><circle cx="413" cy="208" r="14" fill="#78A28F"/><path d="m406 208 5 5 9-11" stroke="#FFF8E8" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"/><path d="M334 250h54m-54 17h40m15-17h54m-54 17h40" stroke="#A7BBA9" strokeWidth="6" strokeLinecap="round"/><path d="M307 289h108" stroke="#C98965" strokeWidth="4" strokeLinecap="round"/></g>;
 }
 
 function EvaluationCard() {
