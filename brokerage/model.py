@@ -41,6 +41,28 @@ DERIVED = "derived"                # the system derived it from the record's wor
 NOT_RECORDED = "not_recorded"      # the record does not say
 NOT_APPLICABLE = "not_applicable"  # e.g. travel distance for an online role
 
+# NFR2: the four kinds of evidence, used on both sides of every match.
+SUPPLIED, DERIVED_KIND, INFERRED_KIND, MISSING, NOT_APPLICABLE_KIND = (
+    "supplied", "derived", "inferred", "missing", "not applicable")
+EVIDENCE_KIND = {
+    STATED: SUPPLIED, CORRECTED: SUPPLIED, VERIFIED: SUPPLIED,   # the volunteer or a person said so
+    INFERRED: INFERRED_KIND,                                      # the system concluded it
+    NOT_STATED: MISSING,
+    RECORD: SUPPLIED,                                             # the provider's record says so
+    DERIVED: DERIVED_KIND,                                        # the system derived it from the record
+    NOT_RECORDED: MISSING,
+    NOT_APPLICABLE: NOT_APPLICABLE_KIND,
+}
+
+
+def evidence_kind(source: str) -> str:
+    return EVIDENCE_KIND.get(source, MISSING)
+
+
+def format_miles(n: float) -> str:
+    return f"{n:g} mile" + ("" if n == 1 else "s")
+
+
 WEEK = ("Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun")
 DAY_NAMES = {"Mon": "Monday", "Tue": "Tuesday", "Wed": "Wednesday", "Thu": "Thursday",
              "Fri": "Friday", "Sat": "Saturday", "Sun": "Sunday"}
@@ -55,6 +77,7 @@ VIABLE = "weaker_viable_fit"
 UNCONFIRMED = "relevant_needs_checking"
 EXCLUDED = "excluded"
 NOT_CANDIDATE = "not_candidate"
+UNSUPPORTED = "proposed_without_evidence"   # retrieval proposed it, but no preference is supported
 
 CATEGORY_LABELS = {
     STRONG: "Strong fit",
@@ -62,6 +85,7 @@ CATEGORY_LABELS = {
     UNCONFIRMED: "Relevant, needs checking",
     EXCLUDED: "Excluded",
     NOT_CANDIDATE: "Not a candidate",
+    UNSUPPORTED: "Proposed, but no supporting evidence",
 }
 
 

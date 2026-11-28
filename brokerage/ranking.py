@@ -1,52 +1,79 @@
-"""Stages 7-9: categorise and rank with an explicit policy (FR7).
+"""Ranking layer: categorise candidates, then order them under an explicit policy (FR7).
 
-Category = feasibility first, then fit:
-  excluded                  any hard check FAILED (fit cannot rescue it)
-  strong_fit                every preference supported, every hard check PASS
-  weaker_viable_fit         some preferences supported, every hard check PASS
-  relevant_needs_checking   some or all supported, at least one check UNKNOWN
-  not_candidate             retrieval did not put it forward
+The policy itself is data (data/ranking_policy.json, NFR8): which (fit,
+feasibility) bands exist and in what order, which tie-breaks apply and in what
+order, and how many recommendations to return. This module only knows how to
+compute each named tie-break criterion.
 
-Ranking policy: the order of the four (fit, feasibility) bands, then the same
-tie-break criteria for every policy. At most three are recommended; the
-system never pads the list to reach three.
+Category = feasibility first, then evidence of fit:
+  not_candidate              retrieval did not propose it
+  excluded                   a hard check FAILED (fit cannot rescue it)
+  proposed_without_evidence  proposed, feasible or not, but no preference is supported
+                             (a retriever's say-so is not a reason; never recommended)
+  strong_fit                 every preference supported, every hard check PASS
+  weaker_viable_fit          some preferences supported, every hard check PASS
+  relevant_needs_checking    some or all supported, at least one check UNKNOWN
 """
 from __future__ import annotations
 
-from typing import Any, Dict, List, Tuple
+import json
+from typing import Any, Callable, Dict, List, Tuple
 
-from .model import (CONFIRMED, EXCLUDED, EXCLUDED_FEAS, NEEDS_CHECKING, NOT_CANDIDATE, STRONG,
-                    UNCONFIRMED, UNKNOWN, VIABLE, Assessment)
+from .knowledge import DATA
+from .model import (CONFIRMED, EXCLUDED, EXCLUDED_FEAS, NOT_CANDIDATE, STRONG, UNCONFIRMED,
+                    UNKNOWN, UNSUPPORTED, VIABLE, Assessment)
 
-DEFAULT_POLICY = "confirmed_first"
-POLICIES: Dict[str, Dict[str, Any]] = {
-    "confirmed_first": {
-        "label": "Confirmed first",
-        "description": "A role the system can fully confirm outranks a stronger fit that still "
-                       "needs checking. Safer for referral.",
-        "bands": {("strong", CONFIRMED): 1, ("partial", CONFIRMED): 2,
-                  ("strong", NEEDS_CHECKING): 3, ("partial", NEEDS_CHECKING): 4},
-    },
-    "fit_first": {
-        "label": "Fit first",
-        "description": "A role that meets every preference outranks a confirmed partial fit, "
-                       "even if a coordinator must check something first.",
-        "bands": {("strong", CONFIRMED): 1, ("strong", NEEDS_CHECKING): 2,
-                  ("partial", CONFIRMED): 3, ("partial", NEEDS_CHECKING): 4},
-    },
+DEFAULT_POLICY_FILE = DATA / "ranking_policy.json"
+
+
+def _distance(a: Assessment) -> float:
+    o = a.opportunity
+    if o.mode == "online":
+        return 0.0
+    return o.distance_miles if o.distance_miles is not None else 99.0
+
+
+# name -> (label, meaning, key). Smaller keys rank higher.
+CRITERIA: Dict[str, Tuple[str, str, Callable[[Assessment], Any]]] = {
+    "fit_score": ("fit score", "higher weighted share of the volunteer's preferences supported",
+                  lambda a: -a.score),
+    "conflicts": ("conflicts", "fewer conflicting signals", lambda a: len(a.conflicts)),
+    "checks_needed": ("checks needed", "fewer facts left to confirm",
+                      lambda a: sum(c.status == UNKNOWN for c in a.checks)),
+    "assumptions": ("assumptions", "fewer inferred or derived facts relied on",
+                    lambda a: len(a.assumptions)),
+    "supporting_evidence": ("supporting evidence", "more listing phrases supporting the match",
+                            lambda a: -sum(len(a.concepts.get(c, [])) for c in a.bridges)),
+    "distance": ("distance", "closer (online counts as 0)", _distance),
+    "title": ("title", "alphabetical, so the order is always deterministic",
+              lambda a: a.opportunity.title),
 }
 
-# Applied in this order within a band, for every policy.
-TIE_BREAKS = [
-    ("fit score", "higher weighted share of the volunteer's preferences supported"),
-    ("conflicts", "fewer conflicting signals"),
-    ("checks needed", "fewer facts left to confirm"),
-    ("assumptions", "fewer inferred or derived facts relied on"),
-    ("supporting evidence", "more listing phrases supporting the match"),
-    ("distance", "closer (online counts as 0)"),
-    ("title", "alphabetical, so the order is always deterministic"),
-]
-MAX_RECOMMENDATIONS = 3
+
+def load_policy(path=DEFAULT_POLICY_FILE) -> Dict[str, Any]:
+    """Load and validate the ranking policy file. Fails loudly on an unknown criterion."""
+    with open(path, encoding="utf-8") as f:
+        cfg = json.load(f)
+    unknown = [c for c in cfg["tie_breaks"] if c not in CRITERIA]
+    if unknown:
+        raise ValueError(f"Unknown tie-break criteria in {path}: {unknown}")
+    policies = {}
+    for name, p in cfg["policies"].items():
+        policies[name] = {"label": p["label"], "description": p["description"],
+                          "bands": {(fit, feas): i for i, (fit, feas)
+                                    in enumerate(p["band_order"], start=1)}}
+    if cfg["default"] not in policies:
+        raise ValueError(f"Default policy {cfg['default']!r} is not defined in {path}")
+    return {"policies": policies, "default": cfg["default"], "tie_breaks": cfg["tie_breaks"],
+            "max": int(cfg["max_recommendations"])}
+
+
+_CFG = load_policy()
+POLICIES: Dict[str, Dict[str, Any]] = _CFG["policies"]
+DEFAULT_POLICY: str = _CFG["default"]
+MAX_RECOMMENDATIONS: int = _CFG["max"]
+TIE_BREAK_ORDER: List[str] = _CFG["tie_breaks"]
+TIE_BREAKS = [(CRITERIA[c][0], CRITERIA[c][1]) for c in TIE_BREAK_ORDER]   # for explanations
 
 
 def categorise(candidate: bool, fit: str, feasibility) -> str:
@@ -54,6 +81,8 @@ def categorise(candidate: bool, fit: str, feasibility) -> str:
         return NOT_CANDIDATE
     if feasibility == EXCLUDED_FEAS:
         return EXCLUDED
+    if fit == "none":
+        return UNSUPPORTED
     if feasibility == CONFIRMED:
         return STRONG if fit == "strong" else VIABLE
     return UNCONFIRMED
@@ -64,15 +93,7 @@ def band(fit: str, feasibility, policy: str):
 
 
 def sort_key(a: Assessment) -> Tuple:
-    opp = a.opportunity
-    if opp.mode == "online":
-        dist = 0.0
-    else:
-        dist = opp.distance_miles if opp.distance_miles is not None else 99.0
-    unknowns = sum(c.status == UNKNOWN for c in a.checks)
-    evidence = sum(len(a.concepts.get(c, [])) for c in a.bridges)
-    return (a.band, -a.score, len(a.conflicts), unknowns, len(a.assumptions), -evidence, dist,
-            opp.title)
+    return (a.band, *(CRITERIA[c][2](a) for c in TIE_BREAK_ORDER))
 
 
 def rank(assessments: List[Assessment]) -> List[Assessment]:

@@ -1,0 +1,37 @@
+{
+  "_about": "The concept map: how different wordings reach the same concept. Edit this file to add a concept or a phrase; no code or interface change is needed. Phrases are matched on word stems, so list one form of each word. Only an opportunity's title and activity text are scanned, so do not add delivery words such as bare 'online' to an activity concept.",
+  "concepts": {
+    "one_to_one":       {"label": "one to one support",
+                         "phrases": ["one to one", "one on one", "1:1", "1 to 1", "individually", "individual"]},
+    "group":            {"label": "group or team work",
+                         "phrases": ["group", "small team", "team", "alongside"]},
+    "digital_support":  {"label": "digital support",
+                         "phrases": ["digital", "get online", "online forms", "online services", "smartphone",
+                                     "computer", "computing", "internet", "tablet", "email", "tech",
+                                     "technology", "apps"]},
+    "language_support": {"label": "language support",
+                         "phrases": ["practise english", "english", "conversation", "esol"]},
+    "reading":          {"label": "reading support",
+                         "phrases": ["reading", "reader", "literacy", "book"]},
+    "hospitality":      {"label": "hospitality",
+                         "phrases": ["refreshments", "welcome visitors", "cafe", "café", "serve"]},
+    "food":             {"label": "food distribution",
+                         "phrases": ["food", "parcel", "food bank"]},
+    "young_people":     {"label": "work with young people",
+                         "phrases": ["young", "youth", "children", "kids", "teenager"]},
+    "adults":           {"label": "work with adults",
+                         "phrases": ["adult"]}
+  },
+  "mode_preferences": {
+    "prefers_online":    {"label": "volunteering online", "mode": "online"},
+    "prefers_in_person": {"label": "volunteering in person", "mode": "in_person"}
+  },
+  "conflicts": {
+    "_about": "A preferred concept that clashes with another concept found in the same role.",
+    "one_to_one": "group"
+  },
+  "requirement_terms": {
+    "_about": "Requirement wording in a record -> requirement code that an eligibility check understands. Anything not listed becomes 'needs confirmation'.",
+    "verified safeguarding clearance": "verified_safeguarding_clearance"
+  }
+}

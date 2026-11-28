@@ -1,0 +1,21 @@
+{
+  "_about": "The ranking policy, as data. band_order lists (fit, feasibility) pairs from best to worst; anything not listed is never recommended. tie_breaks are applied in order within a band and must name criteria the ranking layer knows. Editing this file changes the ranking without touching code.",
+  "default": "confirmed_first",
+  "max_recommendations": 3,
+  "policies": {
+    "confirmed_first": {
+      "label": "Confirmed first",
+      "description": "A role the system can fully confirm outranks a stronger fit that still needs checking. Safer for referral.",
+      "band_order": [["strong", "confirmed"], ["partial", "confirmed"],
+                     ["strong", "needs_checking"], ["partial", "needs_checking"]]
+    },
+    "fit_first": {
+      "label": "Fit first",
+      "description": "A role that meets every preference outranks a confirmed partial fit, even if a coordinator must check something first.",
+      "band_order": [["strong", "confirmed"], ["strong", "needs_checking"],
+                     ["partial", "confirmed"], ["partial", "needs_checking"]]
+    }
+  },
+  "tie_breaks": ["fit_score", "conflicts", "checks_needed", "assumptions", "supporting_evidence",
+                 "distance", "title"]
+}

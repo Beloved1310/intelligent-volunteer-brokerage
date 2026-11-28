@@ -16,12 +16,12 @@ from __future__ import annotations
 from typing import List, Optional
 
 from .feasibility import feasibility, run_checks
-from .knowledge import load_catalogue
-from .model import (CORRECTED, DERIVED, EXCLUDED, INFERRED, NOT_CANDIDATE, PASS, Assessment,
-                    BrokerageResult, Check, Opportunity, VolunteerProfile)
+from .knowledge import ConceptMap, load_catalogue
+from .model import (CORRECTED, DERIVED, EXCLUDED, INFERRED, NOT_CANDIDATE, PASS, UNSUPPORTED,
+                    Assessment, BrokerageResult, Check, Opportunity, VolunteerProfile)
 from .ranking import DEFAULT_POLICY, MAX_RECOMMENDATIONS, band, categorise, rank
 from .relevance import assess_relevance
-from .retrieval import Retrieval, retrieve
+from .retrieval import ConceptRetriever, Retrieval, Retriever
 
 
 def assumptions(checks: List[Check], opp: Opportunity, vol: VolunteerProfile) -> List[str]:
@@ -44,26 +44,32 @@ def assumptions(checks: List[Check], opp: Opportunity, vol: VolunteerProfile) ->
     return sorted(set(out))
 
 
-def assess(r: Retrieval, vol: VolunteerProfile, policy: str = DEFAULT_POLICY) -> Assessment:
+def assess(r: Retrieval, vol: VolunteerProfile, policy: str = DEFAULT_POLICY,
+           cmap: Optional[ConceptMap] = None) -> Assessment:
+    """Hard checks first, then fit, then category. Retrieval only decides what is checked."""
     opp, concepts = r.opportunity, r.concepts
-    candidate = bool(r.shared)
+    candidate = r.candidate
     checks = run_checks(opp, vol, concepts) if candidate else []
     feas = feasibility(checks) if candidate else None
-    bridges, missed, conflicts, score, fit = assess_relevance(opp, concepts, vol)
+    bridges, missed, conflicts, score, fit = assess_relevance(opp, concepts, vol, cmap)
     category = categorise(candidate, fit, feas)
-    b = None if category in (EXCLUDED, NOT_CANDIDATE) else band(fit, feas, policy)
+    b = None if category in (EXCLUDED, NOT_CANDIDATE, UNSUPPORTED) else band(fit, feas, policy)
     return Assessment(opp, concepts, candidate, checks, feas, bridges, missed, conflicts, score,
                       fit, category, assumptions(checks, opp, vol), b)
 
 
 def broker(vol: VolunteerProfile, catalogue: Optional[List[Opportunity]] = None,
-           policy: str = DEFAULT_POLICY, limit: int = MAX_RECOMMENDATIONS) -> BrokerageResult:
+           policy: str = DEFAULT_POLICY, limit: int = MAX_RECOMMENDATIONS,
+           retriever: Optional[Retriever] = None,
+           cmap: Optional[ConceptMap] = None) -> BrokerageResult:
+    """Run the pipeline. Every component can be swapped: catalogue, retriever, concept map."""
     catalogue = catalogue if catalogue is not None else load_catalogue()
-    assessments = [assess(r, vol, policy) for r in retrieve(catalogue, vol)]
+    retriever = retriever or ConceptRetriever(cmap)
+    assessments = [assess(r, vol, policy, cmap) for r in retriever.retrieve(catalogue, vol)]
     ranked = rank(assessments)
     return BrokerageResult(
         profile=vol, policy=policy, assessments=assessments,
         recommended=ranked[:limit], also_viable=ranked[limit:],
         excluded=[a for a in assessments if a.category == EXCLUDED],
-        not_candidates=[a for a in assessments if a.category == NOT_CANDIDATE],
+        not_candidates=[a for a in assessments if a.category in (NOT_CANDIDATE, UNSUPPORTED)],
     )

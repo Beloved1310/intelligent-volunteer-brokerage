@@ -25,7 +25,7 @@ import copy
 import re
 from typing import Dict, Iterable, List, Optional, Set, Tuple
 
-from .knowledge import find_concepts, label
+from .knowledge import DEFAULT_MAP, ConceptMap, label
 from .model import (CORRECTED, INFERRED, PERIODS, STATED, VERIFIED, WEEK, Evidence, Fact,
                     Preference, VolunteerProfile)
 
@@ -234,8 +234,8 @@ def _offer(new_prefs: Dict[str, Preference], concept: str, weight: float, ev: Ev
         new_prefs[concept] = Preference(concept, weight, STATED, [ev], note)
 
 
-def _read_preferences(sentences: List[str], profile: VolunteerProfile, used: Set[int]
-                      ) -> Dict[str, Preference]:
+def _read_preferences(sentences: List[str], profile: VolunteerProfile, used: Set[int],
+                      cmap: ConceptMap) -> Dict[str, Preference]:
     """Activity and delivery-mode preferences (soft); ruled-out activities (hard)."""
     new_prefs: Dict[str, Preference] = {}
     for i, s in enumerate(sentences):
@@ -251,7 +251,7 @@ def _read_preferences(sentences: List[str], profile: VolunteerProfile, used: Set
                            else "prefers_in_person")
                 _offer(new_prefs, concept, weight, Evidence(m.group(0), "mode preference",
                                                             clause), note)
-            found = find_concepts(clause)
+            found = cmap.find(clause)
             if not found:
                 continue
             used.add(i)
@@ -267,8 +267,10 @@ def _read_preferences(sentences: List[str], profile: VolunteerProfile, used: Set
     return new_prefs
 
 
-def interpret(statement: str, prior: Optional[VolunteerProfile] = None) -> VolunteerProfile:
+def interpret(statement: str, prior: Optional[VolunteerProfile] = None,
+              cmap: Optional[ConceptMap] = None) -> VolunteerProfile:
     """Interpret a statement, updating `prior` if this is a later step of the journey."""
+    cmap = cmap or DEFAULT_MAP
     prior = prior or VolunteerProfile()
     profile = _carry(prior)
     profile.statements.append(statement)
@@ -305,7 +307,7 @@ def interpret(statement: str, prior: Optional[VolunteerProfile] = None) -> Volun
     _read_credentials(sentences, profile, used)
 
     # Soft: preferences (and hard: ruled-out activities)
-    new_prefs = _read_preferences(sentences, profile, used)
+    new_prefs = _read_preferences(sentences, profile, used, cmap)
     for concept, pref in new_prefs.items():
         profile.preferences[concept] = pref
         profile.avoid.pop(concept, None)

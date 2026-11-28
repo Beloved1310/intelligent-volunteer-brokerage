@@ -13,8 +13,8 @@ from __future__ import annotations
 from typing import Dict, List
 
 from .knowledge import label
-from .model import (CONFIRMED, DAY_NAMES, EXCLUDED_FEAS, FAIL, NEEDS_CHECKING, PASS, UNKNOWN,
-                    Check, Opportunity, VolunteerProfile)
+from .model import (CONFIRMED, DAY_NAMES, DERIVED, EXCLUDED_FEAS, FAIL, NEEDS_CHECKING, PASS, UNKNOWN,
+                    Check, Opportunity, VolunteerProfile, format_miles)
 
 # Which time-of-day slots a volunteer's stated period covers.
 PERIOD_COVERS = {"daytime": {"morning", "afternoon", "daytime"}, "morning": {"morning"},
@@ -26,8 +26,7 @@ REQUIREMENT_TO_CREDENTIAL = {
 }
 
 
-def miles(n: float) -> str:
-    return f"{n:g} mile" + ("" if n == 1 else "s")
+miles = format_miles
 
 
 def _when(opp: Opportunity) -> str:
@@ -70,15 +69,19 @@ def check_mode(opp: Opportunity, vol: VolunteerProfile) -> Check:
                      ("online", "in_person"), ("mode",),
                      "Ask the provider whether the role is online or in person.")
     text = "Online" if opp.mode == "online" else "In person"
+    if opp.attr("mode").provenance == DERIVED:   # NFR2: never state a derived fact as the provider's
+        text = (f"In person (derived from \"{opp.attr('mode').quote}\"; the listing does not "
+                f"say so)")
     fact = vol.fact(opp.mode)
     uses, ou = (opp.mode,), ("mode",)
+    mode_word = "online" if opp.mode == "online" else "in person"
     if fact.value is True:
         return Check("mode", PASS, f"{text}, which the volunteer can do.", uses, ou)
     if fact.value is False:
         return Check("mode", FAIL, f"{text}, which the volunteer cannot do.", uses, ou)
     return Check("mode", UNKNOWN,
-                 f"{text}; the volunteer has not said whether they can volunteer {text.lower()}.",
-                 uses, ou, f"Ask the volunteer whether they can volunteer {text.lower()}.")
+                 f"{text}; the volunteer has not said whether they can volunteer {mode_word}.",
+                 uses, ou, f"Ask the volunteer whether they can volunteer {mode_word}.")
 
 
 def check_distance(opp: Opportunity, vol: VolunteerProfile) -> Check:
@@ -151,12 +154,11 @@ def check_exclusions(vol: VolunteerProfile, concepts: Dict[str, List[str]]) -> C
         if concept in concepts:
             return Check("exclusions", FAIL,
                          f"The volunteer ruled out {label(concept)} (\"{pref.evidence[0].quote}\"); "
-                         f"the listing says \"{concepts[concept][0]}\".", uses, ("involves",))
+                         f"the listing says \"{concepts[concept][0]}\".", uses)
     if not vol.avoid:
         return Check("exclusions", PASS, "The volunteer has not ruled out any kind of activity.",
-                     uses, ("involves",))
-    return Check("exclusions", PASS, "Involves nothing the volunteer ruled out.", uses,
-                 ("involves",))
+                     uses)
+    return Check("exclusions", PASS, "Involves nothing the volunteer ruled out.", uses)
 
 
 def run_checks(opp: Opportunity, vol: VolunteerProfile, concepts: Dict[str, List[str]]) -> List[Check]:
