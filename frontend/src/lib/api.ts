@@ -44,7 +44,19 @@ async function request<T>(path: string, body?: unknown): Promise<T> {
   return json as T;
 }
 
-export const getMeta = () => request<Meta>("/api/meta");
+/** The payload shape this page was built for; must equal API_VERSION in brokerage/service.py. */
+export const API_VERSION = 3;
+
+/** Load the reference data, and refuse a server whose payloads don't match this page. */
+export async function getMeta(): Promise<Meta> {
+  const meta = await request<Meta>("/api/meta");
+  if (meta.api_version !== API_VERSION) {
+    const which = (meta.api_version ?? 0) < API_VERSION ? "older" : "newer";
+    throw new ApiError(`The broker server is running ${which} code than this page. ` +
+      "Restart it (stop `python app.py` and start it again), then reload.");
+  }
+  return meta;
+}
 
 export const getEvaluation = () => request<Evaluation>("/api/evaluation");
 

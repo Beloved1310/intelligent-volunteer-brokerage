@@ -17,6 +17,12 @@ from .views import AUDIENCES, AVAILABILITY_PRESETS, DISTANCE_PRESETS, opportunit
 
 SUPPLIED_CASES = ("A", "B")
 
+# The shape of the payloads the interface reads. Bump it, and API_VERSION in
+# frontend/src/lib/api.ts, whenever a field the page relies on is added, renamed or removed.
+# The page compares the two on load, so a server still running older code says so plainly
+# instead of crashing on a missing field. tests/test_api_docs.py keeps the two numbers equal.
+API_VERSION = 3
+
 
 class BrokerageService:
     def __init__(self, source: Optional[CatalogueSource] = None):
@@ -28,6 +34,7 @@ class BrokerageService:
     def meta(self) -> Dict[str, Any]:
         """Everything the interface needs to draw its controls; nothing it needs to compute."""
         return {
+            "api_version": API_VERSION,
             "audiences": list(AUDIENCES),
             "scenarios": [{"id": s["id"], "title": s["title"],
                            "demonstrates": s.get("demonstrates", ""),

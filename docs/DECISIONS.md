@@ -109,6 +109,7 @@ When adding an entry, record a change that affects the architecture, data model,
 | D-87 | The honest framing is required wording, and its test proves it catches weaker versions | Accepted | Demonstration |
 | D-88 | The coordinator gets their own heading: empty until the volunteer acts, then pick an opportunity | Amended by D-89 | Coordinator workflow |
 | D-89 | One heading per audience, each screen reading its own payload; only coordinators verify | Accepted | Coordinator workflow |
+| D-90 | The page refuses a server whose payload version differs | Accepted | Reliability |
 
 ---
 
@@ -1269,6 +1270,17 @@ When adding an entry, record a change that affects the architecture, data model,
 - **Consequences.**
   - The browser still receives all three payloads, because one browser plays every role. The separation is now in what each screen reads, which is what a real split needs: a volunteer app would request only `volunteer`, and a coordinator app only `coordinator`.
   - **Not enforced by the server.** The API doesn't know who is calling, so a request could still send `verify_credential`. Enforcing "only coordinators verify" needs sign-in, which is the coordinator-inbox open question.
+
+### D-90 · The page refuses a server whose payload version differs
+`Accepted` · commit: (to be added)
+
+- **Context.** Twice a `python app.py` started before a change kept serving old code. Python doesn't reload, while the Next.js dev server does. The first time, `/api/docs` gave a 404. The second time, the page crashed with "Cannot read properties of undefined (reading 'map')", because the old volunteer payload had no `checks`. Neither message pointed at the cause.
+- **Decision.** `/api/meta` reports `api_version`, from `API_VERSION` in `brokerage/service.py`, and `frontend/src/lib/api.ts` holds the version the page was built for. On load the page compares the two. If they differ, it shows "The broker server is running older (or newer) code than this page. Restart it…" instead of rendering screens that expect missing fields. `tests/test_api_docs.py` fails if the two numbers differ, and CLAUDE.md says to bump both when a field the page reads changes. It started at 3, the payload shape introduced by D-89.
+- **Checked.** Against a real stale server, the page showed the restart message rather than the crash.
+- **Alternatives.**
+  - *Default every missing field in the page (`r.checks ?? []`).* That hides drift: the page would quietly show less, and nobody would know why.
+  - *A fingerprint computed from the code.* It would remove the manual bump, but it needs a build step shared by Python and Next.js, which is more machinery than one number and a test.
+- **Consequences.** A payload change without a version bump isn't caught automatically. It relies on the CLAUDE.md rule and review, and the contract tests in `tests/test_reliability.py` still catch missing fields on the server side.
 
 ---
 

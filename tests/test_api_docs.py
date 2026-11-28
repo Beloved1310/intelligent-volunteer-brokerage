@@ -73,6 +73,17 @@ class SpecMatchesTheServer(unittest.TestCase):
         self.assertEqual(SCHEMAS["VerifyCredentialAction"]["properties"]["status"]["enum"], list(CREDENTIAL_STATUSES))
 
 
+class PageAndServerAgreeOnTheVersion(unittest.TestCase):
+    def test_api_version_is_the_same_on_both_sides(self):
+        """The page refuses a server with a different API_VERSION, so the two must move together."""
+        from brokerage.service import API_VERSION
+        api_ts = (ROOT / "frontend" / "src" / "lib" / "api.ts").read_text(encoding="utf-8")
+        page = re.search(r"export const API_VERSION = (\d+);", api_ts)
+        self.assertIsNotNone(page, "API_VERSION not found in frontend/src/lib/api.ts")
+        self.assertEqual(int(page.group(1)), API_VERSION)
+        self.assertEqual(SERVICE.meta()["api_version"], API_VERSION)
+
+
 class ExamplesAreReal(unittest.TestCase):
     def test_every_request_example_runs_and_matches_the_response_schema(self):
         examples = RUN["requestBody"]["content"]["application/json"]["examples"]

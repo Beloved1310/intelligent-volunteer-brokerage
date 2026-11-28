@@ -21,6 +21,8 @@ export interface Guide {
 }
 
 export interface Meta {
+  /** Payload version; see API_VERSION in lib/api.ts. Missing on servers older than version 3. */
+  api_version?: number;
   audiences: string[];
   policies: Record<string, { label: string; description: string }>;
   default_policy: string;
