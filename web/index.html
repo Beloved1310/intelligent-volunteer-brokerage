@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Volunteer Brokerage Simulation</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="top">
+    <div>
+      <h1>Volunteer brokerage simulation</h1>
+      <p class="sub">A good recommendation is <strong>relevant + feasible + sufficiently evidenced</strong>. Act out a volunteer's journey and inspect how each recommendation is reached.</p>
+    </div>
+  </header>
+
+  <main class="layout">
+    <aside class="journey" aria-label="Volunteer journey">
+      <section class="panel">
+        <h2>1 · The volunteer says</h2>
+        <label for="statement" class="hint" id="statement-hint">Describe what you'd like to do, in your own words.</label>
+        <textarea id="statement" rows="6" placeholder="I would like to help people one to one, ideally using my digital skills. I can only volunteer weekday evenings. Online is fine, but I cannot travel more than three miles."></textarea>
+        <div class="row">
+          <button id="describe" class="primary">Interpret and match</button>
+          <button id="use-example" class="ghost">Use the example</button>
+        </div>
+      </section>
+
+      <section class="panel">
+        <h2>Change circumstances</h2>
+        <p class="hint">The same brokerage logic reruns after every change.</p>
+        <div class="stack">
+          <button id="case-b" disabled>Case B: can no longer volunteer online</button>
+          <button id="verify" disabled>Coordinator verifies safeguarding clearance</button>
+          <label class="inline">Ranking policy
+            <select id="policy" disabled></select>
+          </label>
+          <p class="hint" id="policy-desc"></p>
+        </div>
+      </section>
+
+      <section class="panel">
+        <h2>Scripted journeys</h2>
+        <div class="row">
+          <select id="scenario" aria-label="Scripted journey"></select>
+          <button id="load-scenario">Load</button>
+        </div>
+      </section>
+
+      <section class="panel">
+        <div class="row between"><h2>Journey</h2><button id="reset" class="ghost small">Reset</button></div>
+        <ol id="timeline" class="timeline"><li class="muted">No steps yet.</li></ol>
+      </section>
+    </aside>
+
+    <section class="work" aria-live="polite">
+      <div id="error" class="error" hidden></div>
+      <div id="empty" class="panel empty">
+        <h2>Start with what the volunteer says</h2>
+        <p>Type a statement or load a scripted journey. The system will show how it understood the statement, which opportunities it considered, what it checked, and why it recommends what it does.</p>
+      </div>
+
+      <div id="result" hidden>
+        <section id="changes" class="panel changes" hidden></section>
+
+        <section class="panel">
+          <div class="row between">
+            <h2>2 · How the system understood it</h2>
+            <span class="hint">Click <em>edit</em> to correct any part, which reruns the matching.</span>
+          </div>
+          <div id="interpretation" class="interp"></div>
+        </section>
+
+        <nav class="tabs" role="tablist">
+          <button role="tab" data-tab="recs" aria-selected="true">Recommendations</button>
+          <button role="tab" data-tab="trace">Reasoning trace</button>
+          <button role="tab" data-tab="baseline">Keyword search vs brokerage</button>
+          <button role="tab" data-tab="catalogue">Opportunity records</button>
+        </nav>
+        <section id="tab-recs" class="tab"></section>
+        <section id="tab-trace" class="tab" hidden></section>
+        <section id="tab-baseline" class="tab" hidden></section>
+        <section id="tab-catalogue" class="tab" hidden></section>
+      </div>
+    </section>
+  </main>
+  <script src="app.js"></script>
+</body>
+</html>
