@@ -1,0 +1,34 @@
+{
+  "_about": "Scripted volunteer journeys for the simulation. Each step is one action a panel member could take in the interface; the same brokerage logic reruns after every step.",
+  "scenarios": [
+    {
+      "id": "case_a_to_b",
+      "title": "Case A, then the volunteer can no longer go online, then clearance is verified",
+      "steps": [
+        {"action": "describe",
+         "statement": "I'd like to help people one to one, ideally using the digital support skills I already have. I can only volunteer on weekday evenings. Online is fine, but I can't travel more than three miles. I don't know if my safeguarding clearance is valid for a new role."},
+        {"action": "describe",
+         "statement": "I can no longer volunteer online. Everything else stays the same."},
+        {"action": "verify_credential", "credential": "safeguarding_clearance", "status": "verified"},
+        {"action": "set_policy", "policy": "fit_first"}
+      ]
+    },
+    {
+      "id": "sparse_statement",
+      "title": "A vague statement: what the system will not assume",
+      "steps": [
+        {"action": "describe", "statement": "I'd love to help kids with reading. I'm free on Saturday mornings."},
+        {"action": "describe", "statement": "Actually I can do Thursday evenings too."},
+        {"action": "correct", "field": "max_distance_miles", "value": 5}
+      ]
+    },
+    {
+      "id": "ruled_out",
+      "title": "A volunteer who rules something out",
+      "steps": [
+        {"action": "describe",
+         "statement": "I want to do something digital, but I don't want to work with children. Weekday evenings, in person, up to 3 miles. I have a DBS check."}
+      ]
+    }
+  ]
+}
