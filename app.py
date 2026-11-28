@@ -6,8 +6,9 @@
 
 Standard library only. The server holds no state and no matching logic. It talks
 to the engine only through brokerage.BrokerageService (NFR5): the page sends the
-journey so far (a list of actions) plus an audience (volunteer, coordinator or
-panel), and gets back only what that audience should see (NFR12, NFR13).
+journey so far (a list of actions) plus the audiences it needs (volunteer,
+coordinator, panel), and gets back each audience's payload, shaped separately so
+each contains only what that audience should see (NFR12, NFR13).
 Nothing is logged or stored (NFR12).
 """
 import argparse
@@ -57,8 +58,13 @@ class Handler(BaseHTTPRequestHandler):
             return self._json(HTTPStatus.REQUEST_ENTITY_TOO_LARGE, {"error": "request too large"})
         try:
             body = json.loads(self.rfile.read(length) or b"{}")
-            kwargs = {k: body[k] for k in ("audience", "policy") if k in body}
-            return self._json(HTTPStatus.OK, SERVICE.run(body.get("steps", []), **kwargs))
+            steps, policy = body.get("steps", []), body.get("policy")
+            extra = {"policy": policy} if policy else {}
+            if "audiences" in body:   # one replay, each audience's payload shaped separately
+                return self._json(HTTPStatus.OK,
+                                  SERVICE.run_views(steps, tuple(body["audiences"]), **extra))
+            return self._json(HTTPStatus.OK,
+                              SERVICE.run(steps, body.get("audience", "panel"), **extra))
         except (ValueError, KeyError, TypeError, RuntimeError) as e:
             return self._json(HTTPStatus.BAD_REQUEST, {"error": str(e)})
 

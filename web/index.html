@@ -10,86 +10,87 @@
   <header class="top">
     <div>
       <h1>Volunteer brokerage simulation</h1>
-      <p class="sub">A good recommendation is <strong>relevant + feasible + sufficiently evidenced</strong>.</p>
-    </div>
-    <div class="audience" role="group" aria-label="Who is looking">
-      <button data-audience="volunteer" aria-pressed="false">Volunteer view</button>
-      <button data-audience="coordinator" aria-pressed="false">Coordinator view</button>
-      <button data-audience="panel" aria-pressed="true">Panel inspection</button>
+      <p class="sub">A good recommendation is <strong>relevant + feasible + sufficiently evidenced</strong>. Relevance, feasibility and ranking are worked out separately, and every stage can be inspected.</p>
     </div>
   </header>
-  <p class="audience-note" id="audience-note"></p>
+  <div id="error" class="error" hidden></div>
 
-  <main class="layout">
-    <aside class="journey" aria-label="Volunteer journey">
-      <section class="panel">
-        <h2>The volunteer says</h2>
-        <label for="statement" class="hint" id="statement-hint">Describe what you'd like to do, in your own words.</label>
-        <textarea id="statement" rows="6" placeholder="I would like to help people one to one, ideally using my digital skills. I can only volunteer weekday evenings. Online is fine, but I cannot travel more than three miles."></textarea>
+  <main class="grid">
+    <!-- 1. Volunteer view -->
+    <section class="area area-volunteer" aria-labelledby="h-vol">
+      <h2 id="h-vol"><span class="tag">1</span>Volunteer view</h2>
+      <div class="panel">
+        <label for="statement" class="field-label" id="statement-label">What are you looking for?</label>
+        <textarea id="statement" rows="5" placeholder="I would like to help people one to one, ideally using my digital skills. I can only volunteer weekday evenings. Online is fine, but I cannot travel more than three miles."></textarea>
         <div class="row">
           <button id="describe" class="primary">Find opportunities</button>
           <button id="use-example" class="ghost">Use the example</button>
         </div>
-      </section>
-
-      <section class="panel" data-for="coordinator panel">
-        <h2>Change circumstances</h2>
-        <p class="hint">The same brokerage logic reruns after every change.</p>
-        <div class="stack">
-          <button id="case-b" disabled>Case B: can no longer volunteer online</button>
-          <button id="verify" disabled>Coordinator verifies safeguarding clearance</button>
-          <label class="inline" data-for="panel">Ranking policy
-            <select id="policy" disabled></select>
-          </label>
-          <p class="hint" id="policy-desc" data-for="panel"></p>
-        </div>
-      </section>
-
-      <section class="panel">
-        <h2>Demonstration scenarios</h2>
-        <div class="row">
-          <select id="scenario" aria-label="Demonstration scenario"></select>
-          <button id="load-scenario">Load</button>
-        </div>
-        <p class="hint" id="scenario-desc"></p>
-      </section>
-
-      <section class="panel">
-        <div class="row between"><h2>Journey</h2><button id="reset" class="ghost small">Reset</button></div>
-        <ol id="timeline" class="timeline"><li class="muted">No steps yet.</li></ol>
-      </section>
-    </aside>
-
-    <section class="work" aria-live="polite">
-      <div id="error" class="error" hidden></div>
-      <div id="empty" class="panel empty">
-        <h2>Start with what the volunteer says</h2>
-        <p>Type a statement or load a demonstration scenario. Switch between the volunteer view, the coordinator view and panel inspection at any time: all three are the same result, shown at different levels of detail.</p>
       </div>
-      <div id="changes" class="panel changes" hidden></div>
-      <div id="view-volunteer" hidden></div>
-      <div id="view-coordinator" hidden></div>
-      <div id="view-panel" hidden>
-        <section class="panel">
-          <div class="row between">
-            <h2>How the system understood it</h2>
-            <span class="hint">Click <em>edit</em> to correct any part, which reruns the matching.</span>
+      <div id="volunteer-out"></div>
+    </section>
+
+    <!-- 2. Scenario controls + 3. Coordinator view -->
+    <div class="area-right">
+      <section class="area area-controls" aria-labelledby="h-ctl">
+        <h2 id="h-ctl"><span class="tag">2</span>Scenario controls</h2>
+        <div class="panel">
+          <p class="hint">Change one circumstance. The same matching pipeline reruns.</p>
+          <div class="controls">
+            <div class="control">
+              <span class="field-label" id="lbl-online">Can volunteer online</span>
+              <button id="ctl-online" class="switch" aria-labelledby="lbl-online" aria-pressed="false" disabled>
+                <span class="on">ON</span><span class="off">OFF</span>
+              </button>
+              <span class="hint" id="ctl-online-note"></span>
+            </div>
+            <fieldset class="control">
+              <legend class="field-label">Maximum travel distance</legend>
+              <div class="segmented" id="ctl-distance"></div>
+            </fieldset>
+            <div class="control">
+              <label class="field-label" for="ctl-availability">Availability</label>
+              <select id="ctl-availability" disabled></select>
+            </div>
+            <div class="control">
+              <label class="field-label" for="ctl-clearance">Safeguarding clearance</label>
+              <select id="ctl-clearance" disabled>
+                <option value="unknown">Not known</option>
+                <option value="claimed">Volunteer says they have one</option>
+                <option value="verified">Verified by a coordinator</option>
+                <option value="not_held">Not held</option>
+              </select>
+            </div>
+            <div class="control">
+              <label class="field-label" for="ctl-policy">Ranking policy</label>
+              <select id="ctl-policy" disabled></select>
+              <span class="hint" id="ctl-policy-note"></span>
+            </div>
           </div>
-          <div id="interpretation" class="interp"></div>
-        </section>
-        <div class="tabs" role="tablist">
-          <button role="tab" data-tab="recs" aria-selected="true">Recommendations</button>
-          <button role="tab" data-tab="trace">Reasoning trace</button>
-          <button role="tab" data-tab="baseline">Keyword search vs brokerage</button>
-          <button role="tab" data-tab="catalogue">Opportunity records</button>
-          <button role="tab" data-tab="checklist">Demo checklist</button>
+          <div class="row demo">
+            <label class="field-label" for="scenario">Demonstration</label>
+            <select id="scenario"></select>
+            <button id="load-scenario">Load</button>
+            <button id="reset" class="ghost">Reset</button>
+          </div>
+          <p class="hint" id="scenario-desc"></p>
+          <details class="journey">
+            <summary>Journey so far <span id="journey-count" class="hint"></span></summary>
+            <ol id="timeline" class="timeline"></ol>
+          </details>
         </div>
-        <section id="tab-recs" class="tab"></section>
-        <section id="tab-trace" class="tab" hidden></section>
-        <section id="tab-baseline" class="tab" hidden></section>
-        <section id="tab-catalogue" class="tab" hidden></section>
-        <section id="tab-checklist" class="tab" hidden></section>
-      </div>
+      </section>
+
+      <section class="area area-coordinator" aria-labelledby="h-coord">
+        <h2 id="h-coord"><span class="tag">3</span>Coordinator view</h2>
+        <div id="coordinator-out"><div class="panel muted">The coordinator's decision support appears here once the volunteer has said what they're looking for.</div></div>
+      </section>
+    </div>
+
+    <!-- 4. Decision trace -->
+    <section class="area area-trace" aria-labelledby="h-trace">
+      <h2 id="h-trace"><span class="tag">4</span>Decision trace <span class="hint">for the interview panel</span></h2>
+      <div id="trace-out"><div class="panel muted">INPUT → INTERPRETATION → RETRIEVAL → FEASIBILITY → FIT → UNCERTAINTY → RANKING → EXPLANATION → DECISION SUPPORT</div></div>
     </section>
   </main>
   <script src="app.js"></script>
