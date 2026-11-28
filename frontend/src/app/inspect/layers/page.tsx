@@ -5,5 +5,5 @@ import { pageMetadata } from "@/lib/routes";
 export const metadata = pageMetadata("/inspect/layers");
 
 export default function Page() {
-  return <RoutePage run title="Said, assumed, recorded" caption="What people said, kept apart from what the system worked out."><LayersView /></RoutePage>;
+  return <RoutePage run title="Evidence sources" caption="See what the volunteer said, what the broker inferred and what the listing says."><LayersView /></RoutePage>;
 }

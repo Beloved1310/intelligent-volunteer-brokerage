@@ -10,10 +10,10 @@ export function Ready({ children, run = false }: { children: ReactNode; run?: bo
     // The shell shows the message; here the page offers the way back.
     return (
       <p className="muted loading">
-        This page needs the broker.{" "}
+        Could not load the results.{" "}
         <button type="button" className="btn small" onClick={() => void retry()}>Try again</button>
       </p>
     );
   }
-  return <p className="muted loading" role="status">{meta ? "Running the broker…" : "Loading…"}</p>;
+  return <p className="muted loading" role="status">{meta ? "Running the broker..." : "Loading..."}</p>;
 }

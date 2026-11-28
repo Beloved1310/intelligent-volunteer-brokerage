@@ -14,24 +14,24 @@ export interface RouteGroup { title: string; routes: RouteDef[] }
 
 export const NAV: RouteGroup[] = [
   {
-    title: "The story",
+    title: "Journey",
     routes: [
-      { href: "/", label: "The idea", section: "idea", needsRun: false },
-      { href: "/input", label: "Tell us", section: "input", needsRun: false },
-      { href: "/understood", label: "Heard", section: "understood", needsRun: true },
-      { href: "/checked", label: "Checked", section: "checked", needsRun: true },
+      { href: "/", label: "Why it exists", section: "idea", needsRun: false },
+      { href: "/input", label: "Volunteer request", section: "input", needsRun: false },
+      { href: "/understood", label: "What we heard", section: "understood", needsRun: true },
+      { href: "/checked", label: "Role checks", section: "checked", needsRun: true },
       { href: "/recommendations", label: "Matches", section: "recommendations", needsRun: true },
-      { href: "/coordinator", label: "Next steps", section: "coordinator", needsRun: true },
-      { href: "/change", label: "Life changes", section: "change", needsRun: true },
+      { href: "/coordinator", label: "Before referral", section: "coordinator", needsRun: true },
+      { href: "/change", label: "When circumstances change", section: "change", needsRun: true },
       { href: "/limits", label: "Limits", section: "limits", needsRun: false },
     ],
   },
   {
     title: "Behind the scenes",
     routes: [
-      { href: "/compare", label: "vs keyword search", needsRun: true },
-      { href: "/inspect/trace", label: "How it decided", needsRun: true },
-      { href: "/inspect/layers", label: "Said, assumed, recorded", needsRun: true },
+      { href: "/compare", label: "Compare with keyword search", needsRun: true },
+      { href: "/inspect/trace", label: "How the broker decided", needsRun: true },
+      { href: "/inspect/layers", label: "Evidence sources", needsRun: true },
       { href: "/inspect/decisions", label: "Design rules", needsRun: true },
       { href: "/inspect/tests", label: "Tests", needsRun: false },
     ],

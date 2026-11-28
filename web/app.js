@@ -203,7 +203,7 @@ function recommendationsHtml(p) {
   const toggle = `<div class="perspective" role="group" aria-label="Perspective">${[["volunteer", "Volunteer's view"], ["coordinator", "Coordinator's view"]].map(([k, l]) => `<button data-perspective="${k}" aria-pressed="${PERSPECTIVE === k}">${l}</button>`).join("")}</div>`;
   const recs = s.recommendations.length ? s.recommendations.map(PERSPECTIVE === "volunteer" ? volunteerCard : coordinatorCard).join("")
     : noResultHtml(p.output.no_result);
-  const others = Object.values(alt.alternatives).map((a) => `<p class="hint">Under <strong>${esc(a.label)}</strong> instead: ${a.same_as_current ? "the same three, in the same order" : esc(a.order.join(" → ") || "nothing")}.</p>`).join("");
+  const others = Object.values(alt.alternatives).map((a) => `<p class="hint">Under <strong>${esc(a.label)}</strong> instead: ${a.same_as_current ? "the same three, in the same order" : esc(a.order.join(", then ") || "nothing")}.</p>`).join("");
   const policy = `<div class="policy"><label class="field-label" for="ctl-policy">Ranking policy</label>
       <select id="ctl-policy">${Object.entries(META.policies).map(([k, v]) => `<option value="${k}" ${k === p.output.policy ? "selected" : ""}>${esc(v.label)}</option>`).join("")}</select>
       <span class="hint">${esc(alt.current.description)}</span>${others}<p class="hint">${esc(META.guide.policy_tradeoff)}</p></div>`;
@@ -236,7 +236,7 @@ function changeHtml() {
   }
   const st = VIEWS.panel.steps[i], t = st.transition, ch = st.changes, story = st.output.story;
   const rows = (rs) => rs.length ? `<ol>${rs.map((r) => `<li><strong>${esc(r.title)}</strong> ${badge(r.fit, cls(r.fit))} ${badge(r.status, cls(r.status))}</li>`).join("")}</ol>` : `<p class="muted">No recommendation.</p>`;
-  const flipped = ch ? ch.roles.filter((r) => r.checks_flipped.length).map((r) => `${r.title}: ${r.checks_flipped.map((f) => `${f.check} ${f.before.toUpperCase()} → ${f.after.toUpperCase()}`).join(", ")} (caused by ${r.caused_by.join(", ")})`) : [];
+  const flipped = ch ? ch.roles.filter((r) => r.checks_flipped.length).map((r) => `${r.title}: ${r.checks_flipped.map((f) => `${f.check} was ${f.before.toUpperCase()}, now ${f.after.toUpperCase()}`).join(", ")} (caused by ${r.caused_by.join(", ")})`) : [];
   const incomplete = story.feasibility.filter((f) => f.result === "Needs confirmation").map((f) => `${f.title}: ${Object.values(f.checks).filter((c) => c && c.status === "UNKNOWN").map((c) => c.detail).join(" ")}`);
   const possible = story.feasibility.filter((f) => f.result !== "Excluded").map((f) => `${f.title} (${f.fit.toLowerCase()}, ${f.result.toLowerCase()})`);
   const next = story.recommendations.flatMap((r) => [...r.check_with_organisation.map((x) => `${r.title} (organisation): ${x}`), ...r.ask_the_volunteer.map((x) => `${r.title} (volunteer): ${x}`)]);
@@ -276,7 +276,7 @@ function stageBody(key, t) {
   if (key === "feasibility") return tbl(["Opportunity", "Checks", "Result"], t.feasibility.map((f) => `<tr><td>${esc(f.title)}</td><td>${f.checks.map((c) => `${badge(c.status.toUpperCase(), cls(c.status.toUpperCase()))} ${esc(c.check)}: ${esc(c.detail)}`).join("<br>")}</td><td>${badge(f.status, cls(f.status))}</td></tr>`));
   if (key === "fit") return tbl(["Opportunity", "Relevance", "Score", "Supported", "Not supported", "Conflicts", "Match level"], t.fit.map((p) => `<tr><td>${esc(p.title)}</td><td>${esc(p.relevance)}</td><td>${p.score.toFixed(2)}</td><td>${esc(p.supported.join(", ") || "–")}</td><td>${esc(p.unsupported.join(", ") || "–")}</td><td>${esc(p.conflicts.join(", ") || "–")}</td><td>${esc(p.match_level)}</td></tr>`));
   if (key === "uncertainty") return t.uncertainty.map((u) => `<p class="field-label">${esc(u.title)}</p>${tbl(["Kind", "Who can resolve it", "What", "Blocks referral"], u.items.map((i) => `<tr><td>${esc(i.kind.replace("_", " "))}</td><td>${i.side === "listing" ? "organisation" : "volunteer"}</td><td>${esc(i.detail)}</td><td>${i.blocks_referral ? "yes" : "no"}</td></tr>`))}`).join("") || `<p class="muted">Nothing uncertain.</p>`;
-  if (key === "ranking") return `<p>${esc(t.ranking.policy_label)}: ${esc(t.ranking.policy_description)}</p><p class="hint">Tie-breaks in order: ${esc(t.ranking.tie_breaks.join(" → "))}. Distance is not a tie-break, so an online role gets no advantage from having no distance.</p>` + tbl(["#", "Opportunity", "Score", "Why here"], t.ranking.order.map((o) => `<tr><td>${o.rank}</td><td>${esc(o.title)}</td><td>${o.score.toFixed(2)}</td><td>${esc(o.reason)}</td></tr>`));
+  if (key === "ranking") return `<p>${esc(t.ranking.policy_label)}: ${esc(t.ranking.policy_description)}</p><p class="hint">Tie-break order: ${esc(t.ranking.tie_breaks.join(", then "))}. Distance is not used to rank online roles.</p>` + tbl(["#", "Opportunity", "Score", "Why here"], t.ranking.order.map((o) => `<tr><td>${o.rank}</td><td>${esc(o.title)}</td><td>${o.score.toFixed(2)}</td><td>${esc(o.reason)}</td></tr>`));
   if (key === "explanation") return list(t.explanation.map((x) => `${x.title}: ${x.headline}`));
   if (key === "decision_support") return list(t.decision_support.map((d) => `${d.title}: ${d.verdict}`));
   return "";
@@ -297,7 +297,7 @@ function inspectHtml(p) {
 
 async function renderEvaluation() {
   const el = $("evaluation");
-  el.innerHTML = `<p class="muted">Running…</p>`;
+  el.innerHTML = `<p class="muted">Running...</p>`;
   try {
     const r = EVALUATION || (EVALUATION = await api("/api/evaluation"));
     el.innerHTML = `<p class="hint">${esc(r.disclaimer)}</p><p>${badge(`${r.passed}/${r.total} pass`, r.ok ? "pass" : "fail")}</p>` +

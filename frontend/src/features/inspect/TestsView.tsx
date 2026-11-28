@@ -15,7 +15,7 @@ export function TestsView() {
   if (!evaluation) {
     return (
       <button type="button" className="btn primary" disabled={running} onClick={() => void runTests()}>
-        {running ? "Running…" : "Run the tests"}
+        {running ? "Running..." : "Run the tests"}
       </button>
     );
   }

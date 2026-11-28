@@ -5,5 +5,5 @@ import { pageMetadata } from "@/lib/routes";
 export const metadata = pageMetadata("/compare");
 
 export default function Page() {
-  return <RoutePage run title="Broker vs keyword search" caption="Same words, same roles, two approaches."><CompareView /></RoutePage>;
+  return <RoutePage run title="Broker and keyword search" caption="Compare both methods on the same request and roles."><CompareView /></RoutePage>;
 }

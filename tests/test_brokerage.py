@@ -254,7 +254,7 @@ class FR8_FR9_FR10_Explanation(unittest.TestCase):
         self.assertTrue(c["checks"])
         c2 = self.recs["digital_skills_facilitator"]["brief"]
         self.assertTrue(c2["conflicts"])
-        self.assertEqual(c2["verdict"], "Discuss with the volunteer before referring")
+        self.assertEqual(c2["verdict"], "Discuss the preference conflict with the volunteer before referral")
 
     def test_statuses(self):
         self.assertEqual({r["confirmation"] for r in self.out["recommendations"]},

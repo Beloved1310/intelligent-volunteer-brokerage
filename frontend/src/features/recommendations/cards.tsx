@@ -24,7 +24,7 @@ export function VolunteerCard({ r }: { r: Recommendation }) {
       <ul className="facts" aria-label="Checks">
         {r.practical.map((x) => (
           <li key={x.check} className={`fact-chip ${toneOf(x.status)}`} title={x.detail}>
-            <span aria-hidden>{STATUS_SYMBOL[x.status] ?? "•"}</span> {checkLabel(x.check)}
+            <span aria-hidden>{STATUS_SYMBOL[x.status] ?? "?"}</span> {checkLabel(x.check)}
             <span className="sr-only">: {x.detail}</span>
           </li>
         ))}
@@ -48,7 +48,7 @@ export function CoordinatorCard({ r }: { r: Recommendation }) {
           {vol.length > 0 && <div><p className="label">Ask the volunteer</p><BulletList items={vol} /></div>}
         </div>
       )}
-      <More label="Why it's ranked here">
+      <More label="Why it ranks here">
         <p>{r.why_considered}</p>
         <p className="hint">{r.rank_reason}</p>
         <p className="hint">Eligibility: {r.eligibility}.</p>

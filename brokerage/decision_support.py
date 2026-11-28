@@ -37,10 +37,10 @@ def eligibility_status(e: MatchEvaluation) -> str:
 
 def verdict(e: MatchEvaluation) -> str:
     if e.feasibility.status == INFEASIBLE:
-        return "Not suitable: a hard requirement is not met"
+        return "Not suitable: a requirement is not met"
     if e.feasibility.status == CONFIRMED:
-        return ("Discuss with the volunteer before referring" if e.conflicts
-                else "No checks outstanding: ready for the coordinator to refer")
+        return ("Discuss the preference conflict with the volunteer before referral" if e.conflicts
+                else "No open checks. The coordinator can decide whether to refer.")
     return "Needs confirmation before referral"
 
 

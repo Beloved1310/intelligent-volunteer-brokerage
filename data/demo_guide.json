@@ -1,11 +1,11 @@
 {
   "_about": "Words for the demonstration. Kept short and plain on purpose. Every specific result on screen comes from the live run of the brokerage engine, never from this file.",
-  "summary": "Matches what a volunteer wants and can do with what each role needs, and says what still needs a person to confirm.",
+  "summary": "Matches volunteers with roles that fit, and shows what still needs checking.",
   "idea": {
-    "personal": "After moving to the UK, I wanted to volunteer using my tech and teaching skills. Finding the right role meant searching many websites, working out what each role really involved, and checking whether the practical details worked for me. So I asked: what if TeamKinetic could do that matching for people?",
-    "caveat": "This is one person's experience, not a claim that every volunteer feels the same. The roles and both volunteer cases come from the KTP exercise brief.",
+    "personal": "After moving to the UK, I wanted to use my technology and teaching skills as a volunteer. It took time to find a role that fit. I wanted to make that search easier for others.",
+    "caveat": "This is one person's experience, not a claim that every volunteer feels the same. The roles and volunteer cases come from the KTP exercise brief.",
     "principle": "Don't just recommend what sounds relevant. Recommend what is worth pursuing, and say clearly what remains uncertain.",
-    "two_sides": "The broker listens to both sides: what the volunteer wants and can do, and what each role needs. Then it checks, ranks and explains."
+    "two_sides": "The broker considers what volunteers want and can do, and what each role needs. It checks the fit and explains the result."
   },
   "sections": [
     {
@@ -17,47 +17,47 @@
       "id": "input",
       "number": 2,
       "title": "What does the volunteer want?",
-      "caption": "Case A, in the volunteer's own words. Edit it to try your own."
+      "caption": "Case A in the volunteer's own words. Edit it to try another request."
     },
     {
       "id": "understood",
       "number": 3,
       "title": "What the broker heard",
-      "caption": "What it's sure of, what it assumed, and what it still needs to know. Fix anything and it runs again."
+      "caption": "See what the broker understood and what it still needs to confirm. Edit a value to update the results."
     },
     {
       "id": "checked",
       "number": 4,
       "title": "How each role was checked",
-      "caption": "Every role gets the same four checks: time, how it's delivered, distance and eligibility."
+      "caption": "Every role is checked for time, delivery, distance and eligibility."
     },
     {
       "id": "recommendations",
       "number": 5,
       "title": "Best matches",
-      "caption": "Up to three. How well a role fits, and whether it's possible, are shown separately."
+      "caption": "See up to three matches. Fit and feasibility are shown separately."
     },
     {
       "id": "coordinator",
       "number": 6,
       "title": "Before referral",
-      "caption": "What to confirm, and who to ask."
+      "caption": "See what needs confirming and who to ask."
     },
     {
       "id": "change",
       "number": 7,
-      "title": "When life changes",
-      "caption": "Case B: the volunteer can no longer volunteer online. The same engine runs again on the same roles."
+      "title": "When circumstances change",
+      "caption": "Case B changes online availability. The broker checks the same roles again."
     },
     {
       "id": "limits",
       "number": 8,
-      "title": "What it can't do yet",
-      "caption": "Honest limits, and what to find out before a real pilot."
+      "title": "What this prototype cannot do",
+      "caption": "See what this prototype cannot confirm and what to learn before a pilot."
     }
   ],
-  "understanding_limits": "It reads a fixed set of phrases. Anything it doesn't recognise is listed as \"not used\", never guessed.",
-  "policy_tradeoff": "This is a choice, not a fact. \"Confirmed first\" puts roles with nothing left to check first. \"Fit first\" puts the closest match first.",
+  "understanding_limits": "The broker recognises a fixed set of phrases. It lists other wording as not understood; it does not guess.",
+  "policy_tradeoff": "\"Confirmed first\" ranks roles with fewer open checks higher. \"Fit first\" ranks closer matches higher. This is a policy choice.",
   "design_decisions": [
     {
       "id": "hard_vs_preferences",
@@ -123,7 +123,7 @@
       "title": "Small vocabulary",
       "detail": "It only links the phrases it knows. Other wording is shown as \"not used\".",
       "fact": "{concepts} concepts, {phrases} phrases, {conflict_rules} conflict rule",
-      "next": "Test AI that suggests matches for a person to approve, while the checks still decide."
+      "next": "Test whether AI can suggest phrases for a person to review. Keep the eligibility checks rule-based."
     },
     {
       "id": "manual_policy",
@@ -141,15 +141,15 @@
     },
     {
       "id": "rule_based_interpretation",
-      "title": "Simple reading",
-      "detail": "Days and times are read separately, so \"Monday mornings and Friday evenings\" means every mix of those.",
+      "title": "Limited understanding",
+      "detail": "Days and times are read separately. \"Monday mornings and Friday evenings\" may be read as every combination.",
       "fact": "",
       "next": "Collect real statements to learn which phrasings matter."
     },
     {
       "id": "no_integration",
       "title": "Not connected",
-      "detail": "No live data, no sign-in, nothing saved. Both views share one app for the demo.",
+      "detail": "No live data, sign-in or saved information. The demo shows all views in one app.",
       "fact": "Catalogue source: {catalogue_source} (a local file)",
       "next": "Connect to TeamKinetic data and give each view its own sign-in."
     },
@@ -164,9 +164,9 @@
   "research_before_pilot": [
     "How complete are real TeamKinetic role records?",
     "How do volunteers really describe what they want?",
-    "Can AI suggest good matches without inventing facts?",
+    "Can AI suggest useful matches without making up facts?",
     "Which checks must always stay with a coordinator?",
-    "Do coordinators trust the reasons enough to act on them?",
+    "Do coordinators trust the reasons?",
     "Which ranking rule do coordinators prefer?"
   ]
 }

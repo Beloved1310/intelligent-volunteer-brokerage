@@ -17,8 +17,8 @@ export const CHECK_LABELS: Record<CheckName, string> = {
 export const CHECK_ORDER = Object.keys(CHECK_LABELS) as CheckName[];
 export const checkLabel = (name: string) => CHECK_LABELS[name as CheckName] ?? name;
 
-/** A check status as a symbol, for compact chips. The words stay available to screen readers. */
-export const STATUS_SYMBOL: Record<string, string> = { PASS: "✓", FAIL: "✕", UNKNOWN: "?" };
+/** Standard marks for compact check results. */
+export const STATUS_SYMBOL: Record<string, string> = { PASS: "✓", FAIL: "×", UNKNOWN: "?" };
 
 /** How each credential status reads in a control. The statuses themselves come from /api/meta. */
 const CREDENTIAL_WORDS: Record<string, string> = {

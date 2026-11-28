@@ -53,11 +53,11 @@ export function UnderstoodView() {
     <>
       <AfterCorrection step={step} />
       <div className="grid3">
-        <Card title="Must have" note="Rules roles in or out"><RequirementsTable heard={heard} /></Card>
-        <Card title="Would like" note="Only changes the order"><PreferencesTable preferences={heard.preferences} /></Card>
-        <Card title="Not sure yet" note="Needs a check">
+        <Card title="Must-haves" note="Decide what is possible"><RequirementsTable heard={heard} /></Card>
+        <Card title="Preferences" note="Affect ranking only"><PreferencesTable preferences={heard.preferences} /></Card>
+        <Card title="Needs checking" note="Not yet confirmed">
           <BulletList items={unknown} empty="Nothing open." />
-          {heard.not_understood.length > 0 && <><p className="label">Didn&apos;t recognise</p><BulletList items={heard.not_understood} /></>}
+          {heard.not_understood.length > 0 && <><p className="label">Not understood</p><BulletList items={heard.not_understood} /></>}
         </Card>
       </div>
       <p className="hint">{meta.guide.understanding_limits}</p>

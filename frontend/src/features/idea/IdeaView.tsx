@@ -8,12 +8,12 @@ export function IdeaView() {
   return (
     <div className="hero hero-layout">
       <div className="hero-copy">
-        <span className="hero-kicker"><span aria-hidden="true">✦</span> A more thoughtful way to match</span>
+        <span className="hero-kicker">Why this app exists</span>
         <p className="hero-lead">{idea.personal}</p>
         <blockquote className="principle">{idea.principle}</blockquote>
         <p>{idea.two_sides}</p>
         <p className="hint">{idea.caveat}</p>
-        <Link className="btn primary large" href="/input">Meet the volunteer <span aria-hidden="true">→</span></Link>
+        <Link className="btn primary large" href="/input">Start with Case A</Link>
       </div>
       <figure className="hero-art">
         <CommunityIllustration scene="idea" alt="A volunteer and coordinator talk about the volunteer's technology and teaching interests while looking through opportunities on a laptop." />
