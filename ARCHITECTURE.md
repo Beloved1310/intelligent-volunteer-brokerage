@@ -66,7 +66,7 @@ The main API routes are:
 | `GET /api/evaluation` | Run the designed-behaviour checks. |
 | `GET /api/evaluate` | Check the claims made by the demonstration scenarios. |
 
-The same code also deploys to Vercel as one project (D-86). The static pages are the same `frontend/out` export. Each API route is a Python function in [`api/`](api/) whose handler is `app.py`'s `Handler`, so there is still one request handler and one engine.
+The same code also deploys to Vercel as one project (D-86), live at [https://intelligent-volunteer-brokerage-fro.vercel.app/](https://intelligent-volunteer-brokerage-fro.vercel.app/). The static pages are the same `frontend/out` export. Each API route is a Python function in [`api/`](api/) whose handler is `app.py`'s `Handler`, so there is still one request handler and one engine.
 
 ## Tests and known limits
 
