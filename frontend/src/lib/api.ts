@@ -34,7 +34,10 @@ async function request<T>(path: string, body?: unknown): Promise<T> {
   }
   const json: unknown = await res.json().catch(() => null);
   if (!res.ok) {
-    const message = (json as { error?: string } | null)?.error || res.statusText || "Request failed";
+    // The engine always answers with { error }. Anything else came from in front of it (a missing
+    // or crashed function, a proxy), so say so and give the status, which tells those apart.
+    const message = (json as { error?: string } | null)?.error
+      || `The broker's API did not answer (HTTP ${res.status}${res.statusText ? ` ${res.statusText}` : ""}).`;
     throw new ApiError(message, res.status);
   }
   if (json === null) throw new ApiError("The broker sent an empty or unreadable answer.", res.status);
