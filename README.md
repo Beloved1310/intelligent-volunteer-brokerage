@@ -1,72 +1,63 @@
-# Intelligent brokering prototype (TeamKinetic × NTU KTP exercise)
+# An intelligent volunteer broker (TeamKinetic × NTU KTP exercise)
 
-A small, inspectable matching service. It takes a volunteer input file and returns up to three recommended opportunities, in order, each with a reason for the volunteer and a note for the coordinator. It also lists what it excluded and why.
+A small, inspectable prototype of a broker that sits between what a volunteer wants and can realistically do, and what an organisation actually needs. It doesn't just recommend opportunities that sound relevant. It recommends ones with enough supporting evidence to be worth pursuing, and says clearly what remains uncertain.
 
-Python 3.9 or later, standard library only. No account, API key, internet connection or install step.
+It needs Python 3.9 or later and the standard library only. There's no account, API key, internet connection, install step or AI service.
 
-## The simulation application (new)
-
-An interactive brokerage simulation, built in `brokerage/`, with a local web interface. It opens on a volunteer already run through the pipeline and tells the story in six steps: what we heard, opportunities considered, feasibility, match reasoning, recommendation, and coordinator action.
-
-Press **Change circumstance** (online volunteering → not available) and the same pipeline reruns. The page then shows the previous and new recommendations and explains why they changed. You can also switch to the **coordinator view**, **compare with simple search**, the **full decision trace**, or the **evaluation** panel. The evaluation panel has eight tests of designed behaviour, with each test's expected and actual behaviour, its result and its limits.
+## Run it
 
 ```
-python app.py           # then open http://127.0.0.1:8000
-python evaluate.py -v   # the evaluation panel and every scenario's stated outcomes
+python app.py                 # the interactive demonstration, at http://127.0.0.1:8000
+python run.py --both          # Case A, Case B, and what changed between them (command line)
+python -m unittest discover tests -v
+python evaluate.py -v         # eight designed-behaviour tests and every scenario's stated outcomes
 ```
 
-These tests show that the prototype behaves as designed, on fictional data. They don't show that it works in the real world.
+## The interactive demonstration
 
-See [ARCHITECTURE.md](ARCHITECTURE.md) for the pipeline, the domain model and how each requirement maps onto the code, and [docs/DECISIONS.md](docs/DECISIONS.md) for the engineering decisions behind it and the alternatives that were rejected.
+One page, in the order of the brief:
 
-The command-line prototype below is the earlier version. It is kept for comparison.
+1. **Where the idea comes from:** my own experience of trying to volunteer after moving to the UK. It's framed as the starting point, not a claim about every volunteer.
+2. **What the volunteer wants to contribute:** the supplied Case A statement, which you can edit.
+3. **What the broker understood:**
+   - hard requirements, preferences and uncertain information
+   - for each value, whether it came from the volunteer's words, was *assumed* from them, or was set with a control
+   - controls to correct days and times, online and in person, travel distance, safeguarding status and preferences, after which the broker reruns
+   - a comparison with the supplied case file, showing the one difference: how "ideally" is weighted
+4. **How it found and checked opportunities:** roles found from what they involve, in both sides' words, and availability, mode, distance and eligibility checked for all seven records.
+5. **Recommendations:** up to three, each with its fit, feasibility, evidence phrases, practical details, a reason, and anything still open. Switch between the **volunteer's view** and the **coordinator's view**. The ranking policy can be changed, the other policy's order is shown, and so are all the excluded and "feasible but not recommended" roles.
+6. **What the coordinator needs to verify:** split into checks with the organisation and questions for the volunteer.
+7. **When the volunteer can no longer volunteer online:** the supplied Case B, applied as a change. It shows before and after, which check flipped, what is still possible, what is incomplete, and what to do next.
+8. **Limitations, and what to research before a pilot.**
 
-## Run the two cases
+Below that: a comparison with simple keyword search, and an inspection area for the panel (decision trace, evidence layers, design decisions and the designed-behaviour tests). [docs/DEMO.md](docs/DEMO.md) is the presenter's runbook.
+
+## The command line
+
+`run.py` runs the supplied case files through **the same engine** as the interface (`brokerage/`). It uses each case file's structured fields as given, and cross-checks them against the interpreter's reading of the statement.
 
 ```
 python run.py data/case_a.json
-python run.py data/case_b.json
 python run.py --both --compare --trace
-```
-
-- `--compare` shows the same case through a keyword search and a filter-only search, next to this prototype.
-- `--trace` prints every check (pass, fail or unknown) and every derived concept for every role.
-- `--json` prints machine-readable output.
-
-## Change an input
-
-Either edit the JSON file, or override a field from the command line:
-
-```
 python run.py data/case_a.json --set credentials.safeguarding_clearance=verified
 python run.py data/case_a.json --set requirements.max_distance_miles=5
-python run.py data/case_a.json --set 'requirements.modes=["in_person"]'      # this is Case B
-python run.py data/case_a.json --set 'requirements.days=["Mon","Tue"]'
-python run.py data/case_a.json --set preferences.digital_support=0
-python run.py data/case_b.json --policy fit_first                           # the main trade-off
+python run.py data/case_a.json --set 'requirements.modes=["in_person"]'   # this is Case B
+python run.py data/case_b.json --policy fit_first                        # the main trade-off
+python run.py --both --json
 ```
 
-To test new wording, add a phrase to `CONCEPTS` in `broker/concepts.py`, or add an opportunity to `data/opportunities.json`.
+[sample_output/both_cases.txt](sample_output/both_cases.txt) is the output of `python run.py --both --compare --trace`. A test checks that it matches the current engine.
 
-## Run the tests
+## How it works
 
-```
-python -m unittest discover tests -v
-```
+The matching engine is in `brokerage/`, with one module per stage: interpret → retrieve → check feasibility → measure fit → assess uncertainty → rank → explain → coordinator decision support. The vocabulary (`data/concepts.json`), the ranking policy (`data/ranking_policy.json`), the seven records and both cases are all data. See [ARCHITECTURE.md](ARCHITECTURE.md) for the design, and [docs/DECISIONS.md](docs/DECISIONS.md) for every decision and the alternatives that were rejected.
 
-## How the logic works
-
-| Step | File | What it does |
-|---|---|---|
-| Represent | `data/*.json` | Each record keeps the pack's wording verbatim (`record`) and a direct transcription into checkable fields (`structured`). The volunteer input separates `requirements` (hard), `preferences` (soft) and `credentials` (verified, not_held or unknown). |
-| Interpret | `broker/concepts.py` | A readable concept map links different wordings to one concept, for example "individually" and "one to one" to `one_to_one`. Tags are derived at runtime and keep the phrase they came from. Only the activity text and title are scanned, so the delivery mode "online" is never read as the activity "digital support". |
-| Check | `broker/filters.py` | Availability, mode, distance and eligibility. Each returns pass, fail or unknown. A missing fact is never treated as a pass. |
-| Rank | `broker/rank.py` | Any fail excludes the role. Remaining roles are tiered: strong and confirmed, partial and confirmed, strong but needs a check, partial but needs a check. A role that meets no stated preference is listed but not recommended. Within a tier, roles are ordered by a weighted fit score. |
-| Explain | `broker/explain.py` | Builds both reasons only from the checks and the matched phrases. |
-| Compare | `broker/baseline.py` | Keyword search and filter-only search, for comparison. |
+`broker/` is the original prototype engine. Nothing uses it any more apart from its own tests (`tests/test_broker.py`). It is kept for reference and can be removed.
 
 ## Known limits
 
-- The concept map is hand-written and small. It will miss wordings it does not list. With more data, an embedding model (which places phrases with similar meanings close together) could suggest new phrases for a person to approve.
-- Fit weights and tiers are design choices, not learned from evidence.
-- The seven records and two cases are fictional; the results show the logic behaves as intended, not that it works in the real world.
+- **Fictional data:** seven fictional records and two supplied cases. The results show the logic behaves as designed, not that it matches well in the real world.
+- **Small vocabulary:** the concept map is small and hand-written, and wording outside it is shown as "not used" rather than guessed.
+- **Hand-set ranking:** the ranking policy and weights are design choices, not learned from data.
+- **Incomplete records:** opportunity records are incomplete, and missing facts become checks.
+- **No real integration:** there's no TeamKinetic integration, no authentication and no storage.

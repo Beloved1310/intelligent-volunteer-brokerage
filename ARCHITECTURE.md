@@ -87,7 +87,7 @@ The allowed dependencies are tested ([tests/test_nfr.py](tests/test_nfr.py), `NF
 - Only the first two columns are ranked.
 - The ranking policy (`data/ranking_policy.json`) decides the main trade-off: whether a weak but confirmed match comes before a strong match that still needs checking. `confirmed_first` (the default) puts it first; `fit_first` puts it second.
 - At most three roles are recommended, and the list is never padded.
-- The feasibility of a role that isn't relevant is still computed and shown, but it can never make that role a recommendation.
+- Every opportunity's feasibility is computed and shown, so every exclusion has its real reason. Feasibility can never make a role that isn't relevant into a recommendation.
 
 ### Principle 2: four layers of information are never mixed
 
@@ -100,35 +100,24 @@ The allowed dependencies are tested ([tests/test_nfr.py](tests/test_nfr.py), `NF
 
 Explanations state only what the volunteer said or the record says. Anything inferred or derived is labelled as such, and is shown to the coordinator as an assumption. A value set with a scenario control carries `scenario_control` evidence with no quote, so nobody's words are invented. A test checks all of this (`test_four_layers_are_never_mixed`).
 
-## The interface: a simulation that tells a story
+## The interactive demonstration
 
-The page opens with the brief's volunteer already run through the pipeline (scenario `volunteer_story`):
+One page ([web/](web/), served by [app.py](app.py)), in the order of the brief. The words come from [data/demo_guide.json](data/demo_guide.json), and every result comes from the live run.
 
-> "I want to help people one to one, ideally using the digital support skills I already have. I can only volunteer on weekday evenings. Online is fine, but I cannot travel more than three miles. I do not know if my safeguarding clearance is valid for a new role."
+| # | Section | What it shows | Built by |
+|---|---|---|---|
+| 1 | Where the idea comes from | The personal motivation, framed as a starting point rather than a general claim. The product principle. The two sides the broker represents. | guide |
+| 2 | What the volunteer wants to contribute | The supplied Case A statement (from `data/case_a.json`), which can be edited | `meta.cases` |
+| 3 | What the broker understood | Hard requirements, preferences and uncertain information. Each value shows its **source** (the volunteer's words, *assumed* from them, set with a control, from the case file, or not stated) and the quote behind it, with a control to correct it. There's a note on the limits of phrase-matching, and a **cross-check with the supplied case file**. | `views.heard_view`, `cases.check_against_case` |
+| 4 | How it found and checked | The roles considered, in both sides' words, and availability, mode, distance and eligibility for **all seven** records ("None listed" is shown as NONE LISTED, not PASS) | `views.story_view` |
+| 5 | Recommendations | Up to three, each with fit, feasibility, evidence phrases, practical details, a reason and anything still open. There's a **volunteer / coordinator** switch, the ranking policy with the other policy's order, the trade-off in words, and all the excluded and "feasible but not recommended" roles. | `views.story_view`, `simulation.policy_alternative` |
+| 6 | What the coordinator needs to verify | A table per recommendation: **check with the organisation** and **ask the volunteer** | `decision_support.who_to_ask` |
+| 7 | Case B | The supplied Case B statement applied as a change. It shows before and after, the flipped check, what's still possible, what's incomplete, and next steps. | `views.transition_view` |
+| 8 | Limitations and research | Seven limitations, each with a figure calculated from the data, and the research questions to answer before a pilot | guide, `service.catalogue_facts` |
 
-**Volunteer journey:** six steps, each built on the server.
+Below the eight sections are a comparison with keyword search and a "For the panel" area: decision trace, evidence layers, design decisions, and the eight designed-behaviour tests.
 
-| Step | Shows | Built by |
-|---|---|---|
-| 1. What we heard | **Requirements**: Availability *weekday evenings*; Mode *online or in person* (in person marked as assumed); Maximum travel *3 miles*; Eligibility *safeguarding status unknown*. **Preferences**: Activity *one to one support*; Interest *digital support*. Each comes with the words it was taken from. | `views.heard_view` |
-| 2. Opportunities considered | Each role found from what it *involves*, with both sides' words ("you said *one to one*, the role says *individually*"), and the roles not considered | `views.story_view` |
-| 3. Feasibility | Availability, mode, distance and eligibility for every candidate: PASS, FAIL or UNKNOWN, each with its reason | `views.story_view` |
-| 4. Match reasoning | Preference match (✓ / ✗), evidence (quoted), conflicts and unknowns | `views.story_view` |
-| 5. Recommendation | Up to three, each with **Match** (Strong fit / Partial fit), **Evidence** (one quoted sentence) and **Status** (Confirmed / Needs checking), shown separately | `explanation.py` |
-| 6. Coordinator action | "Before referral, confirm…" for every unresolved check or conflict | `decision_support.confirm_list` |
-
-**Change circumstance:** the prominent button sends *"I can no longer volunteer online."* (or *"…online again."*) through the same pipeline. The page then shows **"Your circumstances changed."**, the previous and new recommendations side by side, and *why the recommendation changed* (`views.transition_view`), all computed from the two results. Under *More circumstances* are the other controls (travel distance, availability, clearance and ranking policy) and every demonstration scenario.
-
-**The other modes:**
-
-| Mode | What it adds | Payload |
-|---|---|---|
-| Coordinator view | For each recommendation: why it was considered, why it ranked here, the evidence that supports the match (record says versus derived), what remains uncertain, and what must be confirmed, plus every check and a one-click "record as verified". It doesn't repeat the volunteer's explanation. | `coordinator` (no raw statement) |
-| Compare with simple search | Keyword search against the brokerage on the same statement and the same records, argued as two lessons: **relevance ≠ feasibility** and **keyword matching ≠ intelligent brokerage** | `panel` baseline |
-| Full decision trace | INPUT → INTERPRETATION → RETRIEVAL → FEASIBILITY → FIT → UNCERTAINTY → RANKING → EXPLANATION → DECISION SUPPORT, the four evidence layers, and the demo checklist | `panel` |
-| Evaluation | The eight designed-behaviour tests, each with input, expected behaviour, actual behaviour, pass/fail and reason, plus its limits. Each test opens in the simulation. | `GET /api/evaluation` |
-
-The page sends the journey (a list of actions) to `POST /api/run`. The server replays it once and returns the coordinator and panel payloads, each shaped separately. The page makes no matching decision: every sentence, status and reason comes from the server. [tests/test_story.py](tests/test_story.py) tests the story payloads, including that no engine module or page script contains an opportunity title.
+The page sends the journey (a list of actions) to `POST /api/run`. Each correction is just another action (`correct`, `set_availability`, `verify_credential`, `set_policy`), so correcting a value and saying it in words go through the same engine. The page makes no matching decision.
 
 ## Evaluation: does the logic behave as designed?
 
@@ -210,17 +199,11 @@ Three rules keep the panel honest:
 
 The prototype deliberately leaves out: a chatbot or conversational agent, a generic AI assistant, authentication, payments, a TeamKinetic API integration, production infrastructure, a knowledge graph, an admin system and cloud deployment. The `Retriever` and `CatalogueSource` interfaces mark where an embedding retriever or real TeamKinetic data would plug in later (D-34, D-35).
 
-## Relationship to the earlier CLI (`broker/`, `run.py`)
+## The command line and the supplied cases
 
-The earlier prototype is unchanged, with its own 13 tests, and its presentation layer is not used. Three domain ideas were reused because they support the new architecture:
-- the concept map, now data-driven and matched on stems
-- three-valued checks
-- the confirmed-first versus fit-first trade-off
+[run.py](run.py) runs the supplied case files through **the same engine as the interface**. [brokerage/cases.py](brokerage/cases.py) builds `VolunteerNeeds` from each case file's structured fields, marking every value as coming from the case file, so no value is presented as read from the statement. The CLI also interprets the statement and prints any difference between the two readings. The only one is the weight of "ideally" (0.5 from the interpreter, 1.0 in the file), and the top three are the same either way. `python run.py --both` ends with what changed from Case A to Case B. [sample_output/both_cases.txt](sample_output/both_cases.txt) is kept in step with the engine by a test.
 
-The new design does not reuse:
-- its single combined tier, which is now separate relevance and feasibility
-- its dictionary records, which are now typed models with provenance
-- its baseline module, which is now computed live per step
+`broker/` is the original prototype engine. The CLI no longer uses it, so the matching rules exist in one place only. It remains, with its own tests, purely for reference.
 
 ## Known limits
 
@@ -234,8 +217,9 @@ The new design does not reuse:
 ## Running it
 
 ```
-python app.py                            # the simulation, at http://127.0.0.1:8000
-python -m unittest discover tests -v     # 13 CLI + 44 functional + 37 non-functional + 13 story + 12 evaluation tests
+python app.py                            # the demonstration, at http://127.0.0.1:8000
+python run.py --both --compare --trace   # both supplied cases through the engine, on the command line
+python -m unittest discover tests -v     # 147 tests
 python evaluate.py -v                    # the evaluation panel and every scenario claim
 python simulate.py volunteer_story       # the story, stage by stage, in the terminal
 ```
