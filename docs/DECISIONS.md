@@ -110,7 +110,8 @@ When adding an entry, record a change that affects the architecture, data model,
 | D-88 | The coordinator gets their own heading: empty until the volunteer acts, then pick an opportunity | Amended by D-89, D-91 | Coordinator workflow |
 | D-89 | One heading per audience, each screen reading its own payload; only coordinators verify | Accepted | Coordinator workflow |
 | D-90 | The page refuses a server whose payload version differs | Accepted | Reliability |
-| D-91 | Nothing runs until the volunteer sends a request; results pages wait | Accepted | Journey |
+| D-91 | Nothing runs until the volunteer sends a request; results pages wait | Amended by D-92 | Journey |
+| D-92 | The waiting page explains itself; the menu is not marked | Accepted | Journey |
 
 ---
 
@@ -1284,7 +1285,7 @@ When adding an entry, record a change that affects the architecture, data model,
 - **Consequences.** A payload change without a version bump isn't caught automatically. It relies on the CLAUDE.md rule and review, and the contract tests in `tests/test_reliability.py` still catch missing fields on the server side.
 
 ### D-91 · Nothing runs until the volunteer sends a request; results pages wait
-`Accepted` · amends D-88 and D-65 · commit: (to be added)
+`Amended by D-92` · amends D-88 and D-65 · commit: (to be added)
 
 - **Context.** The app ran Case A automatically on load, so "What we heard", "Role checks" and "Matches" showed results before anyone had asked for anything. The owner's point: the journey should be cause and effect. A request comes first, then its results. It also left two rules side by side: D-88 kept the coordinator page empty until a person acted, while the volunteer's own pages were filled from the start. From a data point of view, every output should trace back to an input event; outputs with no request behind them can't be explained or audited.
 - **Decision.**
@@ -1305,6 +1306,18 @@ When adding an entry, record a change that affects the architecture, data model,
 - **Consequences.**
   - Reloading empties the journey. The runbook starts with **Find matches**.
   - Opening a results page directly (a bookmark, a shared link) shows the empty state until a request is sent in that browser.
+
+### D-92 · The waiting page explains itself; the menu is not marked
+`Accepted` · amends D-91 · commit: (to be added)
+
+- **Context.** Before the first request, D-91 labelled nine menu entries "after the request". Clicking any of them already showed "Nothing to show yet", with a link back to the request, so the label repeated the page. It also crowded the first view, which is exactly when the app is being presented.
+- **Decision.**
+  - The menu labels are removed. Every entry looks the same before and after the request.
+  - D-91's gate is unchanged: a results page still shows "Nothing to show yet" until a request is sent. That is a waiting state, not an error, and it carries the explanation for anyone who arrives on the live link without the runbook.
+  - The request page gets one line, shown only before the first request: "Results appear on the next pages once you send this request." One cue in the place where the action is, instead of nine in the menu.
+  - The README and the runbook say it in words. The runbook's first step can open **Matches** first, to show it waiting.
+- **Alternatives.** *Keep the menu labels.* They show what is waiting before anyone clicks, but every click already says so, and the cost is clutter on the first screen.
+- **Checked.** The browser check confirms that waiting pages still wait, that the menu carries no marks, that the request page shows the cue before the request, and that the cue is gone afterwards.
 
 ---
 

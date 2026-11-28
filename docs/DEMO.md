@@ -31,7 +31,7 @@ Use **Next** at the bottom of each page or select a page from the top navigation
 | Step | Page | What to say | What to show |
 |---|---|---|---|
 | – | Why it exists (About) | “This started with my own search for volunteering after moving to the UK. It is one person's starting point, not a claim about everyone.” | The principle box. |
-| 1 | Tell us | “Here is Case A in the volunteer's own words.” | The statement, then choose **Find matches**. Point out that the later pages were marked as waiting until now: every result follows from the request. |
+| 1 | Tell us | “Here is Case A in the volunteer's own words. Nothing has run yet: every result follows from this request.” | Optionally open **Matches** first to show it says "Nothing to show yet". Then return, show the statement, and choose **Find matches**. |
 | 2 | Heard | “The app separates must-haves, preferences and things it does not know yet.” | Show where values came from. Edit a value, then open **Compared with the case file**. The difference is how “ideally” is weighted. |
 | 3 | Checked | “Roles are found from what they involve, then checked against the volunteer's needs.” | Point out a shared concept such as “one to one” and “individually”. Open **Show reasons** to inspect checks. |
 | 4 | Matches | “Fit and feasibility are separate. A preference conflict does not automatically exclude a role. This is exactly what the volunteer's payload contains.” | Show a recommendation with something still to confirm. |

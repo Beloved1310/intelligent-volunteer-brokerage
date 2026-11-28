@@ -39,7 +39,7 @@ Then open [http://localhost:3000](http://localhost:3000). The development server
 
 The top bar has one heading per audience. The engine shapes a separate payload for each, and each screen reads only its own (D-89).
 
-**Journey**, the volunteer's request in five steps. Nothing runs until the request is sent. Until then the later pages show "Nothing to show yet" and are marked in the menu, so every result follows from what the volunteer asked (D-91).
+**Journey**, the volunteer's request in five steps. Nothing runs until the request is sent. Until then the later pages show "Nothing to show yet" with a link back to the request, so every result follows from what the volunteer asked (D-91, D-92).
 
 1. **What the volunteer wants to contribute:** the supplied Case A statement, which you can edit.
 2. **What the broker understood:** hard requirements, preferences and uncertain information, with the source of each value and controls to correct it. The volunteer can say whether they hold safeguarding clearance; only a coordinator can verify it.
