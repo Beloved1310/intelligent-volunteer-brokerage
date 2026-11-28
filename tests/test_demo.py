@@ -28,14 +28,18 @@ def framing_problems(idea):
 
 class Guide(unittest.TestCase):
     def test_follows_the_brief_sequence(self):
-        """The volunteer's journey keeps the brief's order. The coordinator's section, step 6 in the
-        brief, has its own heading since D-88; it is still part of the demonstration."""
+        """The brief's eight sections are all still here, in its order. Since D-88 and D-89 they sit
+        under one heading per audience: the volunteer's journey (numbered), coordinators, and the
+        people the prototype is shown to."""
+        self.assertEqual([s["id"] for s in GUIDE["sections"]],
+                         ["idea", "input", "understood", "checked", "recommendations", "change",
+                          "limits", "coordinator"])
         journey = [s for s in GUIDE["sections"] if "number" in s]
-        self.assertEqual([s["id"] for s in journey],
-                         ["idea", "input", "understood", "checked", "recommendations", "change", "limits"])
-        self.assertEqual([s["number"] for s in journey], list(range(1, 8)))
-        coordinator = [s for s in GUIDE["sections"] if "number" not in s]
-        self.assertEqual([(s["id"], s["heading"]) for s in coordinator], [("coordinator", "For coordinators")])
+        self.assertEqual([s["id"] for s in journey], ["input", "understood", "checked", "recommendations", "change"])
+        self.assertEqual([s["number"] for s in journey], list(range(1, 6)))
+        headings = {s["id"]: s.get("heading") for s in GUIDE["sections"] if "number" not in s}
+        self.assertEqual(headings, {"idea": "About this prototype", "limits": "About this prototype",
+                                    "coordinator": "For coordinators"})
 
     def test_the_idea_is_framed_honestly(self):
         self.assertEqual(framing_problems(GUIDE["idea"]), [])

@@ -6,7 +6,8 @@
 // It drives a real page through the flows most likely to break:
 //   0. the required framing is visible on the home page (D-87)
 //   1. applying Case B explains the change
-//   2. the coordinator page is empty until the volunteer asks, then lets them pick an opportunity (D-88)
+//   2. the coordinator page is empty until the volunteer asks, then lets them pick an opportunity (D-88),
+//      and only the coordinator can verify a clearance (D-89)
 //   3. a failed run keeps the form in place and says why
 //   4. an unreachable broker offers Try again, which recovers
 // Needs Node 20+ and a local Chrome or Chromium.
@@ -51,7 +52,8 @@ ws.addEventListener("message", (m) => {
   else handlers.forEach((h) => h(msg));
 });
 const send = (method, params = {}) => new Promise((r) => { const id = ++seq; pending.set(id, r); ws.send(JSON.stringify({ id, method, params })); });
-const evaluate = async (expr) => (await send("Runtime.evaluate", { expression: expr, awaitPromise: true, returnByValue: true })).result.result.value;
+/** Run JavaScript in the page and return its value; undefined if it threw or returned no value. */
+const evaluate = async (expr) => (await send("Runtime.evaluate", { expression: expr, awaitPromise: true, returnByValue: true })).result?.result?.value;
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 async function until(expr, ms = 10000) {
   for (let t = 0; t < ms; t += 150) { if (await evaluate(expr)) return true; await sleep(150); }
@@ -81,7 +83,7 @@ check("transition shown", await until("document.querySelector('main').innerText.
 await evaluate("document.querySelectorAll('details').forEach(d => d.open = true)");
 const changeText = await text();
 check("Digital access buddy explained as no longer possible", /Digital access buddy dropped out/.test(changeText));
-check("next steps are complete instructions", /\((organisation|volunteer)\): Confirm/.test(changeText) && !/ask the (organisation|volunteer) Confirm/.test(changeText));
+check("change page sends coordinators to their page", await evaluate("!!document.querySelector('main a[href=\"/coordinator\"]')") && !changeText.includes("next steps"));
 check("still-unknown list comes from the engine", /Form-filling volunteer: .*distance/i.test(changeText));
 
 // 2. For coordinators (D-88): empty on a fresh visit, filled once the volunteer sends a request.
@@ -98,6 +100,20 @@ check("coordinator page fills in after the request", await until("!!document.que
 check("the top match is selected first", await until("(document.querySelector('.review-list button[aria-pressed=\"true\"]')||{}).innerText?.includes('Digital access buddy')"));
 const ruledOut = await evaluate("(() => { const b = [...document.querySelectorAll('.review-list section')].find(s => s.textContent.startsWith('Ruled out'))?.querySelector('button'); if (!b) return ''; b.click(); return b.innerText.split('\\n')[0]; })()");
 check("choosing a ruled-out role shows why", !!ruledOut && await until("document.querySelector('.review-detail').innerText.includes('Ruled out by a hard requirement')"), ruledOut);
+await evaluate("[...document.querySelectorAll('.review-list button')].find(b => b.textContent.includes('Form-filling'))?.click()");
+const detail = await until("document.querySelector('.review-detail').innerText.includes('Confirm the venue')") && await evaluate("document.querySelector('.review-detail').innerText");
+check("next steps are complete instructions", !!detail && /Confirm the venue is within/.test(detail) && !/ask the (organisation|volunteer) Confirm/i.test(detail));
+await clickButton("Record as verified");
+check("a coordinator can verify the clearance", await until("document.querySelector('.facts-list').innerText.includes('verified') && ![...document.querySelectorAll('button')].some(b => b.innerText.includes('Record as verified'))"));
+
+// The volunteer's own page never offers "verified" (D-89).
+await send("Page.navigate", { url: `${BASE}/understood` });
+// textContent, not innerText: the row labels are upper-cased by CSS.
+await until("[...document.querySelectorAll('.heard')].some(r => r.textContent.includes('Eligibility'))");
+await evaluate("[...document.querySelectorAll('.heard')].find(r => r.textContent.includes('Eligibility')).querySelector('button').click()");
+const options = await until("!!document.querySelector('select[aria-label=\"Safeguarding clearance\"]')") &&
+  await evaluate("[...document.querySelectorAll('select[aria-label=\"Safeguarding clearance\"] option')].map(o => o.value + '=' + o.textContent).join(', ')");
+check("the volunteer cannot mark their clearance verified", !!options && !/verified/i.test(options), options);
 
 // 3. A failed run keeps the person on the form and says why.
 await send("Fetch.enable", { patterns: [{ urlPattern: "*/api/run*" }] });

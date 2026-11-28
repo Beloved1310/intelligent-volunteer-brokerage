@@ -5,7 +5,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { getEvaluation, getMeta, runJourney } from "@/lib/api";
 import { describe } from "@/lib/actions";
-import type { Action, Evaluation, Meta, PanelStep, Views } from "@/lib/types";
+import type { Action, CoordinatorStep, Evaluation, Meta, PanelStep, VolunteerStep, Views } from "@/lib/types";
 
 interface BrokerState {
   meta: Meta | null;
@@ -155,11 +155,24 @@ export function useMeta(): Meta {
   return meta;
 }
 
-/** The latest step of the journey, for components rendered inside <Ready run>. */
-export function useLatestStep(): PanelStep {
-  const steps = useBroker().views?.panel.steps;
-  if (!steps?.length) throw new Error("useLatestStep used before the first run");
+function latest<T>(steps: T[] | undefined, hook: string): T {
+  if (!steps?.length) throw new Error(`${hook} used before the first run`);
   return steps[steps.length - 1];
+}
+
+/** The latest step for the panel (the demonstration and inspection pages), inside <Ready run>. */
+export function useLatestStep(): PanelStep {
+  return latest(useBroker().views?.panel.steps, "useLatestStep");
+}
+
+/** The latest step as the volunteer sees it: plain language only (NFR13). */
+export function useVolunteerStep(): VolunteerStep {
+  return latest(useBroker().views?.volunteer.steps, "useVolunteerStep");
+}
+
+/** The latest step as the coordinator sees it: never the volunteer's own words (NFR12). */
+export function useCoordinatorStep(): CoordinatorStep {
+  return latest(useBroker().views?.coordinator.steps, "useCoordinatorStep");
 }
 
 /** Every step of the journey, as the engine returned it. */

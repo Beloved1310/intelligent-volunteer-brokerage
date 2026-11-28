@@ -25,7 +25,11 @@ export interface Meta {
   policies: Record<string, { label: string; description: string }>;
   default_policy: string;
   concepts: Record<string, string>;
-  vocabulary: { days: string[]; periods: string[]; credential_statuses: string[]; hedged_weight: number };
+  vocabulary: {
+    days: string[]; periods: string[]; credential_statuses: string[]; hedged_weight: number;
+    /** What a volunteer may say about a credential. Only a coordinator can record it as verified. */
+    self_reported_credential_statuses: string[];
+  };
   guide: Guide;
   facts: Record<string, string | number>;
   cases: Record<"A" | "B", { title: string; statement: string }>;
@@ -158,7 +162,46 @@ export interface PanelStep {
   case_check: CaseCheck | null;
 }
 
-export interface Views { panel: { steps: PanelStep[] } }
+// ---- /api/run: the volunteer audience (plain language; no ids, scores or field names) ----------
+
+export interface VolunteerRec {
+  rank: number; title: string; fit: string; status: string; match_level: string;
+  why: string[]; when_where: string; checks: { name: string; result: string; detail: string }[];
+  confirmation: string; heading: string; next_step: string;
+}
+export interface VolunteerStep {
+  number: number; label: string; top: string[];
+  output: { understood: string[]; unsure: string[]; recommendations: VolunteerRec[]; message: string; no_result: Output["no_result"] };
+}
+
+// ---- /api/run: the coordinator audience (never the volunteer's own words) ------------------
+
+export interface CoordinatorBrief {
+  verdict: string; eligibility: string; why_considered: string; rank_reason: string;
+  check_with_organisation: string[]; ask_the_volunteer: string[]; worth_confirming: string[]; conflicts: string[];
+}
+export interface CoordinatorRec {
+  rank: number; title: string; fit: string; status: string; match_label: string; brief: CoordinatorBrief;
+}
+export interface NeedRow { field: string; label: string; text: string; kind: string; credential?: string }
+export interface CoordinatorStep {
+  number: number; label: string; top: string[];
+  policy_alternative: PolicyAlternative;
+  output: {
+    policy: string;
+    needs: { hard: NeedRow[]; preferences: { field: string; label: string }[] };
+    recommendations: CoordinatorRec[];
+    feasible_not_recommended: Story["feasible_not_recommended"];
+    infeasible: Story["excluded"];
+    no_result: Output["no_result"];
+  };
+}
+
+export interface Views {
+  volunteer: { steps: VolunteerStep[] };
+  coordinator: { steps: CoordinatorStep[] };
+  panel: { steps: PanelStep[] };
+}
 
 // ---- /api/evaluation ----------------------------------------------------------------
 

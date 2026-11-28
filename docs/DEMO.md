@@ -30,14 +30,14 @@ Use **Next** at the bottom of each page or select a page from the top navigation
 
 | Step | Page | What to say | What to show |
 |---|---|---|---|
-| 1 | The idea | “This started with my own search for volunteering after moving to the UK. It is one person's starting point, not a claim about everyone.” | The principle box. |
-| 2 | Tell us | “Here is Case A in the volunteer's own words.” | The statement. |
-| 3 | Heard | “The app separates must-haves, preferences and things it does not know yet.” | Show where values came from. Edit a value, then open **Compared with the case file**. The difference is how “ideally” is weighted. |
-| 4 | Checked | “Roles are found from what they involve, then checked against the volunteer's needs.” | Point out a shared concept such as “one to one” and “individually”. Open **Show reasons** to inspect checks. |
-| 5 | Matches | “Fit and feasibility are separate. A preference conflict does not automatically exclude a role.” | Show a recommendation with something still to confirm. |
-| – | For coordinators (top bar) | “The coordinator sees the same run from their side. Each open question says who can answer it.” | Choose **Form-filling volunteer**: the distance to confirm with the organisation. Choose a ruled-out role to show its reason. Open **Ranking rule**. |
-| 6 | Life changes | “The same volunteer's circumstances changed; the app reran the same checks.” | Choose **Apply this change**. Compare the before and after results and show the check that changed. |
-| 7 | Limits | “These are the limits of this demonstration and the questions to research before a pilot.” | The evidence figures and research questions. |
+| – | Why it exists (About) | “This started with my own search for volunteering after moving to the UK. It is one person's starting point, not a claim about everyone.” | The principle box. |
+| 1 | Tell us | “Here is Case A in the volunteer's own words.” | The statement. |
+| 2 | Heard | “The app separates must-haves, preferences and things it does not know yet.” | Show where values came from. Edit a value, then open **Compared with the case file**. The difference is how “ideally” is weighted. |
+| 3 | Checked | “Roles are found from what they involve, then checked against the volunteer's needs.” | Point out a shared concept such as “one to one” and “individually”. Open **Show reasons** to inspect checks. |
+| 4 | Matches | “Fit and feasibility are separate. A preference conflict does not automatically exclude a role. This is exactly what the volunteer's payload contains.” | Show a recommendation with something still to confirm. |
+| 5 | Life changes | “The same volunteer's circumstances changed; the app reran the same checks.” | Choose **Apply this change**. Compare the before and after results and show the check that changed. |
+| – | For coordinators (top bar) | “The coordinator sees the same run from their side, without the volunteer's own words. Each open question says who can answer it.” | Choose **Form-filling volunteer**: the distance to confirm with the organisation. Choose a ruled-out role to show its reason. Choose **Record as verified** on the clearance: only the coordinator can. Open **Ranking rule**. |
+| – | Limits (About) | “These are the limits of this demonstration and the questions to research before a pilot.” | The evidence figures and research questions. |
 
 ## Questions you may be asked
 

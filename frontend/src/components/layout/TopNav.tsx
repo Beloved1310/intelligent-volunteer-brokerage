@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
-import { BEHIND, COORDINATOR, STORY, routeFor, type RouteDef } from "@/lib/routes";
+import { NAV, routeFor, type RouteDef } from "@/lib/routes";
 import { LogoMark } from "@/components/ui/LogoMark";
 import { DropdownMenu } from "./DropdownMenu";
 
@@ -17,7 +17,8 @@ function NavLink({ route, active, step }: { route: RouteDef; active?: string; st
   );
 }
 
-/** Main navigation: the volunteer's journey, the coordinator's page, and the inspection pages. */
+/** Main navigation, one entry per audience: the volunteer's journey, coordinators, the people
+ *  the prototype is shown to, and the inspection pages (D-89). */
 export function TopNav() {
   const path = usePathname();
   const active = routeFor(path)?.href;
@@ -37,13 +38,16 @@ export function TopNav() {
         </button>
         <nav id="main-nav" className={`main-nav ${menuOpen ? "open" : ""}`} aria-label="Main">
           <ul>
-            <DropdownMenu label="Journey" className="journey-menu" active={STORY.some((r) => r.href === active)}>
-              {STORY.map((r, i) => <NavLink key={r.href} route={r} active={active} step={i + 1} />)}
-            </DropdownMenu>
-            {COORDINATOR.map((r) => <NavLink key={r.href} route={r} active={active} />)}
-            <DropdownMenu label="Behind the scenes" active={BEHIND.some((r) => r.href === active)}>
-              {BEHIND.map((r) => <NavLink key={r.href} route={r} active={active} />)}
-            </DropdownMenu>
+            {NAV.map((g) => g.routes.length === 1
+              ? <NavLink key={g.title} route={g.routes[0]} active={active} />
+              : (
+                <DropdownMenu key={g.title} label={g.title} className={g.title === "Journey" ? "journey-menu" : ""}
+                  active={g.routes.some((r) => r.href === active)}>
+                  {g.routes.map((r, i) => (
+                    <NavLink key={r.href} route={r} active={active} step={g.title === "Journey" ? i + 1 : undefined} />
+                  ))}
+                </DropdownMenu>
+              ))}
           </ul>
         </nav>
       </div>

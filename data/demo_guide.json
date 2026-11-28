@@ -10,44 +10,44 @@
   "sections": [
     {
       "id": "idea",
-      "number": 1,
-      "title": "Why this exists"
+      "title": "Why this exists",
+      "heading": "About this prototype"
     },
     {
       "id": "input",
-      "number": 2,
+      "number": 1,
       "title": "What does the volunteer want?",
       "caption": "Case A in the volunteer's own words. Edit it to try another request."
     },
     {
       "id": "understood",
-      "number": 3,
+      "number": 2,
       "title": "What the broker heard",
       "caption": "See what the broker understood and what it still needs to confirm. Edit a value to update the results."
     },
     {
       "id": "checked",
-      "number": 4,
+      "number": 3,
       "title": "How each role was checked",
       "caption": "Every role is checked for time, delivery, distance and eligibility."
     },
     {
       "id": "recommendations",
-      "number": 5,
+      "number": 4,
       "title": "Best matches",
       "caption": "See up to three matches. Fit and feasibility are shown separately."
     },
     {
       "id": "change",
-      "number": 6,
+      "number": 5,
       "title": "When circumstances change",
       "caption": "Case B changes online availability. The broker checks the same roles again."
     },
     {
       "id": "limits",
-      "number": 7,
       "title": "What this prototype cannot do",
-      "caption": "See what this prototype cannot confirm and what to learn before a pilot."
+      "caption": "See what this prototype cannot confirm and what to learn before a pilot.",
+      "heading": "About this prototype"
     },
     {
       "id": "coordinator",

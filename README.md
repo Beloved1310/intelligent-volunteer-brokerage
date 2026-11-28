@@ -37,17 +37,19 @@ Then open [http://localhost:3000](http://localhost:3000). The development server
 
 ## Explore the demonstration
 
-The main pages follow a volunteer's journey:
+The top bar has one heading per audience. The engine shapes a separate payload for each, and each screen reads only its own (D-89).
 
-1. **Where the idea comes from:** the personal motivation, framed as a starting point rather than a claim about every volunteer.
-2. **What the volunteer wants to contribute:** the supplied Case A statement, which you can edit.
-3. **What the broker understood:** hard requirements, preferences and uncertain information, with the source of each value and controls to correct it.
-4. **How it found and checked opportunities:** roles found from what they involve, with availability, mode, distance and eligibility checked.
-5. **Recommendations:** up to three matches, in the volunteer's own terms.
-6. **When circumstances change:** Case B applied to the same journey, with the before-and-after results.
-7. **Limitations and research:** what the prototype cannot establish and what to learn before a pilot.
+**Journey**, the volunteer's request in five steps:
 
-**For coordinators**, in the top bar, is the coordinator's side of the same run. It stays empty until a volunteer sends a request or changes something. It then shows what the broker understood about the volunteer, and every opportunity to choose from: matched, possible but not in the top three, or ruled out. Choosing one shows what to do about it: the verdict, what to ask the organisation and the volunteer, why it ranks where it does, and the ranking rule. It reads the journey in this browser only. Nothing is stored or shared between people (D-88).
+1. **What the volunteer wants to contribute:** the supplied Case A statement, which you can edit.
+2. **What the broker understood:** hard requirements, preferences and uncertain information, with the source of each value and controls to correct it. The volunteer can say whether they hold safeguarding clearance; only a coordinator can verify it.
+3. **How it found and checked opportunities:** roles found from what they involve, with availability, mode, distance and eligibility checked.
+4. **Recommendations:** up to three matches, built from the volunteer's payload only (plain language, no scores or ids).
+5. **When circumstances change:** Case B applied to the same journey, with the before-and-after results.
+
+**For coordinators** is the coordinator's side of the same run. It stays empty until a volunteer sends a request or changes something. It then shows what the broker understood about the volunteer, and every opportunity to choose from: matched, possible but not in the top three, or ruled out. Choosing one shows what to do about it: the verdict, what to ask the organisation and the volunteer, why it ranks where it does, and the ranking rule. A clearance the volunteer couldn't confirm can be recorded as verified here, and only here. The page reads the coordinator's payload, which never contains the volunteer's own words. It reads the journey in this browser only; nothing is stored or shared between people (D-88).
+
+**About this prototype**: why it exists, framed as a starting point rather than a claim about every volunteer, and its limits and what to research before a pilot.
 
 The **Behind the scenes** menu contains the keyword-search comparison and inspection pages for the decision trace, evidence layers, design decisions and behaviour checks. [docs/DEMO.md](docs/DEMO.md) is the presenter's runbook.
 

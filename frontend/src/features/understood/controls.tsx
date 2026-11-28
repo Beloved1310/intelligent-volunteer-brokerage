@@ -96,11 +96,17 @@ export function DistanceControl({ raw }: { raw: Raw }) {
   );
 }
 
+/** What the volunteer says about their clearance. "Verified" is not offered: only a coordinator
+ *  can verify it, on the coordinator's page (D-89). Once verified, this shows it and stays read-only. */
 export function ClearanceControl({ raw }: { raw: Raw }) {
   const { push, busy } = useBroker();
-  const statuses = useMeta().vocabulary.credential_statuses;
+  const statuses = useMeta().vocabulary.self_reported_credential_statuses;
+  const current = raw.safeguarding_clearance ?? "";
+  if (current && !statuses.includes(current)) {
+    return <p className="hint">{credentialWords(current)} by a coordinator. Only a coordinator can change this.</p>;
+  }
   return (
-    <select aria-label="Safeguarding clearance" value={raw.safeguarding_clearance ?? ""} disabled={busy}
+    <select aria-label="Safeguarding clearance" value={current} disabled={busy}
       onChange={(e) => void push(setClearance(e.target.value))}>
       <option value="">not mentioned</option>
       {statuses.map((s) => <option key={s} value={s}>{credentialWords(s)}</option>)}

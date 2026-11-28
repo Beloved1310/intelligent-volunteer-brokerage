@@ -1,11 +1,12 @@
 "use client";
 // The coordinator's page (D-88): empty until a volunteer has asked for something, then the
 // volunteer's needs, every opportunity to choose from, and what to do about the chosen one.
-// Everything shown is the engine's; the page only groups it and remembers which one is open.
+// It reads only the coordinator's payload (D-89). Everything shown is the engine's; the page only
+// groups it and remembers which one is open.
 import Link from "next/link";
 import { useState } from "react";
 import { Card } from "@/components/ui/Card";
-import { useBroker, useLatestStep, useMeta } from "@/state/BrokerProvider";
+import { useBroker, useCoordinatorStep, useMeta } from "@/state/BrokerProvider";
 import { OpportunityDetail } from "./OpportunityDetail";
 import { OpportunityList } from "./OpportunityList";
 import { PolicyPanel } from "./PolicyPanel";
@@ -28,15 +29,15 @@ export function CoordinatorView() {
 }
 
 function Review() {
-  const step = useLatestStep();
+  const step = useCoordinatorStep();
   const rule = useMeta().guide.design_decisions.find((d) => d.id === "human_confirmation")?.rule;
-  const items = opportunitiesOf(step.output.story);
+  const items = opportunitiesOf(step.output);
   const [chosen, setChosen] = useState<string>();
   // Keep the choice while it still exists; after a change, fall back to the top match.
   const selected = items.find((o) => o.title === chosen) ?? items[0];
   return (
     <>
-      <VolunteerSummary heard={step.output.heard} />
+      <VolunteerSummary needs={step.output.needs} />
       {items.length ? (
         <div className="review-layout">
           <OpportunityList items={items} selected={selected?.title} onSelect={setChosen} />

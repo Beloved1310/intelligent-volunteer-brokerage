@@ -1,5 +1,5 @@
 import { asSentence } from "@/lib/format";
-import type { Recommendation } from "@/lib/types";
+import type { CoordinatorRec } from "@/lib/types";
 import { Badge } from "@/components/ui/Badge";
 import { BulletList } from "@/components/ui/BulletList";
 import { More } from "@/components/ui/More";
@@ -16,13 +16,13 @@ function Head({ title, badges, rank }: { title: string; badges: string[]; rank?:
 }
 
 /** A matched opportunity: the verdict, who to ask about what, and why it ranks where it does. */
-function Matched({ r }: { r: Recommendation }) {
-  const orgs = r.check_with_organisation, vol = r.ask_the_volunteer;
+function Matched({ r }: { r: CoordinatorRec }) {
+  const b = r.brief, orgs = b.check_with_organisation, vol = b.ask_the_volunteer;
   return (
     <>
       <Head title={r.title} badges={[r.fit, r.status]} rank={r.rank} />
       {/* The verdict already says when nothing is open, so there is no second message for that. */}
-      <p className={orgs.length || vol.length ? undefined : "ok"}><strong>{asSentence(r.verdict)}</strong></p>
+      <p className={orgs.length || vol.length ? undefined : "ok"}><strong>{asSentence(b.verdict)}</strong></p>
       {(orgs.length > 0 || vol.length > 0) && (
         <div className="grid2">
           <div><p className="label">Ask the organisation</p><BulletList items={orgs} empty="Nothing." /></div>
@@ -30,11 +30,11 @@ function Matched({ r }: { r: Recommendation }) {
         </div>
       )}
       <More label="Why it ranks here">
-        <p>{r.why_considered}</p>
-        <p className="hint">{r.rank_reason}</p>
-        <p className="hint">Eligibility: {r.eligibility}.</p>
-        {r.conflicts.length > 0 && <BulletList items={r.conflicts} />}
-        {r.worth_confirming.length > 0 && <><p className="label">Worth confirming</p><BulletList items={r.worth_confirming} /></>}
+        <p>{b.why_considered}</p>
+        <p className="hint">{b.rank_reason}</p>
+        <p className="hint">Eligibility: {asSentence(b.eligibility)}</p>
+        {b.conflicts.length > 0 && <BulletList items={b.conflicts} />}
+        {b.worth_confirming.length > 0 && <><p className="label">Worth confirming</p><BulletList items={b.worth_confirming} /></>}
       </More>
     </>
   );

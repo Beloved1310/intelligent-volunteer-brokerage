@@ -48,6 +48,7 @@ export const getMeta = () => request<Meta>("/api/meta");
 
 export const getEvaluation = () => request<Evaluation>("/api/evaluation");
 
-/** Replay the whole journey; the server returns each audience's payload shaped separately. */
+/** Replay the whole journey once; the server shapes each audience's payload separately, and each
+ *  screen reads only its own: the volunteer's, the coordinator's, or the panel's (D-89). */
 export const runJourney = (steps: Action[], policy: string) =>
-  request<Views>("/api/run", { steps, policy, audiences: ["panel"] });
+  request<Views>("/api/run", { steps, policy, audiences: ["volunteer", "coordinator", "panel"] });

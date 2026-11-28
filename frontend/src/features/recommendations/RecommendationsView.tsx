@@ -1,20 +1,18 @@
 "use client";
 import Link from "next/link";
-import { useLatestStep } from "@/state/BrokerProvider";
+import { useVolunteerStep } from "@/state/BrokerProvider";
 import { NoResult, VolunteerCard } from "./cards";
-import { OtherOutcomes } from "./OtherOutcomes";
 
-/** The volunteer's matches. The coordinator's view of the same run has its own page (D-88). */
+/** The volunteer's matches, from the volunteer's payload only (D-89). The coordinator's view of
+ *  the same run, with every other role and why, is on its own page (D-88). */
 export function RecommendationsView() {
-  const step = useLatestStep();
-  const story = step.output.story;
+  const out = useVolunteerStep().output;
   return (
     <>
-      {story.recommendations.length
-        ? story.recommendations.map((r) => <VolunteerCard key={r.title} r={r} />)
-        : <NoResult result={step.output.no_result} />}
-      <OtherOutcomes story={story} />
-      <p className="hint">Coordinators: what to confirm, and who to ask, is under <Link href="/coordinator">For coordinators</Link>.</p>
+      {out.recommendations.length
+        ? out.recommendations.map((r) => <VolunteerCard key={r.title} r={r} />)
+        : <NoResult result={out.no_result} />}
+      <p className="hint">Coordinators: every other role, what to confirm and who to ask are under <Link href="/coordinator">For coordinators</Link>.</p>
     </>
   );
 }

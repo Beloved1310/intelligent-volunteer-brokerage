@@ -5,7 +5,7 @@ import json
 from typing import Any, Dict, List, Optional, Sequence
 
 from .cases import check_against_case, load_case
-from .domain import CREDENTIAL_STATUSES, HEDGED_WEIGHT, PERIODS, WEEK
+from .domain import CRED_VERIFIED, CREDENTIAL_STATUSES, HEDGED_WEIGHT, PERIODS, WEEK
 from .claims import evaluate_all, load_scenarios
 from .evaluation import load_evaluation_tests, run_tests
 from .catalogue import CatalogueSource, JsonCatalogue, parse_opportunity
@@ -41,7 +41,10 @@ class BrokerageService:
             # Supply editor options from the domain model.
             "vocabulary": {"days": list(WEEK), "periods": list(PERIODS),
                            "credential_statuses": list(CREDENTIAL_STATUSES),
-                           "hedged_weight": HEDGED_WEIGHT},
+                           "hedged_weight": HEDGED_WEIGHT,
+                           # A volunteer may say they hold a credential; only a coordinator verifies it.
+                           "self_reported_credential_statuses": [
+                               c for c in CREDENTIAL_STATUSES if c != CRED_VERIFIED]},
             "controls": {"availability": AVAILABILITY_PRESETS, "distance": DISTANCE_PRESETS},
             "guide": self.guide(),
             "facts": self.catalogue_facts(),

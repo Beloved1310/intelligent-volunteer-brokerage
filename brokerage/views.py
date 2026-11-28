@@ -11,7 +11,7 @@ from .domain import (CONFIRMED, CORRECTED, CRED_CLAIMED, CRED_NOT_HELD, CRED_VER
                      format_miles, lower_first, to_jsonable)
 from .concepts import is_activity, label, opportunity_concepts
 from .ranking import POLICIES, TIE_BREAKS
-from .story import design_examples, heard_view, story_view
+from .story import design_examples, heard_view, not_recommended_rows, ruled_out_rows, story_view
 from .wording import FIELD_LABELS, days_text, value_text
 
 AUDIENCES = ("volunteer", "coordinator", "panel")
@@ -42,6 +42,7 @@ def interpretation_view(vol: VolunteerNeeds, include_statements: bool = True) ->
             for k in REQUIREMENT_FIELDS if vol.requirement(k).known]
     for k, f in vol.credentials.items():
         r = row(f"credential.{k}", label(k).capitalize(), f.value, str(f.value).replace("_", " "), f)
+        r["credential"] = k
         if f.value in UNCONFIRMED_CREDENTIALS:   # the volunteer spoke, but the fact is still missing
             r["kind"] = "missing"
         hard.append(r)
@@ -247,10 +248,18 @@ def no_result_view(result: BrokerageResult):
 
 # ---- one payload per audience -----------------------------------------------------
 
+# The practical checks a volunteer sees, in their words (D-89). Eligibility is the coordinator's.
+VOLUNTEER_CHECKS = {"availability": "Time", "mode": "Mode", "distance": "Distance"}
+
+
 def _volunteer_rec(r: Recommendation) -> Dict:
     x = r.explanation
-    return {"match_level": x.match_label, "title": r.evaluation.opportunity.title,
+    by_name = {c.name: c for c in r.evaluation.checks}
+    return {"rank": r.rank, "match_level": x.match_label, "title": r.evaluation.opportunity.title,
+            "fit": x.fit_label, "status": x.status_label,
             "why": x.why, "when_where": x.when_where,
+            "checks": [{"name": words, "result": by_name[n].status, "detail": by_name[n].detail}
+                       for n, words in VOLUNTEER_CHECKS.items() if n in by_name],
             "confirmation": "Confirmed" if x.confirmation == FEASIBILITY_LABELS[CONFIRMED]
             else "To be confirmed by a coordinator",
             "heading": x.volunteer_heading, "next_step": x.next_step}
@@ -261,6 +270,7 @@ def _coordinator_rec(r: Recommendation) -> Dict:
     return {"id": e.opportunity.id, "rank": r.rank, "title": e.opportunity.title,
             "match_level": e.match_level, "match_label": r.explanation.match_label,
             "confirmation": r.explanation.confirmation, "headline": r.explanation.headline,
+            "fit": r.explanation.fit_label, "status": r.explanation.status_label,
             "relevance": e.relevance.level, "brief": to_jsonable(r.brief),
             "volunteer_sees": _volunteer_rec(r)}
 
@@ -295,6 +305,9 @@ def present(result: BrokerageResult, audience: str = "panel") -> Dict:
         "excluded": [_excluded(e) for e in result.excluded],
         "not_relevant": [_not_relevant(e) for e in result.not_relevant],
         "no_result": no_result_view(result),
+        # The coordinator's "possible" and "ruled out" (infeasible) lists, the same rows the story shows (D-89).
+        "feasible_not_recommended": not_recommended_rows(result),
+        "infeasible": ruled_out_rows(result),
     }
     if audience == "coordinator":
         return base

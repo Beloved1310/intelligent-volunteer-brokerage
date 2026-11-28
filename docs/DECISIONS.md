@@ -107,7 +107,8 @@ When adding an entry, record a change that affects the architecture, data model,
 | D-85 | Document the API with OpenAPI and a local Swagger UI, tested against the server | Accepted | API documentation |
 | D-86 | Deploy as one Vercel project: static pages plus one Python function per API route | Accepted | Deployment |
 | D-87 | The honest framing is required wording, and its test proves it catches weaker versions | Accepted | Demonstration |
-| D-88 | The coordinator gets their own heading: empty until the volunteer acts, then pick an opportunity | Accepted | Coordinator workflow |
+| D-88 | The coordinator gets their own heading: empty until the volunteer acts, then pick an opportunity | Amended by D-89 | Coordinator workflow |
+| D-89 | One heading per audience, each screen reading its own payload; only coordinators verify | Accepted | Coordinator workflow |
 
 ---
 
@@ -1206,7 +1207,7 @@ When adding an entry, record a change that affects the architecture, data model,
 - **What no test can catch.** A sentence that keeps every phrase but undermines it ("…not a claim that every volunteer feels the same, though most do"), or an edit that loosens `data/required_framing.json` itself. Both are left to review, which is why changing the file needs a decision entry.
 
 ### D-88 · The coordinator gets their own heading: empty until the volunteer acts, then pick an opportunity
-`Accepted` · amends D-65 · commit: (to be added)
+`Amended by D-89` · amends D-65 · commit: (to be added)
 
 - **Context.** The coordinator's view sat in two places: a **For the coordinator** toggle on the volunteer's Matches page, and the "Before referral" step in the journey. The owner wanted the coordinator to have their own heading in the top bar, empty until a volunteer has asked for something, and then able to choose which opportunity to look at.
 
@@ -1238,6 +1239,36 @@ When adding an entry, record a change that affects the architecture, data model,
   - The demonstration's order changes: the coordinator is shown from the top bar after Matches. The runbook says so.
   - One browser still plays both roles. It shows the coordinator's workflow, not the separation between two people.
 - **Revisit when** volunteers and coordinators are different people on different devices. That needs the inbox, storage, sign-in and retention described in Open questions.
+
+### D-89 · One heading per audience, each screen reading its own payload; only coordinators verify
+`Accepted` · amends D-88 and D-65 · commit: (to be added)
+
+- **Context.** After D-88 the owner asked whether volunteer and coordinator were the only concerns to separate. They weren't. A review found four overlaps:
+  1. **A volunteer could verify their own safeguarding clearance.** The volunteer's clearance control offered **verified**, which turned a role from "needs confirmation" to Confirmed. That broke the rule behind "unknown clearance means needs confirmation": only a coordinator verifies.
+  2. **Every screen read the panel payload.** The server has shaped three payloads since D-38: `volunteer` (plain language, NFR13), `coordinator` (never the volunteer's words, NFR12) and `panel` (everything). The page asked for `panel` only, so the separation existed in the API and the interface didn't use it.
+  3. **Coordinator content sat on volunteer pages.** The Change page listed the coordinator's next steps, and Matches showed every ruled-out role.
+  4. **Presentation material sat inside the journey.** "Why it exists" and "Limits" are for the people the prototype is shown to, not for a volunteer.
+- **Decision.**
+  - **Only a coordinator verifies.** `meta.vocabulary.self_reported_credential_statuses` (every status except verified) drives the volunteer's control. Once a clearance is verified, the volunteer sees it as read-only. On the coordinator page, an unconfirmed credential gets **Record as verified**, which sends `verify_credential`. Credential rows in the coordinator payload name their credential, so the page doesn't parse field names.
+  - **Each screen reads its own audience.** One replay asks for all three payloads (`audiences: ["volunteer", "coordinator", "panel"]`), and there is a hook for each: `useVolunteerStep`, `useCoordinatorStep`, `useLatestStep`.
+    - **Matches** is built from the `volunteer` payload. The volunteer payload gained what its cards show, in plain words: rank, fit, status, and the practical checks (Time, Mode, Distance, each pass, fail or unknown, with its sentence). It still holds no ids, scores, concept names or field names; NFR13's test still passes.
+    - **For coordinators** is built from the `coordinator` payload. It gained `feasible_not_recommended` and `infeasible` (every ruled-out role), built by the same `story.not_recommended_rows` and `story.ruled_out_rows` the panel uses, so the two can't disagree. Each coordinator recommendation gained `fit` and `status`.
+    - **The journey's reasoning pages** stay on the `panel` payload: what was heard with sources, the four checks for all seven roles, the flipped check after Case B, and the case-file comparison. That isn't mixing. The brief asks the demonstration to show the broker's reasoning (D-65), and these pages are where it does.
+  - **Coordinator content leaves the volunteer pages.** The Change page now links to the coordinator page instead of listing next steps. Matches no longer lists the other roles; the coordinator page lists all of them with reasons.
+  - **One heading per audience:** **Journey** (the volunteer's five steps), **For coordinators**, **About this prototype** (why it exists, limits) and **Behind the scenes**. The guide's journey sections are numbered 1–5, and the others carry a `heading`. Previous and Next follow one tour order (the idea, the journey, the coordinator, the limits, behind the scenes), kept separate from the menus.
+- **Checked.** The browser check passed 18/18. New checks cover:
+  - the volunteer's clearance control offers no "verified"
+  - a coordinator can verify the clearance
+  - the coordinator page's next steps are complete instructions (moved from the Change page)
+  - the Change page sends coordinators to their page
+
+  All Python tests pass, including NFR12, NFR13 and the API-documentation checks; `self_reported_credential_statuses` is in the spec.
+- **Alternatives.**
+  - *Move the journey's reasoning pages to the volunteer payload too.* That would drop sources, the four-check table and the flipped check, all of which the brief requires the demonstration to show.
+  - *Keep one panel request and filter in the page.* The page would then decide what each audience may see, which is the server's job (D-38).
+- **Consequences.**
+  - The browser still receives all three payloads, because one browser plays every role. The separation is now in what each screen reads, which is what a real split needs: a volunteer app would request only `volunteer`, and a coordinator app only `coordinator`.
+  - **Not enforced by the server.** The API doesn't know who is calling, so a request could still send `verify_credential`. Enforcing "only coordinators verify" needs sign-in, which is the coordinator-inbox open question.
 
 ---
 

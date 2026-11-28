@@ -113,16 +113,8 @@ def story_view(result: BrokerageResult) -> Dict[str, Any]:
                   "assumptions": e.assumptions,
                   "outcome": MATCH_LABELS[e.match_level]} for e in cands]
     recs = [_story_rec(r) for r in result.recommendations]
-    excluded = [{"title": e.opportunity.title, "fit": FIT_LABELS[e.relevance.level],
-                 "reason": " ".join(c.detail for c in e.failures),
-                 "would_match": [label(c) for c in e.bridges]}
-                for e in result.infeasible]
-    feasible_rest = [{"title": e.opportunity.title, "fit": FIT_LABELS[e.relevance.level],
-                      "status": STATUS_LABELS[e.feasibility.status],
-                      "why_not": (f"ranked #{e.rank}, beyond the top three" if e.rank
-                                  else "feasible, but it offers nothing the volunteer asked for"),
-                      "evidence": _quoted_evidence(e), "open": _open_items(e)}
-                     for e in result.feasible_not_recommended]
+    excluded = ruled_out_rows(result)
+    feasible_rest = not_recommended_rows(result)
     actions = [{"title": r.evaluation.opportunity.title, "status": r.explanation.status_label,
                 "confirm": r.brief.confirm_before_referral}
                for r in result.recommendations if r.brief.confirm_before_referral]
@@ -146,6 +138,24 @@ def _story_rec(r: Recommendation) -> Dict[str, Any]:
             "ask_the_volunteer": b.ask_the_volunteer, "worth_confirming": b.worth_confirming,
             "why_considered": b.why_considered, "rank_reason": b.rank_reason,
             "eligibility": b.eligibility, "verdict": b.verdict}
+
+def ruled_out_rows(result: BrokerageResult) -> List[Dict[str, Any]]:
+    """Every opportunity a hard requirement rules out, with the real reason (panel and coordinator)."""
+    return [{"title": e.opportunity.title, "fit": FIT_LABELS[e.relevance.level],
+             "reason": " ".join(c.detail for c in e.failures),
+             "would_match": [label(c) for c in e.bridges]}
+            for e in result.infeasible]
+
+
+def not_recommended_rows(result: BrokerageResult) -> List[Dict[str, Any]]:
+    """Possible, but outside the top recommendations, and why (panel and coordinator)."""
+    return [{"title": e.opportunity.title, "fit": FIT_LABELS[e.relevance.level],
+             "status": STATUS_LABELS[e.feasibility.status],
+             "why_not": (f"ranked #{e.rank}, beyond the top three" if e.rank
+                         else "feasible, but it offers nothing the volunteer asked for"),
+             "evidence": _quoted_evidence(e), "open": _open_items(e)}
+            for e in result.feasible_not_recommended]
+
 
 def _feasibility_row(e: MatchEvaluation, show_exclusions: bool) -> Dict[str, Any]:
     """One role's row in "How each role was checked": the four checks, worst result shown."""

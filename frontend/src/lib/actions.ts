@@ -13,10 +13,13 @@ export const setMode = (field: "online" | "in_person", value: boolean | null): A
 
 export const setDistance = (miles: number | null): Action => correct("max_distance_miles", miles);
 
+/** What the volunteer says about their clearance. Verifying it is the coordinator's action. */
 export const setClearance = (value: string): Action =>
-  value === "verified"
-    ? { action: "verify_credential", credential: "safeguarding_clearance", status: "verified" }
-    : correct("credential.safeguarding_clearance", value === "" ? null : value);
+  correct("credential.safeguarding_clearance", value === "" ? null : value);
+
+/** A coordinator records a credential as verified (D-89). */
+export const verifyCredential = (credential: string): Action =>
+  ({ action: "verify_credential", credential, status: "verified" });
 
 export const addPreference = (concept: string): Action => correct(`preference.${concept}`, 1);
 

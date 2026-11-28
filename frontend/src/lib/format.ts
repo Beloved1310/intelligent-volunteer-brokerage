@@ -22,7 +22,7 @@ export const STATUS_SYMBOL: Record<string, string> = { PASS: "✓", FAIL: "×", 
 
 /** How each credential status reads in a control. The statuses themselves come from /api/meta. */
 const CREDENTIAL_WORDS: Record<string, string> = {
-  unknown: "unknown", claimed: "says they hold it", verified: "verified", not_held: "not held",
+  unknown: "not sure", claimed: "says they hold it", verified: "Verified", not_held: "not held",
 };
 export const credentialWords = (status: string) => CREDENTIAL_WORDS[status] ?? status.replace(/_/g, " ");
 

@@ -14,15 +14,14 @@ export interface RouteGroup { title: string; routes: RouteDef[] }
 
 export const NAV: RouteGroup[] = [
   {
+    // The volunteer's journey: what happens to one request (D-89).
     title: "Journey",
     routes: [
-      { href: "/", label: "Why it exists", section: "idea", needsRun: false },
       { href: "/input", label: "Volunteer request", section: "input", needsRun: false },
       { href: "/understood", label: "What we heard", section: "understood", needsRun: true },
       { href: "/checked", label: "Role checks", section: "checked", needsRun: true },
       { href: "/recommendations", label: "Matches", section: "recommendations", needsRun: true },
       { href: "/change", label: "When circumstances change", section: "change", needsRun: true },
-      { href: "/limits", label: "Limits", section: "limits", needsRun: false },
     ],
   },
   {
@@ -30,6 +29,14 @@ export const NAV: RouteGroup[] = [
     title: "For coordinators",
     routes: [
       { href: "/coordinator", label: "For coordinators", section: "coordinator", needsRun: true },
+    ],
+  },
+  {
+    // For the people the prototype is shown to: why it exists and what it cannot do yet (D-89).
+    title: "About this prototype",
+    routes: [
+      { href: "/", label: "Why it exists", section: "idea", needsRun: false },
+      { href: "/limits", label: "Limits", section: "limits", needsRun: false },
     ],
   },
   {
@@ -48,15 +55,21 @@ export const ROUTES: RouteDef[] = NAV.flatMap((g) => g.routes);
 const group = (title: string) => NAV.find((g) => g.title === title)?.routes ?? [];
 export const STORY = group("Journey");
 export const COORDINATOR = group("For coordinators");
+export const ABOUT = group("About this prototype");
 export const BEHIND = group("Behind the scenes");
 
 const normalise = (path: string) => (path.length > 1 ? path.replace(/\/+$/, "") : path);
 
 export const routeFor = (path: string) => ROUTES.find((r) => r.href === normalise(path));
 
+/** The order Previous and Next walk through: the idea, the volunteer's journey, the coordinator,
+ *  the limits, then behind the scenes. Kept apart from the menus, which group by audience. */
+const at = (href: string) => ROUTES.filter((r) => r.href === href);
+export const TOUR: RouteDef[] = [...at("/"), ...STORY, ...COORDINATOR, ...at("/limits"), ...BEHIND];
+
 export function neighbours(path: string): { prev?: RouteDef; next?: RouteDef } {
-  const i = ROUTES.findIndex((r) => r.href === normalise(path));
-  return i < 0 ? {} : { prev: ROUTES[i - 1], next: ROUTES[i + 1] };
+  const i = TOUR.findIndex((r) => r.href === normalise(path));
+  return i < 0 ? {} : { prev: TOUR[i - 1], next: TOUR[i + 1] };
 }
 
 /** The heading a page sits under: "Journey", "For coordinators" or "Behind the scenes". */
