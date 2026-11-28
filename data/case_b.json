@@ -1,0 +1,18 @@
+{
+  "case": "B · In person only",
+  "statement": "The same volunteer can no longer volunteer online. Everything else stays the same.",
+  "requirements": {
+    "_note": "Only change from Case A: 'online' removed from modes.",
+    "days": ["Mon", "Tue", "Wed", "Thu", "Fri"],
+    "periods": ["evening"],
+    "modes": ["in_person"],
+    "max_distance_miles": 3
+  },
+  "preferences": {
+    "one_to_one": 1.0,
+    "digital_support": 1.0
+  },
+  "credentials": {
+    "safeguarding_clearance": "unknown"
+  }
+}

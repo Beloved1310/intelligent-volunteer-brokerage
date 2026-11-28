@@ -1,0 +1,20 @@
+{
+  "case": "A · Online or in person",
+  "statement": "I'd like to help people one to one, ideally using the digital support skills I already have. I can only volunteer on weekday evenings. Online is fine, but I can't travel more than three miles. I don't know if my safeguarding clearance is valid for a new role.",
+  "requirements": {
+    "_note": "Hard constraints. A role that fails any of these is excluded before ranking.",
+    "days": ["Mon", "Tue", "Wed", "Thu", "Fri"],
+    "periods": ["evening"],
+    "modes": ["online", "in_person"],
+    "max_distance_miles": 3
+  },
+  "preferences": {
+    "_note": "Soft preferences, used only to rank roles that pass the hard constraints. Weights are relative importance.",
+    "one_to_one": 1.0,
+    "digital_support": 1.0
+  },
+  "credentials": {
+    "_note": "Allowed values: verified, not_held, unknown. A missing entry is treated as unknown.",
+    "safeguarding_clearance": "unknown"
+  }
+}
