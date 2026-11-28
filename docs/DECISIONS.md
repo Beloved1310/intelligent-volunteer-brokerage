@@ -71,7 +71,7 @@ When adding an entry, record a change that affects the architecture, data model,
 | D-49 | One page, four areas; one replay returns three separately shaped payloads | Amended by D-53, D-65 | Architecture redesign |
 | D-50 | Scenario controls are ordinary actions through the same pipeline | Accepted | Architecture redesign |
 | D-51 | The evaluator rejects expectation keys it doesn't know | Amended by D-77 | Architecture redesign |
-| D-52 | Scope: what is deliberately not built | Accepted | Architecture redesign |
+| D-52 | Scope: what is deliberately not built | Amended by D-86 | Architecture redesign |
 | D-53 | The interface tells a story; the server writes it | Amended by D-62, D-65, D-77 | Simulation story |
 | D-54 | A recommendation shows fit and status as two separate labels | Accepted | Simulation story |
 | D-55 | Every unresolved check completes "Before referral, confirm…" | Amended by D-69 | Simulation story |
@@ -105,6 +105,8 @@ When adding an entry, record a change that affects the architecture, data model,
 | D-83 | A pre-push hook runs the frontend build and the browser check | Accepted | Repository tooling |
 | D-84 | Split modules by job, not by length | Accepted | Code structure |
 | D-85 | Document the API with OpenAPI and a local Swagger UI, tested against the server | Accepted | API documentation |
+| D-86 | Deploy as one Vercel project: static pages plus one Python function per API route | Accepted | Deployment |
+| D-87 | The honest framing is required wording, and its test proves it catches weaker versions | Accepted | Demonstration |
 
 ---
 
@@ -604,7 +606,7 @@ When adding an entry, record a change that affects the architecture, data model,
 - **Lesson.** Anything that checks behaviour must fail loudly when it can't check, not pass quietly.
 
 ### D-52 · Scope: what is deliberately not built
-`Accepted`
+`Amended by D-86`
 
 - **Decision.** No chatbot, conversational agent or generic AI assistant. No authentication, payments, TeamKinetic API integration, production infrastructure, knowledge graph, admin system or cloud deployment.
 - **Why.** Each would add surface area without making the brokerage approach easier to see, and some (a chatbot, an LLM) would make it harder to inspect.
@@ -1137,6 +1139,70 @@ When adding an entry, record a change that affects the architecture, data model,
   - A change to a route, a request field or an error message must update the spec in the same change, and CLAUDE.md says so.
   - Swagger UI has been driven in headless Chrome against a running server: it rendered the spec, **Try it out** sent the Case A example to `/api/run`, and the engine answered 200 with Digital access buddy first. No request left the machine. That check is not yet automated.
 - **Revisit when** the API is used by anything other than this interface (it would then need versioning and authentication, D-38), or the vendored Swagger UI needs a security update.
+
+### D-86 · Deploy as one Vercel project: static pages plus one Python function per API route
+`Accepted` · amends D-52 · commit: (to be added)
+
+- **Context.** The owner wants to deploy from GitHub with Vercel, as one deployment. D-52 ruled out cloud deployment to keep the prototype focused. A public demo link is a narrower exception: it adds no infrastructure the code depends on, and `python app.py` stays the way to run it. Vercel doesn't run a long-lived Python server like `app.py`, so the API needed a form Vercel can run.
+- **Decision.**
+  - **One project, at the repository root.** Vercel's Python functions "include all files from your project that are reachable", so functions at the root can use `brokerage/` and `data/` as they are. `vercel.json` sets everything, so the dashboard needs no settings:
+    - framework *Other*
+    - `installCommand` installs only `frontend/`, not the root git-hook tooling
+    - `buildCommand` is `scripts/vercel-build.sh`
+    - `outputDirectory` is `frontend/out`
+    - `cleanUrls` serves `/checked` from `checked.html`, as `app.py` does
+    - `includeFiles` and `excludeFiles` keep the function bundle to `app.py`, `brokerage/` and `data/`
+  - **One function per route.** `api/meta.py`, `api/run.py`, `api/evaluation.py` and `api/evaluate.py` each subclass `app.Handler`. Vercel serves each `api/*.py` at its file path, and supports a `handler` class that inherits from `BaseHTTPRequestHandler`. So there are no rewrites (the docs leave unclear which path a rewritten function sees), and the validation, body limit and no-logging rule stay in one handler. Each file adds the repository root to `sys.path`, because the docs don't say it is there.
+  - **Pages and API docs are static.** The pages are the same export `app.py` serves. The build script copies the Swagger page, its pinned files and the spec to the paths `app.py` uses (`/api/docs`, `/api/docs/`, `/api/openapi.json`).
+  - **Tests** (`tests/test_deploy.py`) check that:
+    - there is exactly one function file per served route, and nothing else in `api/` (a helper module there would become a function)
+    - each function is only `app.Handler`, and loads from a clean, isolated interpreter in another folder
+    - the config bundles what the engine reads, and installs only the frontend
+    - the build copies every file the Swagger page loads
+- **How it was checked before any deploy.**
+  - The build script ran locally.
+  - The four functions ran from a copy holding only the bundle's files, behind a stand-in for Vercel's routing: static files first with clean URLs, then `/api/<name>` to its function.
+  - Every page, docs route and API route returned the expected status. The browser check passed 10/10, and Swagger UI's **Try it out** ran Case A through the function.
+  - That proves the files and the layout, not Vercel itself.
+- **To confirm on the first preview deploy.** The docs don't settle three things:
+  - whether Vercel's Python detection treats the root `app.py` as an app entrypoint (`app.py` is on its list of entrypoint names; `"framework": null` and the `api/` functions should take precedence)
+  - whether `404.html` is used for missing pages
+  - whether `includeFiles` is needed at all (it is kept, to be safe)
+- **Alternatives.**
+  - *A container on Cloud Run, Render or Fly.io, with `app.py` unchanged.* This is the fallback if Vercel's Python runtime proves awkward.
+  - *One catch-all function with a rewrite.* One file instead of four, but it depends on rewrite behaviour the docs don't specify.
+  - *Frontend on Vercel and the API elsewhere.* Two deployments, CORS and two URLs, for no gain at this size.
+  - *Let Vercel build Next.js natively.* Then Vercel and `app.py` would serve different artefacts.
+- **Consequences.**
+  - Every push can deploy, with a preview URL per branch.
+  - The link is public, with no sign-in: acceptable only for fictional data (D-38 still applies).
+  - Vercel's Hobby plan is for non-commercial use.
+  - Vercel records request metadata (paths and statuses), though never bodies, because the handler prints nothing. This is weaker than running locally, where nothing is recorded (NFR12).
+- **Revisit when** the preview deploy shows one of the three unknowns behaving differently, or when the app holds real data.
+
+### D-87 · The honest framing is required wording, and its test proves it catches weaker versions
+`Accepted` · amends D-73 · commit: (to be added)
+
+- **Context.** A copy-editing pass on `data/demo_guide.json` (in the spirit of D-73) shortened two lines that the brief's framing depends on:
+  - The caveat lost "not a claim that every volunteer feels the same". It also lost "exercise" from "KTP exercise brief".
+  - The principle lost "Don't just recommend what sounds relevant" and "what remains uncertain".
+
+  The test then failed, and was first loosened to accept the new wording. That made the test pass by making the guarantee weaker. The owner's ruling: the framing cannot be weaker; fix the wording, not the test.
+- **Decision.**
+  - The original wording is restored.
+  - `tests/test_demo.py` holds the required phrases in one table, `REQUIRED_FRAMING`:
+    - `personal`: where the idea came from
+    - `caveat`: that it is one person's experience, not a claim about every volunteer, and that the cases come from an exercise
+    - `principle`: that relevance alone is not enough, and that what remains uncertain is said clearly
+  - A second test feeds in every weaker version seen so far and requires each one to be caught, so the test shows its own strength.
+  - The phrases live in `data/required_framing.json`, the one list read by both checks below, so they can't drift apart.
+  - **They must reach the page, not only the data file.**
+    - A unit test, run on every commit, checks that the home page uses `IdeaView` and that `IdeaView` renders `idea.personal`, `idea.caveat` and `idea.principle`. Deleting `{idea.caveat}` fails it.
+    - `npm run check:browser`, run on push, opens the home page in Chrome and requires all six phrases in the visible text.
+  - Each check was broken on purpose to show it fails: the caveat was removed from the component, and the caveat was weakened while the server ran. Both were caught, and the browser check named the missing phrase.
+- **Alternatives.** *Check meaning with looser patterns.* That's what failed: a pattern loose enough to survive rewording also accepted the weaker framing.
+- **Consequences.** These phrases can change only through a new decision entry, not a copy edit. Other guide text stays free to be reworded under D-73.
+- **What no test can catch.** A sentence that keeps every phrase but undermines it ("…not a claim that every volunteer feels the same, though most do"), or an edit that loosens `data/required_framing.json` itself. Both are left to review, which is why changing the file needs a decision entry.
 
 ---
 
