@@ -156,7 +156,7 @@ def _when_attributes(ww: str) -> Dict[str, Attribute]:
     m = re.search(r"\b(" + "|".join(_DAYS) + r")\b", low)
     attrs["day"] = (Attribute(_DAYS[m.group(1)], RECORD, ww[m.start():m.end()]) if m
                     else Attribute(None, NOT_RECORDED, note="The record gives no day."))
-    m = re.search(r"\b(" + "|".join(PERIODS) + r")\b", low)
+    m = re.search(r"\b(" + "|".join(PERIODS) + r")s?\b", low)   # "Evenings" as well as "evening"
     attrs["period"] = (Attribute(m.group(1), RECORD, ww[m.start():m.end()]) if m
                        else Attribute(None, NOT_RECORDED, note="The record gives no time of day."))
 

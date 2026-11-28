@@ -61,6 +61,8 @@ NO_TRAVEL = re.compile(r"\b(?:(?:can't|cannot|unable to) leave (?:the )?(?:house
                        r"|(?:can't|cannot|can no longer|unable to|not able to) travel"
                        r"(?!\s+(?:more|further|farther|far|over|beyond|up|much|\d)))", re.I)
 ONLINE_NO = re.compile(r"\b(?:in person only|only in person|face to face only|only face to face|"
+                       r"online (?:is not|isn't|is no longer|won't be|will not be) (?:possible|an option|"
+                       r"available|ok|okay)|"
                        + _NEG_VERB + r"\s+(?:\w+\s+)?(?:online|remotely|from home)" + _NOT_ACTIVITY
                        + r")", re.I)
 ONLINE_YES = re.compile(r"\b(?:online (?:is|would be|works|is also) (?:fine|ok|okay|good|great)|"
