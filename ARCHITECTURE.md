@@ -204,11 +204,9 @@ Three rules keep the panel honest:
 
 The prototype deliberately leaves out: a chatbot or conversational agent, a generic AI assistant, authentication, payments, a TeamKinetic API integration, production infrastructure, a knowledge graph, an admin system and cloud deployment. The `Retriever` and `CatalogueSource` interfaces mark where an embedding retriever or real TeamKinetic data would plug in later (D-34, D-35).
 
-## The command line and the supplied cases
+## The supplied cases
 
-[run.py](run.py) runs the supplied case files through **the same engine as the interface**. [brokerage/cases.py](brokerage/cases.py) builds `VolunteerNeeds` from each case file's structured fields, marking every value as coming from the case file, so no value is presented as read from the statement. The CLI also interprets the statement and prints any difference between the two readings. The only one is the weight of "ideally" (0.5 from the interpreter, 1.0 in the file), and the top three are the same either way. `python run.py --both` ends with what changed from Case A to Case B. [sample_output/both_cases.txt](sample_output/both_cases.txt) is kept in step with the engine by a test.
-
-`broker/` is the original prototype engine. The CLI no longer uses it, so the matching rules exist in one place only. It remains, with its own tests, purely for reference.
+This is a web application only; there is no command line (D-82). The interface opens on Case A's statement and applies Case B as a change, both read by the interpreter. [brokerage/cases.py](brokerage/cases.py) loads the case files (checked against their schema, D-80), and compares the interpreter's reading with each file's structured fields, field by field. The page shows the comparison under "Compared with the case file". The only difference is the weight of "ideally": 0.5 from the interpreter, 1.0 in the file.
 
 ## Known limits
 
@@ -224,8 +222,6 @@ The prototype deliberately leaves out: a chatbot or conversational agent, a gene
 ```
 (cd frontend && npm install && npm run build)   # once: build the interface
 python app.py                            # the demonstration, at http://127.0.0.1:8000
-python run.py --both --compare --trace   # both supplied cases through the engine, on the command line
-python -m unittest discover tests -v     # 152 tests
+python -m unittest discover tests -v     # the test suite
 python evaluate.py -v                    # the evaluation panel and every scenario claim
-python simulate.py volunteer_story       # the story, stage by stage, in the terminal
 ```

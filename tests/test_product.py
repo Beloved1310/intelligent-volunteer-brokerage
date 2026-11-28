@@ -1,14 +1,10 @@
 """The product brief's required behaviours, checked against the supplied cases and records.
 Run with:  python -m unittest discover tests -v
 """
-import json
-import subprocess
-import sys
 import unittest
-from pathlib import Path
 
 from brokerage import Session, broker, interpret, load_catalogue
-from brokerage.cases import check_against_case, load_case, needs_from_case
+from brokerage.cases import check_against_case, load_case
 from brokerage.domain import Opportunity, Attribute, RECORD
 from brokerage.knowledge import find_concepts
 from brokerage.ranking import TIE_BREAK_ORDER, rank
@@ -16,13 +12,18 @@ from brokerage.pipeline import evaluate
 from brokerage.retrieval import ConceptRetriever
 from brokerage.simulation import policy_alternative
 
-ROOT = Path(__file__).resolve().parent.parent
 CATALOGUE = load_catalogue()
 A, B = load_case("A"), load_case("B")
 
 
 def case_result(case, policy="confirmed_first"):
-    return broker(needs_from_case(case), CATALOGUE, policy)
+    """The supplied case, run as the web application runs it: Case A is described, and
+    Case B is applied as a change on top of it."""
+    s = Session(CATALOGUE, policy)
+    s.describe(A["statement"])
+    if case is B:
+        s.describe(B["statement"])
+    return s.current.result
 
 
 def rec_ids(r):
@@ -155,27 +156,6 @@ class SuppliedCases(unittest.TestCase):
             self.assertEqual(hard, [], chk["case"])
             # the one known difference is reported, not hidden
             self.assertEqual([d["field"] for d in chk["differences"]], ["preference.digital_support"])
-
-    def test_both_readings_give_the_same_recommendations(self):
-        s = Session(CATALOGUE)
-        a = s.describe(A["statement"])
-        b = s.describe(B["statement"])
-        self.assertEqual(rec_ids(a.result), rec_ids(case_result(A)))
-        self.assertEqual(rec_ids(b.result), rec_ids(case_result(B)))
-
-    def test_cli_runs_both_cases_through_the_engine(self):
-        out = subprocess.run([sys.executable, str(ROOT / "run.py"), "--both"], capture_output=True,
-                             text=True, check=True).stdout
-        self.assertIn("WHAT CHANGED", out)
-        self.assertIn("Digital access buddy dropped out", out)
-        cli_src = (ROOT / "run.py").read_text(encoding="utf-8")
-        self.assertNotRegex(cli_src, r"(?m)^\s*(from|import) broker\b(?!age)")   # the one engine
-
-    def test_sample_output_reflects_the_implementation(self):
-        live = subprocess.run([sys.executable, str(ROOT / "run.py"), "--both", "--compare", "--trace"],
-                              capture_output=True, text=True, check=True).stdout
-        saved = (ROOT / "sample_output" / "both_cases.txt").read_text(encoding="utf-8")
-        self.assertEqual(saved, live, "regenerate: python run.py --both --compare --trace > sample_output/both_cases.txt")
 
 
 if __name__ == "__main__":

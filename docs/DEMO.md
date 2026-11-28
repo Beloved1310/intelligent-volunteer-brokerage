@@ -7,7 +7,6 @@ A five-minute walkthrough for the interview panel, with time for questions. Ever
 ```
 (cd frontend && npm install && npm run build)   # once, if frontend/out doesn't exist
 python app.py            # open http://127.0.0.1:8000. It opens on Case A, already run.
-python run.py --both     # optional: the same two cases on the command line
 python evaluate.py       # optional: 8/8 designed-behaviour tests, 71/71 claims
 ```
 
@@ -35,10 +34,13 @@ If you've been experimenting, press **Start over** in the strip at the top of th
 | "Why is a weaker fit ranked first?" | Section 5: the ranking policy and the other policy's order. It's a policy choice, not an objective truth. |
 | "How do you know it works?" | *Behind the scenes → Tests*. They show the *designed* behaviour holds, not real-world accuracy. |
 | "Where would AI fit?" | Limitations → *Small vocabulary*. It could suggest candidates and phrases for a person to approve; explicit checks still decide eligibility. |
-| "Why did you build it this way?" | docs/DECISIONS.md: 79 decisions, including the reversals. |
+| "Why did you build it this way?" | docs/DECISIONS.md: 82 decisions, including the reversals. |
 
 ## If the page breaks
 
 ```
-python run.py --both --compare --trace   # both cases, every check, the keyword comparison
+python app.py                                  # restart the server; without a build it serves the original page in web/
+npm --prefix frontend run check:browser        # with the server running: says which flow is broken
 ```
+
+*Behind the scenes → How it decided* shows every check for every role, which covers what the old command-line trace printed.

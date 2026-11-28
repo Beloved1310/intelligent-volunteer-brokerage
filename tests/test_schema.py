@@ -5,8 +5,6 @@ Run with:
 """
 import copy
 import json
-import subprocess
-import sys
 import tempfile
 import unittest
 from pathlib import Path
@@ -88,14 +86,6 @@ class BadCasesAreRefused(unittest.TestCase):
         validate_case(self.case)
         self.case["_comment"] = 3
         self.refused("_comment")
-
-    def test_run_py_reports_a_bad_override_in_one_line(self):
-        r = subprocess.run([sys.executable, str(ROOT / "run.py"), str(CASE_FILES["A"]),
-                            "--set", "requirements.days=[\"Monday\"]"],
-                           capture_output=True, text=True, cwd=ROOT)
-        self.assertNotEqual(r.returncode, 0)
-        self.assertIn("requirements.days[0]", r.stderr)
-        self.assertNotIn("Traceback", r.stderr)
 
 
 class BadCataloguesAreRefused(unittest.TestCase):

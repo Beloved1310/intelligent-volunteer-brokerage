@@ -1,4 +1,4 @@
-"""Volunteer brokerage engine for the CLI and local interface."""
+"""Volunteer brokerage engine behind the local web application."""
 from .views import present
 from .interpret import apply_correction, interpret
 from .knowledge import ConceptMap, JsonCatalogue, load_catalogue

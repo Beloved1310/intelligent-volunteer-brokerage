@@ -5,8 +5,7 @@ import json
 from functools import lru_cache
 from typing import Any, Dict, List, Optional
 
-from .domain import (CASE_FILE, PERIODS, REQUIREMENT_FIELDS, WEEK, Evidence, Preference,
-                     Requirement, VolunteerNeeds)
+from .domain import PERIODS, REQUIREMENT_FIELDS, WEEK, VolunteerNeeds
 from .knowledge import DATA
 from .schema import check
 
@@ -50,23 +49,6 @@ def structured_values(case: Dict[str, Any]) -> Dict[str, Any]:
                         if float(v) > 0},
         "credentials": _clean(case.get("credentials", {})),
     }
-
-
-def needs_from_case(case: Dict[str, Any]) -> VolunteerNeeds:
-    """VolunteerNeeds taken from the case file's structured fields, labelled as such."""
-    v = structured_values(case)
-    ev = [Evidence("", "supplied case file", origin=CASE_FILE)]
-    needs = VolunteerNeeds(statements=[case.get("statement", "")])
-    for k in REQUIREMENT_FIELDS:
-        if v[k] is not None:
-            needs.requirements[k] = Requirement(v[k], CASE_FILE, list(ev),
-                                                "From the supplied case file.")
-    for k, w in v["preferences"].items():
-        needs.preferences[k] = Preference(k, w, CASE_FILE, list(ev), "From the supplied case file.")
-    for k, status in v["credentials"].items():
-        needs.credentials[k] = Requirement(status, CASE_FILE, list(ev),
-                                           "From the supplied case file.")
-    return needs
 
 
 def matching_case(needs: VolunteerNeeds) -> Optional[str]:

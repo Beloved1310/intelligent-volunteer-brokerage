@@ -2,17 +2,25 @@
 
 A small, inspectable prototype of a broker that sits between what a volunteer wants and can realistically do, and what an organisation actually needs. It doesn't just recommend opportunities that sound relevant. It recommends ones with enough supporting evidence to be worth pursuing, and says clearly what remains uncertain.
 
-The engine, the command line and the tests need Python 3.9 or later and the standard library only. There's no account, API key or AI service. The interface is a Next.js app in [frontend/](frontend/), which needs Node 18.18 or later to build once.
+It is a web application. The engine, the server and the tests need Python 3.9 or later and the standard library only. There's no account, API key or AI service. The interface is a Next.js app in [frontend/](frontend/), which needs Node 18.18 or later to build once.
 
 ## Run it
 
 ```
 cd frontend && npm install && npm run build && cd ..   # once: build the interface
 python app.py                 # the interactive demonstration, at http://127.0.0.1:8000
-python run.py --both          # Case A, Case B, and what changed between them (command line)
 python -m unittest discover tests -v
 python evaluate.py -v         # eight designed-behaviour tests and every scenario's stated outcomes
 ```
+
+### Git hooks
+
+```
+npm install                   # once, at the repo root: installs husky and the hooks in .husky/
+```
+
+- **pre-commit** runs the unit tests and `evaluate.py`, plus the frontend typecheck when `frontend/` files are staged.
+- **commit-msg** requires a subject line of 72 characters or fewer, with no full stop at the end.
 
 ## The interactive demonstration
 
@@ -52,27 +60,9 @@ How `frontend/src` is laid out (enforced by `tests/test_nfr.py`):
 | `features/<section>/` | One folder per section | Renders server data; no matching logic, no domain lists, never keys on display wording |
 | `app/**/page.tsx` | One thin page per route | Holds no state |
 
-## The command line
-
-`run.py` runs the supplied case files through **the same engine** as the interface (`brokerage/`). It uses each case file's structured fields as given, and cross-checks them against the interpreter's reading of the statement.
-
-```
-python run.py data/case_a.json
-python run.py --both --compare --trace
-python run.py data/case_a.json --set credentials.safeguarding_clearance=verified
-python run.py data/case_a.json --set requirements.max_distance_miles=5
-python run.py data/case_a.json --set 'requirements.modes=["in_person"]'   # this is Case B
-python run.py data/case_b.json --policy fit_first                        # the main trade-off
-python run.py --both --json
-```
-
-[sample_output/both_cases.txt](sample_output/both_cases.txt) is the output of `python run.py --both --compare --trace`. A test checks that it matches the current engine.
-
 ## How it works
 
 The matching engine is in `brokerage/`, with one module per stage: interpret → retrieve → check feasibility → measure fit → assess uncertainty → rank → explain → coordinator decision support. The vocabulary (`data/concepts.json`), the ranking policy (`data/ranking_policy.json`), the seven records and both cases are all data. See [ARCHITECTURE.md](ARCHITECTURE.md) for the design, and [docs/DECISIONS.md](docs/DECISIONS.md) for every decision and the alternatives that were rejected.
-
-`broker/` is the original prototype engine. Nothing uses it any more apart from its own tests (`tests/test_broker.py`). It is kept for reference and can be removed.
 
 ## Known limits
 

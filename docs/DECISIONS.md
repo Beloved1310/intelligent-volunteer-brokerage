@@ -30,7 +30,7 @@ The entries are in the order the decisions were made and link to the commit that
 | D-6 | Separate explanations for the volunteer and the coordinator, built only from evidence | Accepted | CLI prototype |
 | D-7 | Ship the naive baselines inside the product | Amended by D-30 | CLI prototype |
 | D-8 | Name each test after the rule it protects | Accepted | CLI prototype |
-| D-9 | Build the new application next to the CLI, not on top of it | Amended by D-66 | Brokerage core |
+| D-9 | Build the new application next to the CLI, not on top of it | Amended by D-66; superseded by D-82 | Brokerage core |
 | D-10 | Every volunteer fact carries where it came from and the words behind it | Amended by D-45, D-48 | Brokerage core |
 | D-11 | Interpret at three levels: sentence, segment and clause; report anything unused | Amended by D-61 | Brokerage core |
 | D-12 | A later statement updates the profile instead of replacing it | Accepted | Brokerage core |
@@ -87,7 +87,7 @@ The entries are in the order the decisions were made and link to the commit that
 | D-63 | Design decisions and limitations are shown with evidence from the run and the data | Amended by D-65 | Interview demonstration |
 | D-64 | Restrained visual design: a reasoning tool, not an AI dashboard | Amended by D-65, D-73 | Interview demonstration |
 | D-65 | One coherent page in the brief's order, instead of modes and a guided script | Amended by D-72 | Product brief |
-| D-66 | One engine: the CLI runs the supplied case files through `brokerage/` | Accepted | Product brief |
+| D-66 | One engine: the CLI runs the supplied case files through `brokerage/` | Superseded by D-82 | Product brief |
 | D-67 | Every opportunity is checked, so every exclusion has its real reason | Accepted | Product brief |
 | D-68 | Distance is a hard check, not a tie-break | Accepted | Product brief |
 | D-69 | Uncertainty is phrased as who must resolve it, and "unknown" never reads as "not held" | Accepted | Product brief |
@@ -102,6 +102,8 @@ The entries are in the order the decisions were made and link to the commit that
 | D-78 | Reject bad input at the boundary; never drop or coerce it silently | Accepted | Clean-code pass |
 | D-79 | The interface never guesses: stable ids from the server, a queued journey, and a browser check | Accepted | Clean-code pass |
 | D-80 | Data stays in JSON files, and the cases and catalogue are checked against JSON Schemas | Accepted | Data files |
+| D-81 | Husky git hooks enforce the pre-commit rule | Accepted | Repository tooling |
+| D-82 | A web application only: remove the command line and the original engine | Accepted | Web application |
 
 ---
 
@@ -181,7 +183,7 @@ The entries are in the order the decisions were made and link to the commit that
 ## Phase 2: Brokerage core (`brokerage/`)
 
 ### D-9 · Build the new application next to the CLI, not on top of it
-`Amended by D-66` · [7768e23](https://github.com/Beloved1310/intelligent-volunteer-brokerage/commit/7768e23)
+`Amended by D-66; superseded by D-82` · [7768e23](https://github.com/Beloved1310/intelligent-volunteer-brokerage/commit/7768e23)
 
 - **Context.** The brief asked for a *new* application, and said the CLI should be a source of logic to reuse selectively rather than something to wrap.
 - **Decision.** Create a separate `brokerage/` package. The CLI stays unchanged, keeps its own 13 tests, and acts as the earlier baseline. The concept map was *copied* and adapted, not imported.
@@ -767,7 +769,7 @@ The entries are in the order the decisions were made and link to the commit that
 - **Consequences.** D-62's guided demonstration is gone; the page order now does its job. The rule from D-62 that captions never name an opportunity is kept and still tested.
 
 ### D-66 · One engine: the CLI runs the supplied case files through `brokerage/`
-`Accepted` · amends D-9
+`Superseded by D-82` · amends D-9
 
 - **Context.** `run.py` and `sample_output/` still used the original `broker/` engine, while the interface used `brokerage/`. The rules existed twice, and the CLI didn't inspect the source of truth. The brief says the engine must be the source of truth, that rules must not be duplicated, and that the CLI should stay usable for inspecting the engine.
 - **Decision.**
@@ -1028,6 +1030,49 @@ The entries are in the order the decisions were made and link to the commit that
   - Preference names are checked for shape only, not against `concepts.json`. `check_against_case` still shows an unknown concept as a difference from the case file.
 - **Revisit when** real TeamKinetic catalogue data arrives: the catalogue then moves behind `CatalogueSource` (D-35) and the schema becomes the contract for that adapter. Also revisit if non-developers start editing cases or scenarios by hand. YAML's comments may then be worth the dependency.
 
+## Phase 11: Repository tooling
+
+### D-81 · Husky git hooks enforce the pre-commit rule
+`Accepted` · commit: (to be added)
+
+- **Context.** The rule that tests and `evaluate.py` must pass before a commit was written down but not enforced. A docstring trim then broke `EvaluationRegistry` (D-77), and that went unnoticed until the next review.
+- **Decision.**
+  - A root `package.json` exists only for tooling. It pins `husky` 9.1.7, and its `prepare` script installs the hooks on `npm install`.
+  - `.husky/pre-commit` runs `unittest discover tests` and `evaluate.py`. When `frontend/` files are staged, it also runs the frontend typecheck. The whole hook takes about 2 seconds.
+  - `.husky/commit-msg` requires a non-empty subject of 72 characters or fewer, with no full stop at the end.
+- **Alternatives.**
+  - *The `pre-commit` Python framework.* It would keep the tooling in Python, but it adds a dependency and its own configuration format. Node is already required for the interface (D-72).
+  - *Husky inside `frontend/`.* Hooks are repo-wide, and most commits touch only Python, so the root is the honest place for them.
+  - *Running `npm run build` or `check:browser` in the hook.* Both are too slow for every commit, and the browser check needs a running server. They belong in CI.
+- **Consequences.**
+  - The engine still needs only Python (D-1). The hooks need Node, but only for people who commit.
+  - The hook tests the working tree, not just what is staged, so unstaged edits can make it pass or fail. `git commit --no-verify` skips it in an emergency.
+
+### D-82 · A web application only: remove the command line and the original engine
+`Accepted` · supersedes D-9 and D-66 · commit: (to be added)
+
+- **Context.** The project kept a command line beside the interface. D-9 built the new application next to the original CLI, and D-66 moved `run.py` onto `brokerage/` because the product brief asked for the CLI to keep working. With the Next.js interface in place (D-72), the owner decided the product is the web application, and asked for the CLI to go. Keeping it had a cost: every engine change also meant regenerating `sample_output/both_cases.txt`; `run.py` had its own copies of display logic (D-77 removed two); and the unused `broker/` engine still sat in the repo with 13 tests.
+- **Decision.** Remove the CLI and everything that existed only for it:
+  - `run.py`
+  - `simulate.py` (a terminal printout of the scenarios)
+  - `sample_output/` and the test that kept it current
+  - the original `broker/` engine and `tests/test_broker.py`
+  - `cases.needs_from_case`, which built needs from a case file's structured fields for the CLI
+  - the tests that ran `run.py`
+
+  The brief's behaviour tests in `tests/test_product.py` now run the supplied cases as the web application does: Case A is described, then Case B is applied as a change, both read by the interpreter.
+- **What stays.**
+  - The case files and their schema checks (D-80). The interface loads both cases, and the page still compares the interpreter's reading with each file's structured fields (`check_against_case`).
+  - `evaluate.py`. It is the developer check that the pre-commit hook runs (D-81), not a product feature. The web app shows the same tests under *Behind the scenes → Tests*.
+- **Alternatives.**
+  - *Keep `run.py` as a hidden debugging tool.* That would still be a second interface to keep in step with the engine, which is the cost this decision removes. *How it decided* in the web app shows every check for every role.
+  - *Remove `evaluate.py` too.* The pre-commit hook and CLAUDE.md depend on it, and it runs in about a second without a browser.
+- **Consequences.**
+  - The matching rules now exist in exactly one place, which closes the "Removing `broker/`" open question.
+  - The supplied cases are no longer run from their structured fields anywhere. The only difference between the two readings (the weight of "ideally") is still shown on the page.
+  - The deleted files can be recovered from git history (last present in `95d1cd2`).
+- **Revisit when** someone needs to run cases in batch, or from a script. That would be an API client of `BrokerageService`, not a second interface with its own logic.
+
 ---
 
 ## Open questions and likely next decisions
@@ -1036,7 +1081,6 @@ The entries are in the order the decisions were made and link to the commit that
 - **Where concept-map changes come from.** Today a developer edits `CONCEPTS`. With real data, should suggestions come from coordinator corrections, or from an embedding model whose suggestions a person approves? Either way the principle from D-1 stands: models suggest, rules decide.
 - **Choosing the default policy.** `confirmed_first` is a safety-led default chosen without user research. Coordinators should choose it.
 - **From designed behaviour to real-world evidence.** The evaluation panel (D-58) shows only that the prototype does what it was designed to do. The research questions it records (recall of the concept map, how real volunteers phrase constraints, how complete real records are, and whether coordinators trust the trace) need real TeamKinetic data and user research.
-- **Removing `broker/`.** The original engine is no longer used (D-66). Removing it, and `tests/test_broker.py`, would leave the matching rules in exactly one place.
 - **Removing `web/`.** Since D-72 the original page is only a fallback for when `frontend/` hasn't been built. Once the Next build is part of the setup, removing `web/` would leave one interface.
 - **Schemas for the other data files.** D-80 covers the cases and the catalogue. `scenarios.json`, `evaluation_tests.json`, `concepts.json`, `ranking_policy.json` and `demo_guide.json` are still checked only by code (D-33, D-51). Moving those checks into schemas would let an editor check every data file.
 - **Interface check in CI.** `npm run build` and `npm run check:browser` (D-79) should join the automated suite once the project has CI, with a pinned Chromium. `python evaluate.py` is already CI-ready (D-41).
