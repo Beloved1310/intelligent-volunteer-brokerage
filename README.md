@@ -130,7 +130,7 @@ To install the repository's Git hooks, run `npm install` from the project root. 
 | `docs/` | Architecture, design decisions, demo notes and API documentation. |
 | `app.py` | Local HTTP server for the interface and API. |
 
-Read [ARCHITECTURE.md](ARCHITECTURE.md) for how the engine and interface fit together. [docs/DECISIONS.md](docs/DECISIONS.md) records why the design evolved. Presenters can use the [demo runbook](docs/DEMO.md).
+Read [ARCHITECTURE.md](ARCHITECTURE.md) for how the engine and interface fit together. [docs/decisions/](docs/decisions/README.md) explains the twelve core decisions, one file each. Presenters can use the [demo runbook](docs/DEMO.md).
 
 ## What the prototype cannot do
 

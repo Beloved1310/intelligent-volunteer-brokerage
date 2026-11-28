@@ -26,6 +26,18 @@ def framing_problems(idea):
             for phrase in phrases if phrase not in idea.get(field, "")]
 
 
+DECISIONS = ROOT / "docs" / "decisions"
+
+
+def core_decision_refs():
+    """Every earlier entry number (D-n) some core decision file says it brings together."""
+    refs = set()
+    for path in DECISIONS.glob("[0-9][0-9]-*.md"):
+        line = next((l for l in path.read_text(encoding="utf-8").splitlines() if l.startswith("**Status:**")), "")
+        refs |= set(re.findall(r"D-\d+", line))
+    return refs
+
+
 class Guide(unittest.TestCase):
     def test_follows_the_brief_sequence(self):
         """The brief's eight sections are all still here, in its order. Since D-88 and D-89 they sit
@@ -73,10 +85,31 @@ class Guide(unittest.TestCase):
             self.assertTrue(framing_problems({**GUIDE["idea"], **change}), f"not caught: {name}")
 
     def test_design_decisions_and_their_log_entries(self):
-        log = (ROOT / "docs" / "DECISIONS.md").read_text(encoding="utf-8")
+        """Every decision the demonstration cites is covered by a core decision file."""
+        covered = core_decision_refs()
         for d in GUIDE["design_decisions"]:
             for ref in d["refs"]:
-                self.assertRegex(log, rf"### {ref} · ", ref)
+                self.assertIn(ref, covered, f"{d['id']} cites {ref}, which no core decision lists")
+
+    def test_core_decisions_are_indexed(self):
+        index = (DECISIONS / "README.md").read_text(encoding="utf-8")
+        core = sorted(DECISIONS.glob("[0-9][0-9]-*.md"))
+        self.assertTrue(core, "no core decision files")
+        for path in core:
+            self.assertIn(f"]({path.name})", index, f"{path.name} is not in the index")
+        self.assertFalse((DECISIONS / "history.md").exists(), "the entry-by-entry log was retired")
+
+    def test_every_decision_number_in_the_code_leads_somewhere(self):
+        """A D-number in a comment, test or data file must be listed by a core file, so it never dangles."""
+        covered = core_decision_refs()
+        skip = {"node_modules", ".next", ".next-dev", "out", ".git", "decisions"}
+        for path in ROOT.rglob("*"):
+            if path.suffix not in {".py", ".ts", ".tsx", ".mjs", ".json", ".md", ".css", ".sh"}:
+                continue
+            if skip & set(path.relative_to(ROOT).parts) or not path.is_file():
+                continue
+            for ref in set(re.findall(r"\bD-\d+\b", path.read_text(encoding="utf-8", errors="ignore"))):
+                self.assertIn(ref, covered, f"{path.relative_to(ROOT)} cites {ref}, which no core decision lists")
 
     def test_limitations_are_all_there_and_measured(self):
         ids = {l["id"] for l in GUIDE["limitations"]}

@@ -1,5 +1,5 @@
 {
-  "_about": "The honest framing the brief requires (D-65, D-87). Each phrase must appear exactly in data/demo_guide.json and be visible on the home page. Changing this file is a decision, not a copy edit: record it in docs/DECISIONS.md.",
+  "_about": "The honest framing the brief requires (D-65, D-87). Each phrase must appear exactly in data/demo_guide.json and be visible on the home page. Changing this file is a decision, not a copy edit: update docs/decisions/07-explanations-and-human-decision.md.",
   "personal": [
     "After moving to the UK"
   ],

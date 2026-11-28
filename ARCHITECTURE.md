@@ -4,7 +4,7 @@ This project matches volunteers with community opportunities. Its main rule is t
 
 The Python package in [`brokerage/`](brokerage/) makes the matching decisions. The web pages display the results returned by that package. They do not make their own matches.
 
-For the reasons behind the design, see the [engineering decision log](docs/DECISIONS.md). For setup and commands, see the [README](README.md).
+For the reasons behind the design, see the [core decisions](docs/decisions/README.md). For setup and commands, see the [README](README.md).
 
 ## A journey through the system
 

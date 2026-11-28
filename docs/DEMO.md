@@ -48,7 +48,7 @@ Use **Next** at the bottom of each page or select a page from the top navigation
 | “Why is a weaker fit ranked first?” | **Matches → Ranking rule** shows the selected policy and the other policy's order. |
 | “How do you know it works?” | **Behind the scenes → Tests** shows whether the designed behaviours hold. It does not prove real-world accuracy. |
 | “Where could AI fit?” | **Limits** describes the small phrase map and the research needed. A model could suggest phrases for a person to review; explicit checks would still determine feasibility. |
-| “Why was it designed this way?” | Read the [engineering decision log](DECISIONS.md). It records decisions and later changes. |
+| “Why was it designed this way?” | Read the [core decisions](decisions/README.md): twelve short files, one per decision. |
 
 ## If something goes wrong
 
