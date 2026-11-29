@@ -66,21 +66,20 @@ def check_mode(opp: Opportunity, vol: VolunteerNeeds) -> ConstraintCheck:
                                ("online", "in_person"), ("mode",),
                                "Ask the provider whether the role is online or in person.",
                                confirm="whether the role is online or in person")
-    text = "Online" if opp.mode == "online" else "In person"
-    if opp.attr("mode").provenance == DERIVED:   # NFR2: never state a derived fact as the provider's
-        text = (f"In person (derived from \"{opp.attr('mode').quote}\"; the listing does not "
-                f"say so)")
     mode_word = "online" if opp.mode == "online" else "in person"
+    text = f"It is {mode_word}"
+    if opp.attr("mode").provenance == DERIVED:   # NFR2: never state a derived fact as the provider's
+        text = f"It is in person (derived from \"{opp.attr('mode').quote}\"; the listing doesn't say)"
 
     def result(status, detail, action="", confirm=""):
         return ConstraintCheck("mode", status, detail, (opp.mode,), ("mode",), action, confirm)
 
     can = vol.requirement(opp.mode).value
     if can is True:
-        return result(PASS, f"{text}, which the volunteer can do.")
+        return result(PASS, f"{text}. The volunteer can do that.")
     if can is False:
-        return result(FAIL, f"{text}, which the volunteer cannot do.")
-    return result(UNKNOWN, f"{text}; the volunteer has not said whether they can volunteer {mode_word}.",
+        return result(FAIL, f"{text}. The volunteer can't do that.")
+    return result(UNKNOWN, f"{text}. The volunteer hasn't said whether they can volunteer {mode_word}.",
                   f"Ask the volunteer whether they can volunteer {mode_word}.",
                   f"that the volunteer can volunteer {mode_word}")
 

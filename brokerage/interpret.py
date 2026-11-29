@@ -271,7 +271,7 @@ def interpret(statement: str, prior: Optional[VolunteerNeeds] = None,
                 True, INFERRED,
                 [Evidence(distance.evidence[0].quote, "travel limit implies in person",
                           distance.evidence[0].context)],
-                note="Inferred, not stated: a travel limit implies they can volunteer in person.")
+                note="Assumed from their travel limit; they didn't say it.")
     if online:
         profile.requirements["online"] = Requirement(online[0], STATED, [online[1]])
     if in_person:

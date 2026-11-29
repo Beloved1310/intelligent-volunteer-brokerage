@@ -12,7 +12,7 @@ export function RecommendationsView() {
       {out.recommendations.length
         ? out.recommendations.map((r) => <VolunteerCard key={r.title} r={r} />)
         : <NoResult result={out.no_result} />}
-      <p className="hint">Coordinators: every other role, what to confirm and who to ask are under <Link href="/coordinator">For coordinators</Link>.</p>
+      <p className="hint">Coordinators: see every role and what to check under <Link href="/coordinator">For coordinators</Link>.</p>
     </>
   );
 }

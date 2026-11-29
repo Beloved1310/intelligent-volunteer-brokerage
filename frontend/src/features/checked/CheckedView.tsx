@@ -24,7 +24,7 @@ function Considered({ story }: { story: Story }) {
         ))}
       </ul>
       {story.not_considered.length > 0 && (
-        <p className="hint">Not considered because they did not match a stated preference: {story.not_considered.map((n) => n.title).join(", ")}</p>
+        <p className="hint">Not considered, as they don't offer what was asked for: {story.not_considered.map((n) => n.title).join(", ")}</p>
       )}
     </Card>
   );

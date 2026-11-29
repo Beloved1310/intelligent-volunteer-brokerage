@@ -36,7 +36,7 @@ def _mode_phrase(vol: VolunteerNeeds) -> Dict[str, str]:
              (True, None): "online (in person not stated)", (None, True): "in person (online not stated)",
              (False, None): "not online (in person not stated)",
              (None, False): "not in person (online not stated)", (None, None): "not stated"}
-    note = "In person is assumed from the travel limit, not stated." if ip.source == INFERRED else ""
+    note = "In person is assumed from the travel limit." if ip.source == INFERRED else ""
     return {"value": words[(on.value, ip.value)], "note": note,
             "kind": "inferred" if ip.source == INFERRED else ("missing" if on.value is None and ip.value is None
                                                               else "supplied")}
@@ -238,8 +238,7 @@ def transition_view(before: BrokerageResult, after: BrokerageResult,
             continue
         a = after.by_id(i)
         if a.failures:
-            why.append(f"{a.opportunity.title} dropped out. It is still relevant "
-                       f"({FIT_LABELS[a.relevance.level].lower()}), but it is no longer possible: "
+            why.append(f"{a.opportunity.title} dropped out. It is still relevant, but no longer possible. "
                        f"{a.failures[0].detail}")
         elif a.relevance.level == NO_REL:
             why.append(f"{a.opportunity.title} dropped out: it no longer matches anything asked for.")

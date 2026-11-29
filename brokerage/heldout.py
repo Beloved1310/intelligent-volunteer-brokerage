@@ -72,8 +72,8 @@ def _provenance(written: Dict[str, str], key: Dict[str, Any]) -> Dict[str, Any]:
                           f"({key['changes_at_review']})." if reviewed else "has NOT been reviewed yet.")),
         "reviewed": reviewed,
         # One line for the page; the two sentences above stay in the payload for anyone who asks.
-        "short": ("Statements: written by the project owner. Answer key: drafted by the AI assistant, "
-                  + ("reviewed row by row by the owner." if reviewed else "NOT yet reviewed.")),
+        "short": ("I wrote the statements. The AI assistant drafted the answer key, "
+                  + ("and I reviewed every row." if reviewed else "which is NOT yet reviewed.")),
         "limitation": key.get("limitation", ""),
     }
 
@@ -160,12 +160,11 @@ def compare() -> Dict[str, Any]:
         causes = {c: sum(x["causes"][c] for x in summary.values()) for c in CAUSE_TEXT}
         parts = [f"{n} because {CAUSE_TEXT[c]}" for c, n in causes.items() if n]
         found_more = sum(len(r["model_only"]) for r in rows)
-        opening = (f"The model found {found_more} relevant roles the concept map missed, and the rules held back all "
-                   f"{held} of its suggestions that had no evidence of fit. ")
+        opening = (f"The model found {found_more} relevant roles the concept map missed. The rules held back all "
+                   f"{held} of its suggestions with no evidence of fit")
         if not wrong:
-            return opening + ("Across both methods, no wrong role was still recommended. The larger "
-                              "gap is recall: relevant roles the concept map never proposed.")
-        return (opening + f"Across both methods, {wrong} wrong "
+            return opening + ", so no wrong role was recommended."
+        return (opening + f". Across both methods, {wrong} wrong "
                 f"{'role was' if wrong == 1 else 'roles were'} still recommended: " + "; ".join(parts) + ". Each comes from how the rules read the "
                 f"evidence, not from the model, so that is what to improve next.")
 

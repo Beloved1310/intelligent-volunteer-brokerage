@@ -103,13 +103,11 @@ def lessons(result: BrokerageResult, rows: List[Dict], missed: List[Dict]) -> Di
         a = result.by_id(r["id"])
         words = ", ".join(f"\"{h}\"" for h in r["hits"])
         if a.match_level == RELEVANT_INFEASIBLE:
-            rel_feas.append(f"Keyword search shows {a.opportunity.title} (it contains {words}). "
-                            f"The brokerage agrees it is relevant ({FIT_LABELS[a.relevance.level].lower()}), "
-                            f"but it is not possible: {a.failures[0].detail}")
+            rel_feas.append(f"Keyword search shows {a.opportunity.title} for the words {words}. "
+                            f"The broker agrees it fits, but it is not possible. {a.failures[0].detail}")
         elif a.match_level == RELEVANT_UNCERTAIN:
-            rel_feas.append(f"Keyword search shows {a.opportunity.title} with no warning. The "
-                            f"brokerage finds it relevant ({FIT_LABELS[a.relevance.level].lower()}), "
-                            f"but it needs confirmation: {a.unknowns[0].detail}")
+            rel_feas.append(f"Keyword search shows {a.opportunity.title} with no warning. "
+                            f"The broker agrees it fits, but something needs checking. {a.unknowns[0].detail}")
         elif a.match_level == NOT_RELEVANT:
             kw_brok.append(f"Keyword search shows {a.opportunity.title} only because it contains "
                            f"{words}. It offers none of the activities the volunteer asked for.")
@@ -118,8 +116,8 @@ def lessons(result: BrokerageResult, rows: List[Dict], missed: List[Dict]) -> Di
                        f"#{m['rank']}. {m['why_keyword_missed_it']}")
     if rows and result.recommended and rows[0]["id"] != result.recommended[0].opportunity.id:
         top = result.recommended[0]
-        kw_brok.append(f"Keyword search ranks {rows[0]['title']} first because it shares the most "
-                       f"words ({len(rows[0]['hits'])}). The brokerage ranks {top.opportunity.title} "
+        kw_brok.append(f"Keyword search ranks {rows[0]['title']} first: it shares the most "
+                       f"words ({len(rows[0]['hits'])}). The broker ranks {top.opportunity.title} "
                        f"first: {FIT_LABELS[top.relevance.level].lower()}, "
                        f"{STATUS_LABELS[top.feasibility.status].lower()}.")
     if not rel_feas:

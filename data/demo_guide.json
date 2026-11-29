@@ -56,7 +56,7 @@
       "heading": "For coordinators"
     }
   ],
-  "understanding_limits": "The broker recognises a fixed set of phrases. It lists other wording as not understood; it does not guess.",
+  "understanding_limits": "The broker knows a fixed set of phrases. Anything else is shown as not understood, never guessed.",
   "rephrasing": {
     "title": "Same needs, other words",
     "caption": "Case A again, in everyday words. The same rules read both, and each reading is compared with the case file.",
