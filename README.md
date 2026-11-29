@@ -21,6 +21,8 @@ Read these in order (about 20 minutes):
 
 **Why it's built this way:** [docs/decisions/](docs/decisions/README.md) has 12 decisions, one short page each. Decisions 01–05 are the brokerage idea itself.
 
+**The hard calls:** [ARCHITECTURE.md → The hard calls](ARCHITECTURE.md#the-hard-calls) lists each judgement call on one screen: what the system does, what it costs, and the decision behind it. Known failure modes follow.
+
 **Where AI fits:** models suggest, rules decide. A language model is compared with the hand-written concept map on 15 held-out statements the map wasn't built from. I wrote the statements; the AI assistant drafted the answer key, and I reviewed it row by row. It finds roles the map misses, and the rules still decide every recommendation ([decision 01](docs/decisions/01-rules-not-ai.md); in the app, **Behind the scenes → Models suggest, rules decide**).
 
 To try it without installing anything, open the [live demo](https://intelligent-volunteer-brokerage-fro.vercel.app/), choose **Volunteer request**, then **Find matches**. Open step 5, **When circumstances change**, to see Case B.
@@ -81,7 +83,7 @@ The home page is the **dashboard**: why the prototype exists, then a link into e
 
 **For coordinators** shows the same run without the volunteer's original words. It lists matched, possible and ruled-out roles. Select a role to see the verdict, follow-up questions and ranking reason. Only this page can mark a clearance as verified. The journey stays in this browser and is not shared (decision 08).
 
-The **Behind the scenes** menu links to the keyword comparison, decision trace, evidence layers, design decisions, behaviour checks and, last, **Limits**: what it cannot do and what to research before a pilot. **Models suggest, rules decide** compares the concept map with sentence embeddings on 15 held-out statements. It shows each method's suggestions and how the rules handle them ([decision 01](docs/decisions/01-rules-not-ai.md)). See [docs/DEMO.md](docs/DEMO.md) for the presentation guide.
+The **Behind the scenes** menu links to the keyword comparison, evidence sources (where each fact came from), behaviour checks, the model comparison and, last, **Limits**: what it cannot do and what to research before a pilot. **Models suggest, rules decide** compares the concept map with sentence embeddings on 15 held-out statements. It shows each method's suggestions and how the rules handle them ([decision 01](docs/decisions/01-rules-not-ai.md)). See [docs/DEMO.md](docs/DEMO.md) for the presentation guide.
 
 ## Run the checks
 
