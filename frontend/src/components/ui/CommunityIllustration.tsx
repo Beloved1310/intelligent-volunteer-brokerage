@@ -69,6 +69,7 @@ function SceneObject({ scene }: { scene: IllustrationScene }) {
     case "layers": return <LayersCard />;
     case "policy": return <PolicyCard />;
     case "evaluation": return <EvaluationCard />;
+    case "models": return <ModelReviewCard />;
   }
 }
 
@@ -114,6 +115,20 @@ function LimitsCard() {
 
 function CompareCard() {
   return <g className="scene-object-float"><rect x="245" y="119" width="229" height="201" rx="13" fill="#FFF9EB" stroke="#36423D" strokeWidth="4"/><path d="M360 119v201" stroke="#D9CDB8" strokeWidth="3"/><circle cx="302" cy="157" r="22" fill="#F1E2CC"/><circle cx="302" cy="157" r="11" stroke="#9A674B" strokeWidth="4"/><path d="m311 166 10 10" stroke="#9A674B" strokeWidth="5" strokeLinecap="round"/><circle cx="416" cy="157" r="22" fill="#DFEAE1"/><path d="M405 157h22m-11-11v22" stroke="#4D8976" strokeWidth="4" strokeLinecap="round"/><path d="M274 204h66m-66 18h49m-49 33h66m-66 18h49" stroke="#A6BBAA" strokeWidth="6" strokeLinecap="round"/><path d="M385 204h66m-66 18h49m-49 33h66m-66 18h49" stroke="#A6BBAA" strokeWidth="6" strokeLinecap="round"/><path d="M350 224h20m-7-7 7 7-7 7" stroke="#CC8964" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round"/><path d="m411 247 5 5 10-12" stroke="#4D8976" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round"/></g>;
+}
+
+function ModelReviewCard() {
+  return <g className="scene-object-float">
+    <rect x="239" y="112" width="242" height="196" rx="14" fill="#FFF9EB" stroke="#36423D" strokeWidth="4" />
+    <rect x="253" y="128" width="96" height="76" rx="9" fill="#F1E2CC" stroke="#9A674B" strokeWidth="3" />
+    <circle cx="270" cy="147" r="5" fill="#9A674B" /><circle cx="288" cy="147" r="5" fill="#9A674B" /><circle cx="306" cy="147" r="5" fill="#9A674B" />
+    <path d="M270 147v20h18m18-20v20h-18m-18 0v18m18-18v18m18-18v18" fill="none" stroke="#9A674B" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
+    <rect x="371" y="128" width="96" height="76" rx="9" fill="#DFEAE1" stroke="#4D8976" strokeWidth="3" />
+    <path d="M385 145h66m-66 13h51m-51 13h58" stroke="#79A18C" strokeWidth="6" strokeLinecap="round" />
+    <path d="M301 207v14h59m59-14v14h-59" fill="none" stroke="#B8815E" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" />
+    <rect x="303" y="225" width="114" height="63" rx="10" fill="#E0ECE4" stroke="#4F8474" strokeWidth="3" />
+    <path d="m322 253 8 8 15-18m13 10h40m-40 13h28" fill="none" stroke="#4F8474" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" />
+  </g>;
 }
 
 function TraceCard() {

@@ -6,8 +6,8 @@ export const metadata = pageMetadata("/inspect/models");
 
 export default function Page() {
   return (
-    <RoutePage title="Models suggest, rules decide"
-      caption="The concept map and a language model on text neither was built from. Each proposes roles; the same rules decide.">
+    <RoutePage title="How role suggestions are checked"
+      caption="Two methods suggest roles. The same matching rules assess each one.">
       <ModelsView />
     </RoutePage>
   );

@@ -15,6 +15,7 @@ const PAGE_ART: Record<string, PageArt> = {
   "/inspect/layers": { scene: "layers", alt: "A coordinator reviews separate layers for the volunteer's words, the system's interpretation, and the opportunity record.", caption: "Keep words, interpretations, and records separate" },
   "/inspect/decisions": { scene: "policy", alt: "Two ranking policies are compared: one prioritises preference fit and the other prioritises confirmed feasibility.", caption: "Review the matching and ranking rules" },
   "/inspect/tests": { scene: "evaluation", alt: "A coordinator checks example scenarios against their expected outcomes in the designed-behaviour evaluation.", caption: "Check designed behaviours against examples" },
+  "/inspect/models": { scene: "models", alt: "Two methods suggest volunteer roles, and a coordinator checks both suggestions against the same requirements.", caption: "Different suggestions, the same checks" },
 };
 
 export const pageArt = (href?: string): PageArt | undefined => (href ? PAGE_ART[href] : undefined);

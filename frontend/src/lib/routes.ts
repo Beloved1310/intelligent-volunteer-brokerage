@@ -47,7 +47,7 @@ export const NAV: RouteGroup[] = [
       { href: "/inspect/layers", label: "Evidence sources", needsRun: true },
       { href: "/inspect/decisions", label: "Design rules", needsRun: true },
       { href: "/inspect/tests", label: "Tests", needsRun: false },
-      { href: "/inspect/models", label: "Models suggest, rules decide", needsRun: false },
+      { href: "/inspect/models", label: "Model comparison", needsRun: false },
     ],
   },
 ];

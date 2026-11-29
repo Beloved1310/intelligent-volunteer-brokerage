@@ -10,14 +10,18 @@ This prototype was built for the TeamKinetic and NTU KTP exercise. It uses ficti
 
 ## For the panel: start here
 
-The matching engine is about 400 lines of Python in four files, with no dependencies. The frontend, deployment and docs support the demonstration; they do not contain matching rules.
+The brief asked for a small build. The part that answers it is the matching engine: about 400 lines of Python in four files, with no dependencies. Everything else (the web interface, deployment, API docs and tooling) exists so the demo runs from one link. It holds no matching rules and can be skipped.
 
-Read these in order (about 15 minutes):
+Read these in order (about 20 minutes):
 
 1. [brokerage/pipeline.py](brokerage/pipeline.py): the whole matching flow on one screen. It shows each stage and what it hands to the next.
 2. [brokerage/feasibility.py](brokerage/feasibility.py): the hard checks. Missing information is never a pass: every check is PASS, FAIL or UNKNOWN, and every UNKNOWN says who must confirm it.
 3. [brokerage/relevance.py](brokerage/relevance.py) and [brokerage/ranking.py](brokerage/ranking.py), with [data/ranking_policy.json](data/ranking_policy.json): whether a role fits is assessed separately from whether it's possible. Ranking is a written policy, not a hidden score, and the other policy's order is shown too.
-4. [docs/decisions/README.md](docs/decisions/README.md): the 12 decisions behind it, one short page each. Decisions 01–05 are the brokerage idea itself.
+4. [tests/test_product.py](tests/test_product.py), class `BriefSection8`: the brief's required behaviours, one short test each, run against the supplied cases. Different wording reaches the same concept; a missing distance is not confirmed; unknown clearance is "needs confirmation", not "not held"; one to one vs group is a conflict, not an exclusion; Case B excludes the online role; never more than three.
+
+**Why it's built this way:** [docs/decisions/](docs/decisions/README.md) has 12 decisions, one short page each. Decisions 01–05 are the brokerage idea itself.
+
+**Where AI fits:** models suggest, rules decide. A language model is compared with the hand-written concept map on 15 held-out statements the map wasn't built from. It finds roles the map misses, and the rules still decide every recommendation ([decision 01](docs/decisions/01-rules-not-ai.md); in the app, **Behind the scenes → Models suggest, rules decide**).
 
 To try it without installing anything, open the [live demo](https://intelligent-volunteer-brokerage-fro.vercel.app/), choose **Volunteer request**, then **Find matches**. Open step 5, **When circumstances change**, to see Case B.
 
