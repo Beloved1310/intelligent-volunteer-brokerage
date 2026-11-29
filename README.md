@@ -8,7 +8,7 @@ This prototype was built for the TeamKinetic and NTU KTP exercise. It uses ficti
 
 **Live demo:** [intelligent-volunteer-brokerage-fro.vercel.app](https://intelligent-volunteer-brokerage-fro.vercel.app/)
 
-## For the panel: start here
+## Start here
 
 The brief asked for a small build. The part that answers it is the matching engine: about 400 lines of Python in four files, with no dependencies. Everything else (the web interface, deployment, API docs and tooling) exists so the demo runs from one link. It holds no matching rules and can be skipped.
 
@@ -21,7 +21,7 @@ Read these in order (about 20 minutes):
 
 **Why it's built this way:** [docs/decisions/](docs/decisions/README.md) has 12 decisions, one short page each. Decisions 01–05 are the brokerage idea itself.
 
-**Where AI fits:** models suggest, rules decide. A language model is compared with the hand-written concept map on 15 held-out statements the map wasn't built from. The owner wrote the statements; the AI assistant drafted the answer key, and the owner reviewed it row by row. It finds roles the map misses, and the rules still decide every recommendation ([decision 01](docs/decisions/01-rules-not-ai.md); in the app, **Behind the scenes → Models suggest, rules decide**).
+**Where AI fits:** models suggest, rules decide. A language model is compared with the hand-written concept map on 15 held-out statements the map wasn't built from. I wrote the statements; the AI assistant drafted the answer key, and I reviewed it row by row. It finds roles the map misses, and the rules still decide every recommendation ([decision 01](docs/decisions/01-rules-not-ai.md); in the app, **Behind the scenes → Models suggest, rules decide**).
 
 To try it without installing anything, open the [live demo](https://intelligent-volunteer-brokerage-fro.vercel.app/), choose **Volunteer request**, then **Find matches**. Open step 5, **When circumstances change**, to see Case B.
 
@@ -69,7 +69,9 @@ Then open [http://localhost:3000](http://localhost:3000). The development server
 
 The top bar groups pages by audience. The server creates a separate payload for each audience (decision 08).
 
-**Journey** follows the volunteer's request in five steps. Results appear only after the volunteer submits it (decision 09). Before then, result pages link back to the request.
+The home page is the **dashboard**: why the prototype exists, then a link into each area.
+
+**Journey** follows the volunteer's request in five steps on two pages. Results appear only after the volunteer submits it (decision 09). Before then, the results page links back to the request. After it, one page shows each step under the button that revealed it.
 
 1. **What the volunteer wants to contribute:** the supplied Case A statement, which you can edit.
 2. **What the broker understood:** hard requirements, preferences and uncertain information, with the source of each value and controls to correct it. The volunteer can say whether they hold safeguarding clearance; only a coordinator can verify it.
@@ -79,9 +81,7 @@ The top bar groups pages by audience. The server creates a separate payload for 
 
 **For coordinators** shows the same run without the volunteer's original words. It lists matched, possible and ruled-out roles. Select a role to see the verdict, follow-up questions and ranking reason. Only this page can mark a clearance as verified. The journey stays in this browser and is not shared (decision 08).
 
-**About this prototype** explains why it exists, what it cannot do, and what to research before a pilot.
-
-The **Behind the scenes** menu links to the keyword comparison, decision trace, evidence layers, design decisions and behaviour checks. **Models suggest, rules decide** compares the concept map with sentence embeddings on 15 held-out statements. It shows each method's suggestions and how the rules handle them ([decision 01](docs/decisions/01-rules-not-ai.md)). See [docs/DEMO.md](docs/DEMO.md) for the presentation guide.
+The **Behind the scenes** menu links to the keyword comparison, decision trace, evidence layers, design decisions, behaviour checks and, last, **Limits**: what it cannot do and what to research before a pilot. **Models suggest, rules decide** compares the concept map with sentence embeddings on 15 held-out statements. It shows each method's suggestions and how the rules handle them ([decision 01](docs/decisions/01-rules-not-ai.md)). See [docs/DEMO.md](docs/DEMO.md) for the presentation guide.
 
 ## Run the checks
 

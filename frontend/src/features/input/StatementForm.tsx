@@ -23,7 +23,7 @@ export function StatementForm() {
     if (!statement) { setProblem("Write what the volunteer says first."); return; }
     setProblem("");
     // Move on only when the engine has answered; on failure the shell shows why and the text stays.
-    if (await run([describe(statement)])) router.push("/understood");
+    if (await run([describe(statement)])) router.push("/match");
   }
 
   return (
@@ -31,7 +31,7 @@ export function StatementForm() {
       <Card className="statement-card">
         <form onSubmit={submit}>
           <label className="label" htmlFor="statement">The volunteer says</label>
-          <textarea id="statement" rows={5} aria-describedby="statement-help" value={text} onChange={(e) => setText(e.target.value)} />
+          <textarea id="statement" rows={5} aria-describedby="statement-help" maxLength={meta.vocabulary.max_statement_chars} value={text} onChange={(e) => setText(e.target.value)} />
           <p id="statement-help" className="field-help">Use their own words. You can correct what the broker understood on the next page.</p>
           {!steps.length && <p className="field-help request-cue">Results appear once you send the request.</p>}
           {problem && <p className="error inline" role="alert">{problem}</p>}

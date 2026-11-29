@@ -170,6 +170,7 @@ class Requirement:
     evidence: List[Evidence] = field(default_factory=list)
     note: str = ""
     carried: bool = False   # came from an earlier step of the journey
+    conflict: bool = False  # one statement said both: unknown until the volunteer says which (decision 03)
 
     @property
     def known(self) -> bool:
@@ -196,6 +197,7 @@ class VolunteerNeeds:
     avoid: Dict[str, Preference] = field(default_factory=dict)           # activities ruled out (hard)
     statements: List[str] = field(default_factory=list)                  # what the volunteer said, verbatim
     unused: List[str] = field(default_factory=list)                      # sentences no rule could use
+    heard_nothing: bool = False   # the latest statement had words, but no rule recognised any of them
 
     def requirement(self, name: str) -> Requirement:
         return self.requirements.get(name) or Requirement()
@@ -221,6 +223,7 @@ class Attribute:
     provenance: str
     quote: str = ""     # the record's words it rests on
     note: str = ""
+    conflict: bool = False   # the record says two things that cannot both hold: unknown, never a guess (decision 03)
 
     @property
     def evidence(self) -> Optional[Evidence]:
@@ -233,6 +236,9 @@ class Opportunity:
     title: str
     record: Dict[str, str]            # what the record says, verbatim
     attributes: Dict[str, Attribute]  # structured, each with provenance
+    # Organisational details for coordinators only (venue address, contact, internal notes). Kept out of
+    # the record, so no rule, volunteer view or open-data export can read them (decision 08).
+    restricted: Dict[str, str] = field(default_factory=dict)
 
     def attr(self, name: str) -> Attribute:
         return self.attributes.get(name) or Attribute(None, NOT_RECORDED)
@@ -243,7 +249,19 @@ class Opportunity:
 
     @property
     def day(self) -> Optional[str]:
+        """The day, when the record gives exactly one."""
         return self.attr("day").value
+
+    @property
+    def days(self) -> Tuple[str, ...]:
+        """Every day the record names, in order: one, several, or none."""
+        return tuple(self.attr("days").value or ())
+
+    @property
+    def schedule(self) -> str:
+        """The days and time of day in words: "Wednesday and Thursday evening"."""
+        names = " and ".join(DAY_NAMES.get(d, d) for d in self.days)
+        return f"{names} {self.period}" if names and self.period else ""
 
     @property
     def period(self) -> Optional[str]:

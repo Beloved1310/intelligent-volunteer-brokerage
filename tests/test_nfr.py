@@ -184,6 +184,7 @@ class NFR5_SeparationOfConcerns(unittest.TestCase):
         "domain": set(),
         "paths": set(),                       # where data/ is; nothing else
         "schema": set(),
+        "validation": set(),                  # cleans free text before any rule reads it
         "concepts": {"domain", "paths"},      # the concept map: wording -> concepts
         "catalogue": {"domain", "concepts", "paths", "schema"},   # records -> Opportunity
         "cases": {"domain", "paths", "schema"},
@@ -205,13 +206,13 @@ class NFR5_SeparationOfConcerns(unittest.TestCase):
         "pipeline": {"domain", "concepts", "catalogue", "retrieval", "feasibility", "relevance",
                      "uncertainty", "ranking", "explanation", "decision_support"},
         "simulation": {"domain", "concepts", "catalogue", "interpret", "corrections", "retrieval",
-                       "pipeline", "ranking", "views", "story", "baseline"},
+                       "pipeline", "ranking", "views", "story", "baseline", "validation"},
         "claims": {"domain", "concepts", "paths", "simulation", "views"},
         "heldout": {"domain", "concepts", "paths", "catalogue", "interpret", "pipeline", "retrieval",
                     "embeddings"},   # concept map vs model on held-out text (decision 01)
         "evaluation": {"domain", "concepts", "catalogue", "paths", "simulation", "views", "claims"},
         "service": {"domain", "paths", "concepts", "catalogue", "cases", "ranking", "simulation",
-                    "views", "claims", "evaluation", "heldout"},
+                    "views", "claims", "evaluation", "heldout", "validation"},
     }
 
     def test_relevance_feasibility_and_ranking_are_independent(self):

@@ -1,7 +1,7 @@
 """Build evidence-based explanations for volunteers and coordinators."""
 from __future__ import annotations
 
-from .domain import (DAY_NAMES, DERIVED, FEASIBILITY_LABELS, FIT_LABELS, MATCH_LABELS,
+from .domain import (DERIVED, FEASIBILITY_LABELS, FIT_LABELS, MATCH_LABELS,
                      STATUS_LABELS, RELEVANT_UNCERTAIN,
                      STRONG_AND_FEASIBLE, WEAK_AND_FEASIBLE, Explanation, MatchEvaluation,
                      Opportunity, format_miles, lower_first)
@@ -16,9 +16,12 @@ _PLAIN_CHECKS = {"availability": "the session time", "mode": "whether it is onli
 
 def when_where(opp: Opportunity) -> str:
     """When and where, using only what the record says (derived mode is not asserted)."""
-    when = (f"{DAY_NAMES.get(opp.day, opp.day)} {opp.period}" if opp.day and opp.period
-            else "time not recorded")
+    when = opp.schedule or "time not recorded"
     mode = opp.attr("mode")
+    if opp.attr("modes_offered").value:
+        return f"{when}, online or in person"
+    if mode.conflict:
+        return f"{when} (the listing is unclear whether it is online or in person)"
     if mode.value == "online":
         return f"{when}, online"
     if opp.distance_miles is not None:

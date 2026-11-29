@@ -30,6 +30,8 @@ export interface Meta {
     days: string[]; periods: string[]; credential_statuses: string[]; hedged_weight: number;
     /** What a volunteer may say about a credential. Only a coordinator can record it as verified. */
     self_reported_credential_statuses: string[];
+    /** The longest statement the server accepts, after trimming. */
+    max_statement_chars: number;
   };
   guide: Guide;
   facts: Record<string, string | number>;
@@ -77,6 +79,8 @@ export interface Heard {
   requirements: HeardRequirement[];
   preferences: HeardPreference[];
   not_understood: string[];
+  /** A readable message when no rule recognised anything in the latest statement; otherwise empty. */
+  nothing_heard: string;
   raw: {
     days: string[] | null; periods: string[] | null;
     online: boolean | null; in_person: boolean | null;
@@ -187,6 +191,8 @@ export interface PanelStep {
 
 export interface VolunteerRec {
   rank: number; title: string; fit: string; status: string; match_level: string;
+  /** Which of the brief's three kinds this is (strong fit, weaker but viable, unconfirmed), as a sentence. */
+  kind: string;
   why: string[]; when_where: string; checks: { name: string; result: string; detail: string }[];
   /** Each link as a pair: their words (empty when no words were said) and the listing's, and what both mean. */
   links: { said: string; listing: string; meaning: string }[];
@@ -220,6 +226,8 @@ export interface CoordinatorStep {
     feasible_not_recommended: Story["feasible_not_recommended"];
     infeasible: Story["excluded"];
     no_result: Output["no_result"];
+    /** Organisational details for coordinators only, by role title (venue, contact, internal notes). */
+    restricted: Record<string, Record<string, string>>;
   };
 }
 

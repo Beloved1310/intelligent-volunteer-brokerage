@@ -28,6 +28,11 @@
           },
           "additionalProperties": false
         },
+        "restricted": {
+          "description": "Organisational details for coordinators only (venue, contact, internal notes). Never read by a rule, never sent to a volunteer, never part of an open-data export.",
+          "type": "object",
+          "additionalProperties": {"type": "string", "minLength": 1}
+        },
         "structured": {
           "type": "object",
           "required": ["day", "period", "mode", "distance_miles", "requirements"],

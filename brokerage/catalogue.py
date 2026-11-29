@@ -30,9 +30,18 @@ _DAYS.update({"monday": "Mon", "tuesday": "Tue", "wednesday": "Wed", "thursday":
 def _when_attributes(ww: str) -> Dict[str, Attribute]:
     low = ww.lower()
     attrs: Dict[str, Attribute] = {}
-    m = re.search(r"\b(" + "|".join(_DAYS) + r")\b", low)
-    attrs["day"] = (Attribute(_DAYS[m.group(1)], RECORD, ww[m.start():m.end()]) if m
-                    else Attribute(None, NOT_RECORDED, note="The record gives no day."))
+    found = list(re.finditer(r"\b(" + "|".join(_DAYS) + r")\b", low))
+    days = tuple(dict.fromkeys(_DAYS[m.group(1)] for m in found))
+    quote = " ... ".join(ww[m.start():m.end()] for m in found)
+    attrs["days"] = (Attribute(days, RECORD, quote) if days
+                     else Attribute((), NOT_RECORDED, note="The record gives no day."))
+    if len(days) == 1:
+        attrs["day"] = Attribute(days[0], RECORD, quote)
+    elif days:   # several days: kept, never cut to the first (decision 03)
+        attrs["day"] = Attribute(None, RECORD, quote, "The record gives more than one day; it does not "
+                                 "say whether the role needs all of them.")
+    else:
+        attrs["day"] = Attribute(None, NOT_RECORDED, note="The record gives no day.")
     m = re.search(r"\b(" + "|".join(PERIODS) + r")s?\b", low)   # "Evenings" as well as "evening"
     attrs["period"] = (Attribute(m.group(1), RECORD, ww[m.start():m.end()]) if m
                        else Attribute(None, NOT_RECORDED, note="The record gives no time of day."))
@@ -40,7 +49,20 @@ def _when_attributes(ww: str) -> Dict[str, Attribute]:
     dist = re.search(r"(\d+(?:\.\d+)?)\s*miles?", low)
     online = re.search(r"\bonline\b", low)
     in_person = re.search(r"\bin person\b", low)
-    if online:
+    said = lambda m: ww[m.start():m.end()]
+    either = re.search(r"\bonline or in person\b|\bin person or online\b", low)
+    if either:
+        # A choice, not a contradiction: the volunteer may do it either way.
+        attrs["mode"] = Attribute(None, RECORD, ww[either.start():either.end()],
+                                  "The record offers online or in person.")
+        attrs["modes_offered"] = Attribute(("online", "in_person"), RECORD, ww[either.start():either.end()])
+    elif online and (in_person or dist):
+        # The record contradicts itself: neither reading wins, and both quotes are kept (decision 03).
+        other = in_person or dist
+        attrs["mode"] = Attribute(None, RECORD, f"{said(online)} ... {said(other)}",
+                                  f"The record says both \"{said(online)}\" and \"{said(other)}\".",
+                                  conflict=True)
+    elif online:
         attrs["mode"] = Attribute("online", RECORD, ww[online.start():online.end()])
     elif in_person:
         attrs["mode"] = Attribute("in_person", RECORD, ww[in_person.start():in_person.end()])
@@ -80,7 +102,7 @@ def parse_opportunity(d: dict, cmap: Optional[ConceptMap] = None) -> Opportunity
         codes = tuple(terms.get(part.strip().lower(), UNRECOGNISED + part.strip())
                       for part in re.split(r";|\band\b", req) if part.strip())
         attrs["requirements"] = Attribute(codes, RECORD, req)
-    return Opportunity(d["id"], d["title"], record, attrs)
+    return Opportunity(d["id"], d["title"], record, attrs, dict(d.get("restricted", {})))
 
 
 # ---- catalogue sources (NFR9) ----------------------------------------------

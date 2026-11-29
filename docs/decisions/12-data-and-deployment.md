@@ -32,7 +32,7 @@ The brief mentions both, but seven fictional listings do not need them (see 01).
   - It requires a location and has no online mode. Online roles would need schema.org's `eventAttendanceMode`.
   - It has `ageRange` and `level`, but no field for safeguarding or other checks.
 
-  Only role data would be published. Volunteer needs and statements stay private (see 08) and are never part of an open feed.
+  Only role data would be published. Volunteer needs and statements stay private (see 08) and are never part of an open feed, nor are a listing's restricted organisational details.
 
 ## Alternatives
 

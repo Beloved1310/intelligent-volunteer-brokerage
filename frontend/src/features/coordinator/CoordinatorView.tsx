@@ -28,7 +28,7 @@ function Review() {
       {items.length ? (
         <div className="review-layout">
           <OpportunityList items={items} selected={selected?.title} onSelect={setChosen} />
-          {selected && <OpportunityDetail o={selected} />}
+          {selected && <OpportunityDetail o={selected} restricted={step.output.restricted[selected.title]} />}
         </div>
       ) : <p className="muted">No opportunities to review.</p>}
       <PolicyPanel current={step.output.policy} alternative={step.policy_alternative} />

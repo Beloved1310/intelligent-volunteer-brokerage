@@ -14,7 +14,7 @@ Coordinators need to trace each referral. Reviewers also need to change inputs a
 
 ## Models suggest, rules decide: shown on held-out text
 
-The concept map was written using the seven sample listings, so those listings cannot fairly test it. The project owner wrote 15 volunteer statements and eight listings without using the map's phrases. They are stored in `data/heldout/`. An open sentence-embedding model (all-MiniLM-L6-v2) encoded them once, offline. The app compares the concept map with an embedding retriever through the same `Retriever` interface (*Behind the scenes → Models suggest, rules decide*). Both methods suggest roles; the same rules assess them.
+The concept map was written using the seven sample listings, so those listings cannot fairly test it. I wrote 15 volunteer statements and eight listings without using the map's phrases. They are stored in `data/heldout/`. An open sentence-embedding model (all-MiniLM-L6-v2) encoded them once, offline. The app compares the concept map with an embedding retriever through the same `Retriever` interface (*Behind the scenes → Models suggest, rules decide*). Both methods suggest roles; the same rules assess them.
 
 Current results:
 - **The concept map finds about half the relevant roles** (49% recall). It finds none for three volunteers whose wording is absent from the map.
@@ -24,7 +24,7 @@ Current results:
 - **The activity requirement fixed the second fault** (decision 04). Unsuitable recommendations fell from seven to one. Concept map precision rose from 54% to 78%; model suggestions rose from 87% to 100% relevant.
 - **Scoped negation fixed the first fault** (decision 02). A "no" now applies to the phrase it governs, in the volunteer's words and in the listing's. The last unsuitable recommendation came from a listing: "a small group rather than individual participants" had been read as one to one support. No unsuitable roles are now recommended by either method. Concept map precision is 83%, and every role it recommends is relevant.
 
-The model may help retrieve roles; the larger gap is now recall, the relevant roles the concept map never proposes. Results are recalculated on each call; `tests/test_heldout.py` checks the summary. **Who wrote what.** The project owner wrote the 15 statements and eight listings by hand. The answer key (which roles suit which volunteer, judged on the activity) was drafted by the AI assistant that built the app. The owner then reviewed it row by row on 29 November 2026 and confirmed it without changes, deciding three judgement calls explicitly: h07, h10, and h11/h13 (recorded in `data/heldout/answer_key.json`). The labels are therefore not independent of the owner. A second person labelling independently would make the numbers stronger.
+The model may help retrieve roles; the larger gap is now recall, the relevant roles the concept map never proposes. Results are recalculated on each call; `tests/test_heldout.py` checks the summary. **Who wrote what.** I wrote the 15 statements and eight listings by hand. The answer key (which roles suit which volunteer, judged on the activity) was drafted by the AI assistant that built the app. I then reviewed it row by row on 29 November 2026 and confirmed it without changes, deciding three judgement calls explicitly: h07, h10, and h11/h13 (recorded in `data/heldout/answer_key.json`). The labels are therefore not independent of me. A second person labelling independently would make the numbers stronger.
 
 ## Alternatives
 
@@ -34,7 +34,7 @@ The model may help retrieve roles; the larger gap is now recall, the relevant ro
 ## Consequences
 
 - The map only recognises listed phrases. It marks unfamiliar wording as “not understood” instead of guessing.
-- The Limits page shows this on one example: Case A reworded in everyday words (`rephrased` in `data/case_a.json`), read by the same rules and compared with the case file field by field. Some of the new wording is understood ("individually", "after work", "DBS"). Some is missed ("remotely", "a 10 minute drive"), and each missed fact becomes a check. Some is misread: "Monday to Friday" is read as only Monday and Friday, and nothing flags it, so a person still reads what was heard. The comparison is computed on each call, so it changes if the rules change.
+- The Limits page shows this on one example: Case A reworded in everyday words (`rephrased` in `data/case_a.json`), read by the same rules and compared with the case file field by field. Most of the new wording is understood ("individually", "after work", "DBS"). Day ranges ("Monday to Friday", "Mon-Fri") cover every day in them, and a mode a few words after its verb is heard ("happy to do it remotely"), but never across "so", "but" or "not". A travel time ("a 10 minute drive") is heard but not converted to miles, because that would invent a fact (decision 03): the limit stays unknown, in person is inferred, and the distance becomes a check for each in-person role. Wording the rules don't know is listed as not understood, and wording known only in part can still be misread with nothing to flag it, so a person still reads what was heard. The comparison is computed on each call, so it changes if the rules change.
 - Every result can be traced to a rule and its evidence. The same input always gives the same result.
 
 ## In the code

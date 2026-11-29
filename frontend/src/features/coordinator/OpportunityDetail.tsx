@@ -40,8 +40,19 @@ function Matched({ r }: { r: CoordinatorRec }) {
   );
 }
 
+/** Details the organisation shares with coordinators only. Volunteers never receive them (decision 08). */
+function Restricted({ details }: { details?: Record<string, string> }) {
+  if (!details || !Object.keys(details).length) return null;
+  return (
+    <div className="restricted" role="note">
+      <p className="label">For coordinators only</p>
+      <dl>{Object.entries(details).map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>
+    </div>
+  );
+}
+
 /** The selected opportunity, with what a coordinator needs to act on it. */
-export function OpportunityDetail({ o }: { o: Opportunity }) {
+export function OpportunityDetail({ o, restricted }: { o: Opportunity; restricted?: Record<string, string> }) {
   return (
     <article className="card review-detail" aria-live="polite">
       {o.kind === "match" && <Matched r={o.item} />}
@@ -62,6 +73,7 @@ export function OpportunityDetail({ o }: { o: Opportunity }) {
           )}
         </>
       )}
+      <Restricted details={restricted} />
     </article>
   );
 }

@@ -3,7 +3,7 @@ Run with:  python -m unittest discover tests -v
 """
 import unittest
 
-from brokerage import Session, broker, interpret, load_catalogue
+from brokerage import BrokerageService, Session, broker, interpret, load_catalogue
 from brokerage.cases import check_against_case, load_case
 from brokerage.domain import Opportunity, Attribute, RECORD
 from brokerage.concepts import find_concepts
@@ -32,6 +32,17 @@ def rec_ids(r):
 
 
 class BriefSection8(unittest.TestCase):
+    def test_each_match_names_which_of_the_three_kinds_it_is(self):
+        """The brief: distinguish a strong fit, a weaker but viable option and an unconfirmed role.
+        Case A has one of each, and the volunteer's card says which in the brief's own words."""
+        steps = [{"action": "describe", "statement": A["statement"]}]
+        recs = BrokerageService().handle_run({"steps": steps, "audiences": ["volunteer"]})["volunteer"]["steps"][0]["output"]["recommendations"]
+        kinds = {r["title"]: r["kind"] for r in recs}
+        self.assertEqual([k.split(":")[0] for k in kinds.values()],
+                         ["A strong fit", "A weaker but viable option", "An unconfirmed role"])
+        self.assertIn("one to one", kinds["Digital skills facilitator"])     # what makes it weaker
+        self.assertIn("distance", kinds["Form-filling volunteer"])           # what is still unconfirmed
+
     def test_different_wording_maps_to_the_same_concept(self):
         self.assertIn("one_to_one", find_concepts("Support adults individually"))
         self.assertIn("one_to_one", find_concepts("help people one to one"))

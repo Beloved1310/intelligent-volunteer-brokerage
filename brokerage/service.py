@@ -14,6 +14,7 @@ from .concepts import DEFAULT_MAP
 from .paths import DATA
 from .ranking import DEFAULT_POLICY, POLICIES, TIE_BREAK_ORDER, check_policy
 from .simulation import check_audience, run_scenario
+from .validation import MAX_STATEMENT_CHARS
 from .views import (AUDIENCES, AVAILABILITY_PRESETS, DISTANCE_PRESETS, display_labels, opportunity_view,
                     rephrasing_view)
 
@@ -44,6 +45,7 @@ class BrokerageService:
             "vocabulary": {"days": list(WEEK), "periods": list(PERIODS),
                            "credential_statuses": list(CREDENTIAL_STATUSES),
                            "hedged_weight": HEDGED_WEIGHT,
+                           "max_statement_chars": MAX_STATEMENT_CHARS,
                            # A volunteer may say they hold a credential; only a coordinator verifies it.
                            "self_reported_credential_statuses": [
                                c for c in CREDENTIAL_STATUSES if c != CRED_VERIFIED]},

@@ -206,7 +206,6 @@ fieldset.plain { border: 0; margin: 0; padding: 0; min-width: 0; }
 .hero { max-width: 68ch; }
 .hero-layout { max-width: none; display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(340px, .95fr); gap: clamp(28px, 5vw, 64px); align-items: center; padding: clamp(22px, 4vw, 48px); border: 1px solid var(--line); border-radius: 24px; background: linear-gradient(135deg, var(--surface) 35%, var(--surface-2)); box-shadow: var(--shadow); overflow: hidden; }
 .hero-copy { max-width: 62ch; }
-.hero-kicker { display: inline-flex; align-items: center; gap: 8px; margin-bottom: 14px; padding: 6px 11px; border: 1px solid var(--line); border-radius: 999px; color: var(--brand-strong); background: var(--brand-soft); font-weight: 700; font-size: .82rem; }
 .hero-lead { font-size: clamp(1.14rem, 2.1vw, 1.36rem); line-height: 1.65; }
 .principle { margin: 24px 0; padding: 18px 22px; border-radius: var(--radius); background: var(--brand-soft); color: var(--brand-strong); font-size: 1.18rem; font-weight: 700; line-height: 1.45; border: 0; }
 .hero .btn { margin-top: 12px; }
@@ -420,3 +419,33 @@ q { color: var(--muted); font-style: italic; }
 .match-links li { font-size: 0.88rem; background: var(--surface-2); border: 1px solid var(--line); border-radius: 999px; padding: 3px 10px; }
 .match-links .match-missing { color: var(--muted); border-style: dashed; }
 .limit-more summary { cursor: pointer; font-size: 0.85rem; color: var(--muted); margin-top: 6px; }
+
+/* Dashboard: one tile per area, under the reason the prototype exists. */
+.dashboard { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; margin-top: 20px; }
+.dashboard-tile { display: flex; flex-direction: column; gap: 6px; padding: 18px 20px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); box-shadow: var(--shadow); color: var(--ink); text-decoration: none; }
+.dashboard-tile strong { color: var(--brand-strong); font-size: 1.02rem; }
+.dashboard-tile span { color: var(--muted); font-size: .92rem; line-height: 1.5; }
+.dashboard-tile:hover, .dashboard-tile:focus-visible { border-color: var(--brand); }
+@media (max-width: 920px) { .dashboard { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 560px) { .dashboard { grid-template-columns: minmax(0, 1fr); } }
+
+/* One journey page: each step appears under the button that revealed it. */
+.stage { scroll-margin-top: 84px; padding-top: 8px; }
+.stage + .stage { margin-top: 28px; border-top: 1px solid var(--line); padding-top: 24px; }
+.stage-head { display: grid; grid-template-columns: minmax(0, 1fr) 120px; gap: 18px; align-items: center; margin-bottom: 14px; }
+.stage-head h2 { margin: 4px 0 2px; font-size: 1.35rem; }
+.stage-head .caption { margin: 0; color: var(--muted); }
+.stage-art { margin: 0; padding: 5px; border: 1px solid var(--line); border-radius: 14px; background: var(--surface); }
+.stage-art .caricature-scene { display: block; width: 100%; height: auto; aspect-ratio: 1.5; border-radius: 10px; }
+.stage-next { display: flex; justify-content: center; margin-top: 24px; background: var(--surface-2); }
+@media (max-width: 560px) { .stage-head { grid-template-columns: minmax(0, 1fr); } .stage-art { display: none; } }
+
+/* The kind of match, in the brief's words, under each card's title. */
+.match-kind { margin: 6px 0 10px; font-weight: 600; }
+
+/* Organisational details for coordinators only. */
+.restricted { margin-top: 16px; padding: 12px 16px; border: 1px dashed var(--line); border-radius: var(--radius-sm); background: var(--surface-2); }
+.restricted .label { margin-top: 0; }
+.restricted dl { margin: 0; display: grid; gap: 6px; }
+.restricted dt { font-weight: 600; font-size: .9rem; }
+.restricted dd { margin: 0; color: var(--muted); font-size: .92rem; }

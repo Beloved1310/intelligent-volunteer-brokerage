@@ -93,6 +93,10 @@ class ExamplesAreReal(unittest.TestCase):
                                  {"action": "correct", "field": "days", "value": ["Monday"]}]},
         "unknownAudience": {"steps": [], "audiences": ["public"]},
         "unknownAction": {"steps": [{"action": "shout"}]},
+        "emptyStatement": {"steps": [{"action": "describe", "statement": "  \n\t "}]},
+        "statementWithoutWords": {"steps": [{"action": "describe", "statement": "?! 123"}]},
+        "statementNotText": {"steps": [{"action": "describe", "statement": 42}]},
+        "statementTooLong": {"steps": [{"action": "describe", "statement": "a" * 1001}]},
     }
 
     def test_every_error_example_is_the_real_message(self):
