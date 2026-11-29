@@ -181,7 +181,7 @@ check("Start over returns to an empty journey", await until("location.pathname.s
 
 // Models suggest, rules decide (decision 01): the held-out comparison needs no request.
 await send("Page.navigate", { url: `${BASE}/inspect/models` });
-check("the model comparison shows both methods", await until("document.querySelector('main').textContent.includes('Sentence model') && document.querySelector('main').textContent.includes('Concept map')"));
+check("the AI comparison shows both methods", await until("document.querySelector('main').textContent.includes('Sentence model') && document.querySelector('main').textContent.includes('Concept map')"));
 check("it states what the rules held back", /held back all \d+/.test(await text()));
 
 // 4. A failed run keeps the person on the form and says why.
