@@ -14,7 +14,7 @@ export interface RouteGroup { title: string; routes: RouteDef[] }
 
 export const NAV: RouteGroup[] = [
   {
-    // The volunteer's journey: what happens to one request (D-89).
+    // The volunteer's journey: what happens to one request (decision 08).
     title: "Journey",
     routes: [
       { href: "/input", label: "Volunteer request", section: "input", needsRun: false },
@@ -25,14 +25,14 @@ export const NAV: RouteGroup[] = [
     ],
   },
   {
-    // The coordinator's side of the broker (D-88). One page, so the top bar shows it as a plain link.
+    // The coordinator's side of the broker (decision 08). One page, so the top bar shows it as a plain link.
     title: "For coordinators",
     routes: [
       { href: "/coordinator", label: "For coordinators", section: "coordinator", needsRun: true },
     ],
   },
   {
-    // For the people the prototype is shown to: why it exists and what it cannot do yet (D-89).
+    // For the people the prototype is shown to: why it exists and what it cannot do yet (decision 08).
     title: "About this prototype",
     routes: [
       { href: "/", label: "Why it exists", section: "idea", needsRun: false },

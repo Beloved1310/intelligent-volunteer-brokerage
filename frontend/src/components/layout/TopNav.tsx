@@ -6,7 +6,7 @@ import { NAV, routeFor, type RouteDef } from "@/lib/routes";
 import { LogoMark } from "@/components/ui/LogoMark";
 import { DropdownMenu } from "./DropdownMenu";
 
-/** One menu entry. Pages that wait for a request are not marked here; the page says so (D-92). */
+/** One menu entry. Pages that wait for a request are not marked here; the page says so (decision 09). */
 function NavLink({ route, active, step }: { route: RouteDef; active?: string; step?: number }) {
   return (
     <li>
@@ -19,7 +19,7 @@ function NavLink({ route, active, step }: { route: RouteDef; active?: string; st
 }
 
 /** Main navigation, one entry per audience: the volunteer's journey, coordinators, the people
- *  the prototype is shown to, and the inspection pages (D-89). */
+ *  the prototype is shown to, and the inspection pages (decision 08). */
 export function TopNav() {
   const path = usePathname();
   const active = routeFor(path)?.href;

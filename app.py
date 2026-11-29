@@ -12,7 +12,7 @@ from brokerage import BrokerageService
 ROOT = Path(__file__).resolve().parent
 NEXT_BUILD = ROOT / "frontend" / "out"
 LEGACY_WEB = ROOT / "web"
-API_DOCS = ROOT / "docs" / "api"          # the OpenAPI spec and a pinned, local Swagger UI (D-85)
+API_DOCS = ROOT / "docs" / "api"          # the OpenAPI spec and a pinned, local Swagger UI (decision 12)
 DOCS_PREFIX = "/api/docs"
 MAX_BODY = 200_000   # bytes; a journey is a few kilobytes
 SERVICE = BrokerageService()

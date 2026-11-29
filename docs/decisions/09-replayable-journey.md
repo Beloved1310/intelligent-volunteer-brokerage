@@ -1,17 +1,15 @@
 # 09 · A journey is a replayable list of actions; changes are computed
 
-**Status:** Accepted · **Brings together:** D-18, D-19, D-50, D-56, D-91, D-92
-
 ## Context
 
-The panel needs to see *why* a result changed between steps, not only that it changed. A scripted "after" screen would show a result without producing one.
+Reviewers need to know why results change. A scripted “after” screen would not show how the new result was produced.
 
 ## Decision
 
-- A journey is an ordered list of actions: describe, correct, set availability, verify a credential, set the policy. Each action produces a new profile and reruns the same pipeline. Nothing is changed in place, and the same actions always give the same result.
-- Every check records the fields it relied on, so the difference between two steps names its cause: which checks flipped, and which changed field made them flip.
-- Case B is applied as ordinary words ("I can no longer volunteer online"), and the before-and-after is computed, never scripted. The scenario controls add ordinary actions to the same journey.
-- Nothing runs until the volunteer sends a request. Results pages show "Nothing to show yet" with a link back to the request, so every result traces to an input.
+- A journey is an ordered list of actions: describe, correct, set availability, verify a credential or choose a ranking policy. Each action creates a profile and reruns the same pipeline. The same actions always give the same result.
+- Each check records the fields it used. Comparing steps shows which field changed and which checks flipped.
+- Case B uses ordinary words (“I can no longer volunteer online”). The app calculates the before-and-after results. Scenario controls add actions to the same journey.
+- Results appear only after the volunteer sends a request. Empty result pages link back to it.
 
 ## Alternatives
 

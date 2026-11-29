@@ -4,7 +4,7 @@ import { BulletList } from "@/components/ui/BulletList";
 import { STATUS_SYMBOL, toneOf } from "@/lib/format";
 
 /** What the volunteer sees: why it fits, the practical checks, and what happens next.
- *  Built from the volunteer's payload only: plain language, no ids or scores (NFR13, D-89). */
+ *  Built from the volunteer's payload only: plain language, no ids or scores (NFR13, decision 08). */
 export function VolunteerCard({ r }: { r: VolunteerRec }) {
   return (
     <article className="card match">

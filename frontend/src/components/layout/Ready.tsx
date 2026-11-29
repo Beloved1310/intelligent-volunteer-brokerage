@@ -5,7 +5,7 @@ import type { ReactNode } from "react";
 import { routeFor } from "@/lib/routes";
 import { useBroker } from "@/state/BrokerProvider";
 
-/** Before any request, a results page says so and points to where the journey starts (D-91). */
+/** Before any request, a results page says so and points to where the journey starts (decision 09). */
 function WaitingForRequest() {
   return (
     <section className="card waiting" aria-labelledby="waiting-title">

@@ -1,4 +1,4 @@
-"""Data-file schemas (D-80): the supplied files pass, bad files fail with every problem named,
+"""Data-file schemas (decision 12): the supplied files pass, bad files fail with every problem named,
 and the schemas cannot drift from the engine's vocabulary.
 Run with:
     python -m unittest discover tests -v

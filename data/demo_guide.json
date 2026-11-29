@@ -57,17 +57,20 @@
     }
   ],
   "understanding_limits": "The broker recognises a fixed set of phrases. It lists other wording as not understood; it does not guess.",
-  "policy_tradeoff": "\"Confirmed first\" ranks roles with fewer open checks higher. \"Fit first\" ranks closer matches higher. This is a policy choice.",
+  "rephrasing": {
+    "title": "Same needs, other words",
+    "caption": "Case A again, in everyday words. The same rules read both, and each reading is compared with the case file.",
+    "missed": "Wording the rules don't know. It is listed as not understood, and the fact becomes a check, never a pass.",
+    "misread": "Wording the rules know only in part. Nothing flags it, so a person should read what was heard."
+  },
+  "policy_tradeoff": "\"Confirmed first\" puts a role with nothing left to check above a closer match that still needs one, even when the confirmed role goes against a stated preference. \"Fit first\" does the opposite. This is a judgement call, not a right answer, and you may reasonably disagree: the other order is shown so you can compare.",
   "design_decisions": [
     {
       "id": "hard_vs_preferences",
       "title": "Must-haves vs wishes",
       "rule": "Must-haves decide what's possible. Wishes only decide the order.",
       "refs": [
-        "D-5",
-        "D-16",
-        "D-24",
-        "D-45"
+        "02"
       ]
     },
     {
@@ -75,8 +78,7 @@
       "title": "Pass, fail or unknown",
       "rule": "Every check can pass, fail or be unknown. A missing fact becomes a question, never a silent pass.",
       "refs": [
-        "D-4",
-        "D-43"
+        "03"
       ]
     },
     {
@@ -84,8 +86,7 @@
       "title": "Good match vs possible",
       "rule": "A role can be a great match and still not be possible. Both are shown.",
       "refs": [
-        "D-45",
-        "D-46"
+        "04"
       ]
     },
     {
@@ -93,10 +94,7 @@
       "title": "Said vs assumed",
       "rule": "What people said is kept apart from what the system assumed. Assumptions are labelled.",
       "refs": [
-        "D-13",
-        "D-25",
-        "D-37",
-        "D-48"
+        "05"
       ]
     },
     {
@@ -104,9 +102,7 @@
       "title": "People confirm",
       "rule": "Anything unclear becomes a question for a person. The coordinator decides whether to refer.",
       "refs": [
-        "D-15",
-        "D-39",
-        "D-55"
+        "07"
       ]
     }
   ],
@@ -121,7 +117,7 @@
     {
       "id": "small_vocabulary",
       "title": "Small vocabulary",
-      "detail": "It only links the phrases it knows. Other wording is shown as \"not used\".",
+      "detail": "It only links the phrases it knows. Other wording is shown as \"not understood\".",
       "fact": "{concepts} concepts, {phrases} phrases, {conflict_rules} conflict rule",
       "next": "Test whether AI can suggest phrases for a person to review. Keep the eligibility checks rule-based."
     },
@@ -151,7 +147,7 @@
       "title": "Not connected",
       "detail": "No live data, sign-in or saved information. The demo shows all views in one app.",
       "fact": "Catalogue source: {catalogue_source} (a local file)",
-      "next": "Connect to TeamKinetic data and give each view its own sign-in."
+      "next": "Connect to TeamKinetic data and give each view its own sign-in. The model is ready for a knowledge graph, and for publishing roles as open data in OpenActive, the standard the ODI stewards."
     },
     {
       "id": "no_effectiveness",
@@ -167,6 +163,7 @@
     "Can AI suggest useful matches without making up facts?",
     "Which checks must always stay with a coordinator?",
     "Do coordinators trust the reasons?",
-    "Which ranking rule do coordinators prefer?"
+    "Which ranking rule do coordinators prefer?",
+    "Would TeamKinetic publish roles as open data, and would OpenActive need a volunteering extension?"
   ]
 }

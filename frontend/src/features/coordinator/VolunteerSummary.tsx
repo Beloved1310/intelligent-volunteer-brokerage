@@ -7,7 +7,7 @@ import { useBroker } from "@/state/BrokerProvider";
 type Needs = CoordinatorStep["output"]["needs"];
 
 /** What the broker understood about the volunteer, as values; never their own words (NFR12).
- *  A credential the volunteer could not confirm can be verified here, and only here (D-89). */
+ *  A credential the volunteer could not confirm can be verified here, and only here (decision 08). */
 export function VolunteerSummary({ needs }: { needs: Needs }) {
   const { push, busy } = useBroker();
   return (

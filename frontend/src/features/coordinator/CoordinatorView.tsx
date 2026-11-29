@@ -1,7 +1,7 @@
 "use client";
-// The coordinator's page (D-88): the volunteer's needs, every opportunity to choose from, and what
-// to do about the chosen one. Before any request, <Ready> shows the shared empty state (D-91).
-// It reads only the coordinator's payload (D-89). Everything shown is the engine's; the page only
+// The coordinator's page (decision 08): the volunteer's needs, every opportunity to choose from, and what
+// to do about the chosen one. Before any request, <Ready> shows the shared empty state (decision 09).
+// It reads only the coordinator's payload (decision 08). Everything shown is the engine's; the page only
 // groups it and remembers which one is open.
 import { useState } from "react";
 import { useCoordinatorStep, useMeta } from "@/state/BrokerProvider";

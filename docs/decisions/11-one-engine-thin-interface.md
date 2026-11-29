@@ -1,19 +1,17 @@
 # 11 · One Python engine; the interface holds no matching logic
 
-**Status:** Accepted · **Brings together:** D-9, D-42, D-72, D-77, D-78, D-79, D-82, D-84, D-90
-
 ## Context
 
-If the rules exist in two places, they drift. An audit once found the page deciding when to offer "verify clearance" by matching text, which is a rule hiding in the interface.
+Rules duplicated across the engine and interface can drift. An earlier audit found the page deciding when to offer “verify clearance” by matching text.
 
 ## Decision
 
-- **One engine.** All matching, checking, ranking and explaining lives in `brokerage/`. The command line and the original prototype were removed, so the rules exist in exactly one place.
-- **One door.** The interface reaches the engine only through `BrokerageService` and four HTTP routes. Everything the page needs, including the vocabulary its controls offer, comes from the server, keyed by stable ids rather than display text.
-- **A Next.js interface** with one route per step of the journey. It renders; it never decides. Its static export is served by the same Python server.
-- **Bad input is refused at the boundary** with a message that names the problem, never dropped or coerced. The page refuses a server running a different payload version.
-- **Modules are split by job**, one per pipeline stage, not by length.
-- **Layering is tested.** A test parses every module's imports against an allowed-dependency table, and checks the frontend contains no matching logic and calls the network from one file only.
+- **One engine:** Matching, checks, ranking and explanations live in `brokerage/`.
+- **One entry point:** The interface uses `BrokerageService` and four HTTP routes. The server supplies page data and control options using stable IDs.
+- **One interface:** Next.js renders a route for each journey step. The Python server serves its static export.
+- **Validate input:** The API rejects invalid input with a clear error. The page also rejects an incompatible payload version.
+- **Organise by task:** Each engine module handles one pipeline stage.
+- **Check the boundaries:** Tests verify allowed imports, keep matching logic out of the frontend, and ensure network calls come from one file.
 
 ## Alternatives
 
@@ -21,7 +19,7 @@ If the rules exist in two places, they drift. An audit once found the page decid
 
 ## Consequences
 
-- Building the interface needs Node; running the engine and its tests needs only Python.
+- Build the interface with Node. Run the engine and its tests with Python.
 
 ## In the code
 

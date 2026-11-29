@@ -18,7 +18,7 @@ interface BrokerState {
   /** Add one action to the journey and rerun. */
   push: (action: Action) => Promise<boolean>;
   undo: () => Promise<boolean>;
-  /** Empty the journey: no request, no results, anything in flight discarded (D-91). */
+  /** Empty the journey: no request, no results, anything in flight discarded (decision 09). */
   startOver: () => void;
   /** Try again after a failure: reload /api/meta if it never arrived, else rerun the journey. */
   retry: () => Promise<void>;
@@ -119,7 +119,7 @@ export function BrokerProvider({ children }: { children: ReactNode }) {
     void loadMeta();
   }, [loadMeta]);
 
-  // Nothing runs until the volunteer sends a request (D-91): every result follows from an input.
+  // Nothing runs until the volunteer sends a request (decision 09): every result follows from an input.
 
   const value = useMemo<BrokerState>(() => ({
     meta, views, steps, busy, error, run, push, undo, startOver, retry, clearError,

@@ -1,14 +1,14 @@
 # How the application works
 
-This project matches volunteers with community opportunities. Its main rule is that a recommendation must be relevant, feasible and supported by enough evidence to discuss.
+This app matches volunteers with community roles. A recommendation must fit their interests, meet their requirements, and have enough evidence to review.
 
-The Python package in [`brokerage/`](brokerage/) makes the matching decisions. The web pages display the results returned by that package. They do not make their own matches.
+The Python package in [`brokerage/`](brokerage/) makes every matching decision. The web pages display its results and do not match roles themselves.
 
 For the reasons behind the design, see the [core decisions](docs/decisions/README.md). For setup and commands, see the [README](README.md).
 
 ## A journey through the system
 
-The interface sends a list of actions to the server. An action might contain a volunteer's statement, a correction, a verified credential or a ranking policy choice. The server replays the actions and returns the current result.
+The interface sends the server a list of actions, such as a volunteer statement, a correction, a verified credential or a ranking choice. The server replays them and returns the current result.
 
 The engine processes each volunteer and opportunity through these stages:
 
@@ -22,7 +22,7 @@ The engine processes each volunteer and opportunity through these stages:
 | Rank | Order viable opportunities under the selected policy. | [`ranking.py`](brokerage/ranking.py) |
 | Explain | Build evidence-based explanations for the volunteer and coordinator. | [`explanation.py`](brokerage/explanation.py), [`decision_support.py`](brokerage/decision_support.py) |
 
-[`pipeline.py`](brokerage/pipeline.py) composes the matching stages. [`simulation.py`](brokerage/simulation.py) replays actions and records what changed. [`service.py`](brokerage/service.py) is the interface's entry point to the engine.
+[`pipeline.py`](brokerage/pipeline.py) connects the matching stages. [`simulation.py`](brokerage/simulation.py) replays actions and records changes. [`service.py`](brokerage/service.py) connects the interface to the engine.
 
 ## How a match is decided
 
@@ -34,7 +34,7 @@ The app keeps **relevance**, **feasibility** and **ranking** separate:
 
 A missing fact stays `UNKNOWN`; it is never treated as a pass. The app can keep an uncertain opportunity visible, but it tells the coordinator what to confirm. Only a coordinator can verify eligibility or make a referral decision.
 
-The ranking policy is stored in [`data/ranking_policy.json`](data/ranking_policy.json). It makes the trade-off between confirmed feasibility and stronger preference fit visible. The concept vocabulary is in [`data/concepts.json`](data/concepts.json), and the opportunity records are in [`data/opportunities.json`](data/opportunities.json).
+The ranking policy in [`data/ranking_policy.json`](data/ranking_policy.json) shows the trade-off between confirmed requirements and preference fit. Concepts are in [`data/concepts.json`](data/concepts.json); role listings are in [`data/opportunities.json`](data/opportunities.json).
 
 ## Keep evidence separate
 
@@ -47,15 +47,15 @@ The system tracks four kinds of information:
 | What the listing says | “Tuesday evening, one mile away.” | The provider's original record and structured attributes. |
 | What the system derived | An activity concept inferred from listing wording. | A derived attribute, labelled as derived. |
 
-Explanations do not present inferred volunteer details or derived listing details as direct quotes or provider facts. Values set through a control are marked as control input and are not given invented quotes.
+Explanations never present an inference as a quote or provider fact. Values entered through controls are labelled as such and are not given invented quotes.
 
-The shared data types live in [`domain.py`](brokerage/domain.py). [`catalogue.py`](brokerage/catalogue.py) reads opportunity records and tracks where each attribute came from. [`schema.py`](brokerage/schema.py) checks the supplied cases and catalogue against the JSON schemas in `data/schemas/`.
+Shared data types are in [`domain.py`](brokerage/domain.py). [`catalogue.py`](brokerage/catalogue.py) reads role listings and tracks each attribute's source. [`schema.py`](brokerage/schema.py) validates cases and listings against `data/schemas/`.
 
 ## The interface and API
 
-The interface is a Next.js app in [`frontend/`](frontend/). Its route pages assemble shared components and display server results. [`frontend/src/lib/api.ts`](frontend/src/lib/api.ts) is the only frontend module that sends network requests. Journey state lives in `BrokerProvider` and is replayed by the server after each change.
+The Next.js interface is in [`frontend/`](frontend/). Its pages display server results using shared components. Only [`frontend/src/lib/api.ts`](frontend/src/lib/api.ts) sends network requests. `BrokerProvider` holds the journey, which the server replays after each change.
 
-[`app.py`](app.py) serves the built interface and the Python API. If the Next.js app has not been built, it serves the older page in `web/`. The API is described by [`docs/api/openapi.json`](docs/api/openapi.json), with a local Swagger UI at `/api/docs`.
+[`app.py`](app.py) serves the built interface and Python API. If the Next.js app is not built, it serves the older page in `web/`. API details are in [`docs/api/openapi.json`](docs/api/openapi.json) and the local Swagger UI at `/api/docs`.
 
 The main API routes are:
 
@@ -66,7 +66,7 @@ The main API routes are:
 | `GET /api/evaluation` | Run the designed-behaviour checks. |
 | `GET /api/evaluate` | Check the claims made by the demonstration scenarios. |
 
-The same code also deploys to Vercel as one project (D-86), live at [https://intelligent-volunteer-brokerage-fro.vercel.app/](https://intelligent-volunteer-brokerage-fro.vercel.app/). The static pages are the same `frontend/out` export. Each API route is a Python function in [`api/`](api/) whose handler is `app.py`'s `Handler`, so there is still one request handler and one engine.
+The app also deploys as one Vercel project (decision 12). Its static pages come from `frontend/out`; each Python route in [`api/`](api/) uses the same `Handler` and matching engine as `app.py`.
 
 ## Tests and known limits
 
@@ -79,6 +79,6 @@ python -m unittest discover tests -v
 python evaluate.py -v
 ```
 
-Passing checks show that the prototype follows its designed rules. They do not demonstrate accuracy or effectiveness with real volunteers.
+Passing checks show that the prototype follows its rules. They do not show how well it works with real volunteers.
 
-The prototype has a small, hand-written phrase map and fictional opportunity records. It may not understand wording outside that map. Days and times are interpreted separately, and the ranking policy is a design choice. There is no authentication, data storage or TeamKinetic integration.
+The prototype uses a small phrase map and fictional role listings. It may miss unfamiliar wording. Days and times are checked separately, and the ranking policy is a design choice. There is no sign-in, data storage or TeamKinetic integration.

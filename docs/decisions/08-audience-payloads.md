@@ -1,27 +1,25 @@
 # 08 · Each audience gets its own payload, shaped on the server
 
-**Status:** Accepted · **Brings together:** D-38, D-49, D-88, D-89
-
 ## Context
 
-A volunteer shouldn't see concept names, weights or identifiers. A coordinator shouldn't see the volunteer's raw words. The panel needs to see everything to judge the design.
+Volunteers should not see internal concepts, weights or IDs. Coordinators should not see the volunteer's original statement. Reviewers need the full detail.
 
 ## Decision
 
-- The engine shapes three payloads separately: **volunteer**, **coordinator** and **panel**.
-  - *Volunteer:* plain sentences about what was understood and what is unsure, up to three suggestions and next steps.
-  - *Coordinator:* the interpreted needs without the raw statement, every check, what to confirm and who to ask, and the roles ruled out.
-  - *Panel:* everything, plus the decision trace and the evidence layers.
-- The top bar has one heading per audience, and each screen reads only its own payload. Only the coordinator's page can record a credential as verified.
+- The server creates separate **volunteer**, **coordinator** and **panel** payloads.
+  - *Volunteer:* what the app understood, what is uncertain, up to three suggestions and next steps.
+  - *Coordinator:* interpreted needs, checks, follow-up questions and ruled-out roles, without the original statement.
+  - *Panel:* all details, including the decision trace and evidence layers.
+- Each page reads its audience's payload. Only the coordinator page can verify a credential.
 
 ## Alternatives
 
-- **One full payload, filtered in the browser.** The separation would then exist only in the client.
+- **One full payload filtered in the browser.** This would not protect the data from the client.
 
 ## Consequences
 
-- **The audience is not enforced.** There is no sign-in, so a request chooses its audience, and the page asks for all three at once. That is fine for fictional data and a single demonstrator; tying audiences to signed-in roles is the first production change.
-- Tests prove the coordinator payload never contains the volunteer's words, and the volunteer payload contains no internals.
+- **Audiences are not secured.** There is no sign-in, so requests can choose an audience and ask for all three payloads. This is acceptable for fictional data. A production system must link audiences to signed-in roles.
+- Tests check that coordinator data omits the volunteer's words and volunteer data omits internal details.
 
 ## In the code
 

@@ -1,18 +1,16 @@
 # 03 · A missing fact is never a pass
 
-**Status:** Accepted · **Brings together:** D-4, D-15, D-28, D-39, D-55, D-67, D-69
-
 ## Context
 
-Real listings have gaps, such as "distance not recorded". A basic filter treats a blank as a pass, and that is how unsafe referrals happen.
+Listings often omit details, such as distance. Treating a blank as a pass could lead to an unsafe referral.
 
 ## Decision
 
-- Every hard check returns **PASS**, **FAIL** or **UNKNOWN**. UNKNOWN keeps a role visible, labelled *needs confirmation*, but it can never count as confirmed.
-- "None listed" for a requirement is recorded as the record's words, not as proof that no requirement exists.
-- A volunteer can *claim* a credential; only a coordinator can mark it *verified*. An unknown clearance reads "needs confirmation; it does not mean they lack valid clearance".
-- Every UNKNOWN carries the action that resolves it, phrased as who must answer: **check with the organisation** (gaps in the listing) or **ask the volunteer** (their credentials or flexibility). Each item completes "Before referral, confirm…".
-- Every opportunity is checked, so every exclusion shows its real failed check.
+- Every hard check returns **PASS**, **FAIL** or **UNKNOWN**. UNKNOWN keeps the role visible as *needs confirmation*, but never counts as confirmed.
+- “None listed” records what the listing says; it does not prove that no requirement exists.
+- A volunteer can *claim* a credential; only a coordinator can mark it *verified*. Unknown clearance means it needs checking, not that the volunteer lacks it.
+- Every UNKNOWN says who can resolve it: **check with the organisation** for listing gaps, or **ask the volunteer** about credentials or flexibility.
+- Every role is checked, so exclusions show the failed check.
 
 ## Alternatives
 

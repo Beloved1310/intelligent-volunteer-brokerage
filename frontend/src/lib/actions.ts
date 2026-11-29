@@ -17,7 +17,7 @@ export const setDistance = (miles: number | null): Action => correct("max_distan
 export const setClearance = (value: string): Action =>
   correct("credential.safeguarding_clearance", value === "" ? null : value);
 
-/** A coordinator records a credential as verified (D-89). */
+/** A coordinator records a credential as verified (decision 08). */
 export const verifyCredential = (credential: string): Action =>
   ({ action: "verify_credential", credential, status: "verified" });
 

@@ -297,6 +297,34 @@ tbody tr:last-child td { border-bottom: 0; }
 .limit .next { font-size: 0.9rem; margin: 0; padding-top: 10px; border-top: 1px solid var(--line); }
 .limit .next .label { margin: 0 0 2px; color: var(--brand); }
 
+/* Same needs, other words (Limits page) */
+.rephrasing h3 { margin: 18px 0 8px; }
+.rephrase-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; }
+.rephrase-grid h3 { margin-top: 8px; }
+.rephrasing .quote { font-size: 1rem; margin-bottom: 8px; }
+.rephrasing mark { background: var(--unk-bg); color: inherit; border-radius: 3px; padding: 0 2px; text-decoration: underline dotted var(--unk); text-underline-offset: 3px; }
+.tally { margin: 0 0 8px; }
+.rephrasing table { margin-top: 12px; }
+.rephrasing th[scope="row"] { font-weight: 600; text-align: left; }
+.heard-from { display: block; font-size: 0.82rem; color: var(--muted); margin-top: 2px; }
+.verdict-key { margin: 14px 0 0; display: grid; gap: 6px; font-size: 0.9rem; }
+.verdict-key > div { display: flex; gap: 8px; align-items: baseline; }
+.verdict-key dt { flex: none; }
+.verdict-key dd { margin: 0; color: var(--muted); }
+.rephrasing ul.plain { list-style: none; padding: 0; margin: 0 0 6px; }
+.rephrasing ul.plain li { padding: 3px 0; }
+.rephrasing .small { font-size: 0.86rem; margin: 0; }
+.rephrasing > .row { margin-top: 16px; }
+@media (max-width: 640px) {
+  /* Each fact becomes a block, so the reworded reading is never off-screen. */
+  table.stack-on-phone thead { display: none; }
+  table.stack-on-phone, table.stack-on-phone tbody, table.stack-on-phone tr,
+  table.stack-on-phone th, table.stack-on-phone td { display: block; width: auto; }
+  table.stack-on-phone tr { padding: 10px 0; border-top: 1px solid var(--line); }
+  table.stack-on-phone th, table.stack-on-phone td { border: 0; padding: 3px 0; }
+  table.stack-on-phone td::before { content: attr(data-label); display: block; font-size: 0.74rem; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
+}
+
 /* ---- behind the scenes ------------------------------------------------------------- */
 .layers { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
 .layer { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-sm); padding: 12px 14px; font-size: 0.88rem; }
@@ -304,7 +332,7 @@ tbody tr:last-child td { border-bottom: 0; }
 @media (max-width: 560px) { .layers { grid-template-columns: minmax(0, 1fr); } }
 q { color: var(--muted); font-style: italic; }
 
-/* ---- For coordinators: pick an opportunity, see what to do about it (D-88) ---- */
+/* ---- For coordinators: pick an opportunity, see what to do about it (decision 08) ---- */
 .facts-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 10px 20px; margin: 0; }
 .facts-list div { min-width: 0; }
 .facts-list dt { font-size: 0.78rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); }
@@ -321,5 +349,5 @@ q { color: var(--muted); font-style: italic; }
 .review-detail h2 { font-size: 1.15rem; margin: 0; }
 @media (max-width: 760px) { .review-layout { grid-template-columns: minmax(0, 1fr); } }
 
-/* ---- Before the volunteer's request: results pages wait (D-91) ---- */
+/* ---- Before the volunteer's request: results pages wait (decision 09) ---- */
 .card.waiting { border-style: dashed; background: var(--surface-2); }

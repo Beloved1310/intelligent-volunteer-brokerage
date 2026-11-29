@@ -4,10 +4,10 @@
 //   npm run check:browser         # BROKER_URL and CHROME override the defaults
 //
 // It drives a real page through the flows most likely to break:
-//   0. the required framing is visible on the home page (D-87)
-//   1. results pages wait until the volunteer sends a request (D-91); the volunteer can't verify
-//      their own clearance (D-89)
-//   2. the coordinator page lets them pick an opportunity, and only it can verify (D-88, D-89)
+//   0. the required framing is visible on the home page (decision 07)
+//   1. results pages wait until the volunteer sends a request (decision 09); the volunteer can't verify
+//      their own clearance (decision 08)
+//   2. the coordinator page lets them pick an opportunity, and only it can verify (decision 08)
 //   3. applying Case B explains the change; Start over empties the journey
 //   4. a failed run keeps the form in place and says why
 //   5. an unreachable broker offers Try again, which recovers
@@ -66,7 +66,7 @@ const results = [];
 const check = (name, ok, extra = "") => { results.push(ok); console.log(`${ok ? "PASS" : "FAIL"}  ${name}${extra ? "  — " + extra : ""}`); };
 await send("Page.enable"); await send("Runtime.enable");
 
-// 0. The honest framing the brief requires is visible on the home page (D-87). The phrases are
+// 0. The honest framing the brief requires is visible on the home page (decision 07). The phrases are
 //    shared with tests/test_demo.py through data/required_framing.json.
 const framing = JSON.parse(readFileSync(new URL("../../data/required_framing.json", import.meta.url), "utf-8"));
 const phrases = Object.entries(framing).filter(([k]) => !k.startsWith("_")).flatMap(([, v]) => v);
@@ -85,7 +85,7 @@ async function sendRequest() {
   return until("location.pathname.startsWith('/understood') && !!document.querySelector('.heard')");
 }
 /** Move to a page through the app's own links (opening a menu if needed). A full reload would
- *  start a new, empty journey (D-91). */
+ *  start a new, empty journey (decision 09). */
 async function goTo(href) {
   const sel = JSON.stringify(`.main-nav a[href="${href}"]`);
   if (!(await evaluate(`!!document.querySelector(${sel})`))) {
@@ -96,7 +96,7 @@ async function goTo(href) {
   return until(`location.pathname.startsWith(${JSON.stringify(href)})`);
 }
 
-// 1. Nothing to show before the request (D-91): results pages wait. The menu is not marked (D-92).
+// 1. Nothing to show before the request (decision 09): results pages wait. The menu is not marked (decision 09).
 await send("Page.navigate", { url: `${BASE}/recommendations` });
 check("results pages wait for the request", await until("document.querySelector('main').innerText.includes('Nothing to show yet')"));
 check("the menu does not mark waiting pages", await evaluate("!document.querySelector('.main-nav .nav-wait')"));
@@ -114,14 +114,14 @@ check("the cue goes once a request has been sent",
 await goTo("/understood");
 await until("!!document.querySelector('.heard')");
 
-// The volunteer's own page never offers "verified" (D-89).
+// The volunteer's own page never offers "verified" (decision 08).
 // textContent, not innerText: the row labels are upper-cased by CSS.
 await evaluate("[...document.querySelectorAll('.heard')].find(r => r.textContent.includes('Eligibility')).querySelector('button').click()");
 const options = await until("!!document.querySelector('select[aria-label=\"Safeguarding clearance\"]')") &&
   await evaluate("[...document.querySelectorAll('select[aria-label=\"Safeguarding clearance\"] option')].map(o => o.value + '=' + o.textContent).join(', ')");
 check("the volunteer cannot mark their clearance verified", !!options && !/verified/i.test(options), options);
 
-// 2. For coordinators (D-88), reached through the top bar after the request.
+// 2. For coordinators (decision 08), reached through the top bar after the request.
 await goTo("/coordinator");
 check("coordinator page fills in after the request", await until("!!document.querySelector('.review-detail') && document.querySelector('main').innerText.includes('What the broker understood')"));
 check("the top match is selected first", await until("(document.querySelector('.review-list button[aria-pressed=\"true\"]')||{}).innerText?.includes('Digital access buddy')"));

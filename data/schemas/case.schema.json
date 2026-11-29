@@ -9,6 +9,7 @@
     "$schema": {"type": "string"},
     "case": {"type": "string", "minLength": 1, "description": "A short title, e.g. 'A · Online or in person'."},
     "statement": {"type": "string", "minLength": 1, "description": "What the volunteer said, verbatim."},
+    "rephrased": {"type": "string", "minLength": 1, "description": "Optional: the same needs in other words, to show where rule-based reading stops."},
     "requirements": {
       "type": "object",
       "description": "Hard constraints. A role that fails any of these is excluded before ranking.",

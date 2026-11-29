@@ -64,6 +64,6 @@ export const getEvaluation = () => request<Evaluation>("/api/evaluation");
 export const getHeldout = () => request<HeldoutComparison>("/api/heldout");
 
 /** Replay the whole journey once; the server shapes each audience's payload separately, and each
- *  screen reads only its own: the volunteer's, the coordinator's, or the panel's (D-89). */
+ *  screen reads only its own: the volunteer's, the coordinator's, or the panel's (decision 08). */
 export const runJourney = (steps: Action[], policy: string) =>
   request<Views>("/api/run", { steps, policy, audiences: ["volunteer", "coordinator", "panel"] });

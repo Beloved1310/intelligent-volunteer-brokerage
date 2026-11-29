@@ -2,19 +2,19 @@
 
 ## Context
 
-"This role is what they want" and "this role is possible for them" are different questions. Mixing them hides the most useful case for a coordinator: a role that would be a great fit but can't be taken up as things stand.
+“Is this role a good fit?” and “Can the volunteer take it up?” are different questions. Keeping them separate shows when a suitable role still needs a requirement checked.
 
 ## Decision
 
-- **Retrieval proposes, it never decides.** A role is a candidate only if it shares an activity concept with what the volunteer asked for.
-- **A minimum bar: a recommendation must match the work the volunteer asked for.** Each concept is an activity, a format (one to one, group work) or an audience (adults, young people) (`kind` in `data/concepts.json`). If the volunteer named an activity, a role whose only links are format or audience is not put forward and gets the fit "Matches how, not what". It is never ranked or recommended, and the coordinator sees it under "possible, not recommended" with that reason. A volunteer who names no activity is still matched on format, since there is nothing better to go on. "Up to three" means up to three: a weak option never fills a slot. In Case B, Youth reading mentor (which matched only "one to one", with an unconfirmed safeguarding clearance) used to be third; now two roles are recommended. The retriever is an interface, so an embedding retriever could replace it, but its proposals still go through the same checks.
+- **Retrieval suggests; it does not decide.** A role becomes a candidate when its activity matches a concept the volunteer named.
+- **A recommendation must match the requested work.** Concepts describe an activity, format or audience (`kind` in `data/concepts.json`). If the volunteer names an activity, a role linked only by format or audience is not recommended. It is labelled “Matches how, not what” and shown to the coordinator as possible but not recommended. If no activity is named, format can be used. The list can contain fewer than three roles; weak matches do not fill empty spaces. This rule removed Youth reading mentor from Case B because it matched only “one to one”. Another retriever could replace the current one, but all suggestions still go through the same checks.
 - **Relevance** (strong, weak, matches how not what, or none) and **feasibility** (confirmed, needs checking or excluded) are separate objects in the domain model.
-- The **match level** is a pure function of the two: strongly relevant and feasible; feasible but weakly relevant; relevant but uncertain; relevant but infeasible; not relevant. Ranking orders the first three and never changes a level.
+- The **match level** combines both results: strong fit and feasible; weak fit and feasible; relevant but uncertain; relevant but infeasible; or not relevant. Ranking orders the first three and does not change the level.
 - A recommendation shows **fit** and **status** as two separate labels.
 
 ## Alternatives
 
-- **One combined category.** Every layer would branch on it, and "relevant but not possible" would disappear.
+- **One combined category.** It would hide relevant roles that are not currently possible.
 
 ## Consequences
 

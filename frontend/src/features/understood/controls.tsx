@@ -97,7 +97,7 @@ export function DistanceControl({ raw }: { raw: Raw }) {
 }
 
 /** What the volunteer says about their clearance. "Verified" is not offered: only a coordinator
- *  can verify it, on the coordinator's page (D-89). Once verified, this shows it and stays read-only. */
+ *  can verify it, on the coordinator's page (decision 08). Once verified, this shows it and stays read-only. */
 export function ClearanceControl({ raw }: { raw: Raw }) {
   const { push, busy } = useBroker();
   const statuses = useMeta().vocabulary.self_reported_credential_statuses;

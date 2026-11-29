@@ -1,6 +1,6 @@
 # Core decisions
 
-Twelve decisions shape this prototype. Each file is short enough to read in a couple of minutes, and says what was decided, why, what was rejected, and where it lives in the code.
+Twelve decisions explain how the prototype works, why each choice was made, and where it appears in the code.
 
 | # | Decision | In one line |
 |---|---|---|
@@ -19,13 +19,13 @@ Twelve decisions shape this prototype. Each file is short enough to read in a co
 
 ## How to read them
 
-Start with 01 to 05: they are the brokerage idea itself. 06 to 10 are how it is ranked, explained, shown and tested. 11 and 12 are how it is built and delivered.
+Read 01–05 for the matching approach, 06–10 for ranking and evaluation, and 11–12 for implementation and deployment.
 
-Each file lists the earlier entry numbers it brings together (D-1 to D-92). Code comments and tests still cite those numbers, so a "D-89" in the code leads to the core file that lists it. The original, entry-by-entry log was retired to keep this folder to the decisions that matter. It is in git history as `docs/DECISIONS.md` (last in commit `cd56024`).
+Code comments and tests cite decisions by number. For example, “decision 08” links to [08-audience-payloads.md](08-audience-payloads.md).
 
 ## Adding a decision
 
-- A change that refines a core decision: update that file.
-- A genuinely new core decision: add `13-…md` and a row above.
-- Smaller choices (styling, tooling, one-off fixes) don't need a file; the commit message is enough.
-- Keep each file to about one screen.
+- Update a decision when its rationale changes.
+- Add a numbered file and table row for a new core decision.
+- Record small changes in the commit message.
+- Keep each decision to about one screen.

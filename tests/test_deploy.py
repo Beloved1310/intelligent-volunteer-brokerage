@@ -1,4 +1,4 @@
-"""The Vercel deployment (D-86): one project serving the static pages, the API docs and one
+"""The Vercel deployment (decision 12): one project serving the static pages, the API docs and one
 Python function per API route. These tests keep the deployment files in step with app.py.
 Run with:
     python -m unittest discover tests -v

@@ -72,7 +72,7 @@ class BrokerageService:
 
     def rephrasing(self, key: str = "A") -> Dict[str, Any]:
         """The case read twice, in its own words and in other words, each compared with the case
-        file: how far the rules reach and where they stop (D-1). Computed, never written."""
+        file: how far the rules reach and where they stop (decision 01). Computed, never written."""
         case = load_case(key)
         wordings = {}
         for name, statement in (("original", case["statement"]), ("rephrased", case["rephrased"])):

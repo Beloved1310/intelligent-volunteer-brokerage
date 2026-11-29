@@ -3,8 +3,8 @@ import Link from "next/link";
 import { useVolunteerStep } from "@/state/BrokerProvider";
 import { NoResult, VolunteerCard } from "./cards";
 
-/** The volunteer's matches, from the volunteer's payload only (D-89). The coordinator's view of
- *  the same run, with every other role and why, is on its own page (D-88). */
+/** The volunteer's matches, from the volunteer's payload only (decision 08). The coordinator's view of
+ *  the same run, with every other role and why, is on its own page (decision 08). */
 export function RecommendationsView() {
   const out = useVolunteerStep().output;
   return (

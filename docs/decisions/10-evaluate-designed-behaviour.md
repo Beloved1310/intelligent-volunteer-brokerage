@@ -1,24 +1,22 @@
 # 10 · Evaluate designed behaviour, and say it isn't real-world accuracy
 
-**Status:** Accepted · **Brings together:** D-7, D-20, D-30, D-41, D-43, D-51, D-58, D-59, D-60, D-61
-
 ## Context
 
-"Why not just search?" is the first question a reviewer will ask. The second is "how do you know it works?" With seven fictional roles and no outcome data, the honest answer is that the prototype can show it behaves *as designed*, not that it matches people well.
+Reviewers may ask why this is more than search and how it was evaluated. With seven fictional roles and no outcome data, the prototype can show that it follows its rules, not that it matches people accurately.
 
 ## Decision
 
-- **Scenarios are data with stated outcomes.** Each step in `data/scenarios.json` can say what must happen (the top role, a check's status, what entered the top three and why). One evaluator checks those claims in the tests, in `python evaluate.py` and in the app.
-- **The evaluator fails loudly.** It refuses any expectation it doesn't know, after one was found being skipped silently.
-- **Eight designed-behaviour tests** (`data/evaluation_tests.json`): a person writes the input and the expected behaviour; the system writes the actual behaviour from its own output. Tests prove they can fail, and claims can catch an invented fact.
-- **Invariants run over every step of every scenario**, for example: no PASS rests on missing evidence, and shuffling the catalogue doesn't change the ranking.
+- **Scenarios define expected outcomes.** `data/scenarios.json` can specify the top role, a check status or why a role entered the top three. One evaluator checks them in tests, `python evaluate.py` and the app.
+- **Unknown expectations fail the evaluation.** This prevents a misspelled or unsupported claim from being ignored.
+- **Eight behaviour tests** (`data/evaluation_tests.json`) compare human-written inputs and expected outcomes with actual results. Tests confirm failures are detected and unsupported claims are caught.
+- **Rules are checked at every scenario step.** For example, missing evidence cannot pass, and catalogue order cannot change ranking.
 - **A naive keyword search ships inside the product**, compared live with the broker.
-- Every result carries the disclaimer: these tests show designed behaviour, not real-world effectiveness.
+- Every result says these tests do not measure real-world effectiveness.
 
 ## Consequences
 
 - Writing the tests found three gaps in the product, and they were fixed in the product, not in the tests.
-- Real-world evidence (recall of the concept map, how complete real records are, whether coordinators trust the trace) needs real TeamKinetic data and user research.
+- Testing with real volunteers requires TeamKinetic data and user research. It should measure concept-map coverage, listing completeness and coordinator trust.
 
 ## In the code
 

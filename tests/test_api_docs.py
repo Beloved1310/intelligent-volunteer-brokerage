@@ -1,6 +1,6 @@
 """The API documentation (docs/api/openapi.json, served with Swagger UI at /api/docs) matches
 the API: every route is documented, every example runs, every error message is the real one,
-and real responses match the documented schemas (D-85).
+and real responses match the documented schemas (decision 12).
 Run with:
     python -m unittest discover tests -v
 """

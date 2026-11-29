@@ -2,7 +2,7 @@
 
 Kept apart from interpret.py: interpretation reads the volunteer's words; a correction is
 nobody's words. Every corrected value carries a SCENARIO_CONTROL origin and no quote, and
-anything outside the field's vocabulary raises ValueError rather than being dropped (D-78).
+anything outside the field's vocabulary raises ValueError rather than being dropped (decision 11).
 """
 from __future__ import annotations
 

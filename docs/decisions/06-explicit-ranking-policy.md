@@ -1,18 +1,16 @@
 # 06 · Ranking is an explicit policy, and the other answer is shown
 
-**Status:** Accepted · **Brings together:** D-5, D-27, D-33, D-40, D-68, D-71
-
 ## Context
 
-Should a confirmed but weaker fit rank above a stronger fit that still needs a check? There is no objective answer. A hidden weighting would make that choice without anyone seeing it.
+Should a confirmed but weaker fit rank above a stronger fit that still needs checking? There is no single right answer. Hidden weights would conceal the choice.
 
 ## Decision
 
-- Ranking is a **policy written as data** (`data/ranking_policy.json`): the order of the fit-and-feasibility bands, then the same tie-breaks for every policy. The file is validated, and it refuses criteria the code doesn't know.
+- Ranking is a **policy in data** (`data/ranking_policy.json`). It orders fit and feasibility bands, then applies the same tie-breaks. The file is validated and rejects unknown criteria.
 - Two policies: **Confirmed first** (the default; safer for referral) and **Fit first**.
-- The other policy's order is always shown next to the current one, computed from the same evaluations without re-checking anything, with the trade-off stated as "a policy choice, not an objective truth".
-- A fit score is never shown without its breakdown, for example "0.67 = one to one support 1/1.5".
-- At most three recommendations, and the list is never padded to reach three.
+- The app shows the other policy's order beside the current one. Both use the same checks, and the trade-off is labelled as a judgement call.
+- Fit scores always include a breakdown, such as “0.67 = one-to-one support 1/1.5”.
+- The app recommends up to three roles. It does not pad the list.
 
 ## Alternatives
 
@@ -21,6 +19,7 @@ Should a confirmed but weaker fit rank above a stronger fit that still needs a c
 ## Consequences
 
 - The default policy was chosen for safety without user research. Coordinators should choose it.
+- **Case B shows the trade-off.** Confirmed first ranks Digital skills facilitator above Form-filling volunteer. The first is a weaker fit but has no open checks; the second is a stronger fit with distance to confirm. Fit first reverses them. Both orders are defensible, so the page shows both.
 
 ## In the code
 
