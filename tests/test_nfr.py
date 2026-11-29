@@ -27,6 +27,12 @@ CATALOGUE = load_catalogue()
 SCENARIOS = {s["id"]: s for s in load_scenarios()}
 CASE_A = SCENARIOS["case_a"]["steps"][0]["statement"]
 CASE_B = SCENARIOS["case_b"]["steps"][1]["statement"]
+# Case A plus a genuine wish for language practice, so Conversation partner is really relevant.
+WITH_ENGLISH = CASE_A + " I'd also enjoy helping someone practise their English."
+# A volunteer who asks for reading with young people and is unsure about their clearance.
+READING_UNSURE = ("I'd like to help a young person with their reading, one to one. I can only volunteer on "
+                  "weekday evenings, in person, and I can't travel more than three miles. I don't know if my "
+                  "safeguarding clearance is valid for a new role.")
 KINDS = {"supplied", "derived", "inferred", "missing", "not applicable"}
 
 
@@ -154,7 +160,7 @@ class NFR3_Uncertainty(unittest.TestCase):
 
 class NFR4_DeterministicFeasibility(unittest.TestCase):
     def test_retrieval_cannot_override_feasibility(self):
-        vol = interpret(CASE_A)
+        vol = interpret(WITH_ENGLISH)
         r = broker(vol, CATALOGUE, retriever=AllowEverything())
         self.assertEqual(r.by_id("conversation_partner").match_level, RELEVANT_INFEASIBLE)  # 5 > 3
         cafe = r.by_id("community_cafe_host")     # proposed, checked, infeasible, and not relevant
@@ -192,6 +198,7 @@ class NFR5_SeparationOfConcerns(unittest.TestCase):
         "interpret": {"domain", "concepts"},
         "corrections": {"domain", "concepts"},   # nobody's words; independent of interpret
         "retrieval": {"domain", "concepts"},
+        "embeddings": {"domain", "concepts", "paths"},   # a retriever over stored vectors (decision 01)
         "feasibility": {"domain", "concepts"},
         "relevance": {"domain", "concepts"},
         "uncertainty": {"domain"},
@@ -207,9 +214,11 @@ class NFR5_SeparationOfConcerns(unittest.TestCase):
         "simulation": {"domain", "concepts", "catalogue", "interpret", "corrections", "retrieval",
                        "pipeline", "ranking", "views", "story", "baseline"},
         "claims": {"domain", "concepts", "paths", "simulation", "views"},
+        "heldout": {"domain", "concepts", "paths", "catalogue", "interpret", "pipeline", "retrieval",
+                    "embeddings"},   # concept map vs model on held-out text (decision 01)
         "evaluation": {"domain", "concepts", "catalogue", "paths", "simulation", "views", "claims"},
         "service": {"domain", "paths", "concepts", "catalogue", "cases", "ranking", "simulation",
-                    "views", "claims", "evaluation"},
+                    "views", "claims", "evaluation", "heldout"},
     }
 
     def test_relevance_feasibility_and_ranking_are_independent(self):
@@ -258,7 +267,7 @@ class NFR5_SeparationOfConcerns(unittest.TestCase):
         return {p: p.read_text(encoding="utf-8") for p in self.FRONTEND.rglob("*.ts*")}
 
     def test_no_matching_logic_in_the_next_frontend(self):
-        """The Next.js interface (D-72) holds the same rule as the old page: no matching logic."""
+        """The Next.js interface (decision 11) holds the same rule as the old page: no matching logic."""
         sources = self.frontend_sources()
         self.assertTrue(sources, "frontend/src has no sources")
         for path, src in sources.items():
@@ -274,7 +283,7 @@ class NFR5_SeparationOfConcerns(unittest.TestCase):
             if rel != "lib/api.ts":
                 self.assertNotIn("fetch(", src, f"{rel} calls fetch; use lib/api.ts")
         api = (self.FRONTEND / "lib" / "api.ts").read_text(encoding="utf-8")
-        self.assertEqual(set(re.findall(r'"(/[^"]*)"', api)), {"/api/meta", "/api/evaluation", "/api/run"})
+        self.assertEqual(set(re.findall(r'"(/[^"]*)"', api)), {"/api/meta", "/api/evaluation", "/api/run", "/api/heldout"})
 
     def test_next_frontend_layers(self):
         """lib/ knows nothing of React state or components; route pages stay thin."""
@@ -380,7 +389,7 @@ class NFR10_Safety(unittest.TestCase):
         return rec["brief"] if rec else None
 
     def test_unknown_eligibility_needs_confirmation(self):
-        c = self._youth(CASE_A)
+        c = self._youth(READING_UNSURE)
         self.assertEqual(c["eligibility"], "Needs confirmation")
         elig = [x for x in c["checks"] if x["check"] == "eligibility"]
         self.assertEqual(elig[0]["display"], "Needs confirmation")
@@ -478,7 +487,7 @@ if __name__ == "__main__":
 
 
 class StaticServing(unittest.TestCase):
-    """app.py serves the Next.js export by clean URL and never outside its folder (D-72)."""
+    """app.py serves the Next.js export by clean URL and never outside its folder (decision 11)."""
 
     def setUp(self):
         import app

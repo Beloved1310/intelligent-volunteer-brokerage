@@ -1,16 +1,46 @@
 # Volunteer Brokerage
 
-A small web application that helps match volunteers with community opportunities. It considers what a volunteer wants to do, what they can realistically do, and what the opportunity listing actually tells us.
+A web app that matches volunteers with community roles. It checks what they want to do, what they can do, and what each listing confirms.
 
-The app shows its reasoning. It keeps facts, assumptions and missing information separate, so a coordinator can see what still needs checking before making a referral.
+The app explains each match and separates known facts from assumptions and missing details. Coordinators can see what to confirm before making a referral.
 
-This is a prototype for the TeamKinetic and NTU KTP exercise. It runs locally, or as one Vercel deployment. It uses fictional listings and cases; it is not connected to TeamKinetic or intended for live referrals.
+This prototype was built for the TeamKinetic and NTU KTP exercise. It uses fictional data and is not connected to TeamKinetic or for live referrals.
+
+**Live demo:** [intelligent-volunteer-brokerage-fro.vercel.app](https://intelligent-volunteer-brokerage-fro.vercel.app/)
+
+## For the panel: start here
+
+The brief asked for a small build. The part that answers it is the matching engine: about 400 lines of Python in four files, with no dependencies. Everything else (the web interface, deployment, API docs and tooling) exists so the demo runs from one link. It holds no matching rules and can be skipped.
+
+Read these in order (about 20 minutes):
+
+1. [brokerage/pipeline.py](brokerage/pipeline.py): the whole matching flow on one screen. It shows each stage and what it hands to the next.
+2. [brokerage/feasibility.py](brokerage/feasibility.py): the hard checks. Missing information is never a pass: every check is PASS, FAIL or UNKNOWN, and every UNKNOWN says who must confirm it.
+3. [brokerage/relevance.py](brokerage/relevance.py) and [brokerage/ranking.py](brokerage/ranking.py), with [data/ranking_policy.json](data/ranking_policy.json): whether a role fits is assessed separately from whether it's possible. Ranking is a written policy, not a hidden score, and the other policy's order is shown too.
+4. [tests/test_product.py](tests/test_product.py), class `BriefSection8`: the brief's required behaviours, one short test each, run against the supplied cases. Different wording reaches the same concept; a missing distance is not confirmed; unknown clearance is "needs confirmation", not "not held"; one to one vs group is a conflict, not an exclusion; Case B excludes the online role; never more than three.
+
+**Why it's built this way:** [docs/decisions/](docs/decisions/README.md) has 12 decisions, one short page each. Decisions 01–05 are the brokerage idea itself.
+
+**Where AI fits:** models suggest, rules decide. A language model is compared with the hand-written concept map on 15 held-out statements the map wasn't built from. It finds roles the map misses, and the rules still decide every recommendation ([decision 01](docs/decisions/01-rules-not-ai.md); in the app, **Behind the scenes → Models suggest, rules decide**).
+
+To try it without installing anything, open the [live demo](https://intelligent-volunteer-brokerage-fro.vercel.app/), choose **Volunteer request**, then **Find matches**. Open step 5, **When circumstances change**, to see Case B.
+
+**Safe to skip:** `frontend/`, `web/`, `api/`, `vercel.json`, `scripts/`, `.husky/` and `docs/api/`. None of them contain matching logic. The interface only displays what the engine returns.
+
+## Limits
+
+- It uses seven fictional opportunities and two supplied volunteer cases.
+- Its hand-written phrase map is small, so unfamiliar wording may be missed.
+- Its ranking policies and weights are design choices, not learned from real outcomes.
+- It does not connect to TeamKinetic, store user data, or authenticate volunteers and coordinators.
+- It has no knowledge graph or open-data feed. The data model could support both: the concept map could use SKOS, and roles could use the ODI's OpenActive format. OpenActive would need a volunteering extension. See [decision 12](docs/decisions/12-data-and-deployment.md).
+- It cannot make a referral decision. A coordinator must resolve unknown facts and decide what to do.
 
 ## Start the app
 
 You need Python 3.9 or later and Node.js 18.18 or later.
 
-Build the interface once, then start the application:
+Build the interface, then start the server:
 
 ```sh
 cd frontend
@@ -22,7 +52,7 @@ python app.py
 
 Open [http://127.0.0.1:8000](http://127.0.0.1:8000). Stop the server with **Ctrl+C**.
 
-The build serves the Next.js interface. If you skip the build, the server serves the older page in `web/` instead.
+The build serves the Next.js interface. Without it, the server uses the older page in `web/`.
 
 For interface development, run the Python server in one terminal and this in another:
 
@@ -35,61 +65,21 @@ Then open [http://localhost:3000](http://localhost:3000). The development server
 
 ## Explore the demonstration
 
-The main pages follow a volunteer's journey:
+The top bar groups pages by audience. The server creates a separate payload for each audience (decision 08).
 
-1. **Where the idea comes from:** the personal motivation, framed as a starting point rather than a claim about every volunteer.
-2. **What the volunteer wants to contribute:** the supplied Case A statement, which you can edit.
-3. **What the broker understood:** hard requirements, preferences and uncertain information, with the source of each value and controls to correct it.
-4. **How it found and checked opportunities:** roles found from what they involve, with availability, mode, distance and eligibility checked.
-5. **Recommendations:** up to three matches, shown from the volunteer's or coordinator's point of view.
-6. **What the coordinator needs to verify:** questions for the organisation and the volunteer.
-7. **When circumstances change:** Case B applied to the same journey, with the before-and-after results.
-8. **Limitations and research:** what the prototype cannot establish and what to learn before a pilot.
+**Journey** follows the volunteer's request in five steps. Results appear only after the volunteer submits it (decision 09). Before then, result pages link back to the request.
 
-The **Behind the scenes** menu contains the keyword-search comparison and inspection pages for the decision trace, evidence layers, design decisions and behaviour checks. [docs/DEMO.md](docs/DEMO.md) is the presenter's runbook.
+1. **What the volunteer wants to contribute:** the supplied Case A statement, which you can edit.
+2. **What the broker understood:** hard requirements, preferences and uncertain information, with the source of each value and controls to correct it. The volunteer can say whether they hold safeguarding clearance; only a coordinator can verify it.
+3. **How it found and checked opportunities:** roles found from what they involve, with availability, mode, distance and eligibility checked.
+4. **Recommendations:** up to three matches, built from the volunteer's payload only (plain language, no scores or ids).
+5. **When circumstances change:** Case B applied to the same journey, with the before-and-after results.
 
-## API
+**For coordinators** shows the same run without the volunteer's original words. It lists matched, possible and ruled-out roles. Select a role to see the verdict, follow-up questions and ranking reason. Only this page can mark a clearance as verified. The journey stays in this browser and is not shared (decision 08).
 
-With the server running, open [http://127.0.0.1:8000/api/docs](http://127.0.0.1:8000/api/docs) for interactive API documentation. The OpenAPI file is at [docs/api/openapi.json](docs/api/openapi.json).
+**About this prototype** explains why it exists, what it cannot do, and what to research before a pilot.
 
-| Route | Purpose |
-|---|---|
-| `POST /api/run` | Replay a journey and return results for the requested audience. |
-| `GET /api/meta` | Return the vocabulary, policies, cases, catalogue and demonstration content. |
-| `GET /api/evaluation` | Run the designed-behaviour checks. |
-| `GET /api/evaluate` | Check the outcomes stated in the demonstration scenarios. |
-
-The API documentation and Swagger UI are stored locally, so they work without a connection to an external service.
-
-## Deploy to Vercel
-
-The whole app deploys as one Vercel project from this GitHub repository: the pages, the API and the API documentation, on one URL.
-
-1. In Vercel, choose **Add New → Project** and import this repository.
-2. Leave **Root Directory** as the repository root. Everything else comes from [vercel.json](vercel.json), so leave the other settings empty.
-3. Deploy. Every push to GitHub then deploys again, with a preview URL for each branch.
-
-After the first deploy, open these to check it:
-
-- `/` the app (it opens on Case A)
-- `/api/docs` the API documentation
-- `/api/meta` raw JSON from the engine
-
-How it fits together:
-
-| Part | Locally (`python app.py`) | On Vercel |
-|---|---|---|
-| Pages | `frontend/out`, served by `app.py` | The same `frontend/out`, served as static files |
-| API | `app.py` | One Python function per route in [api/](api/), each using `app.py`'s request handler |
-| API docs | `app.py` serves `docs/api/` | Copied beside the pages by [scripts/vercel-build.sh](scripts/vercel-build.sh) |
-
-To build the Vercel output locally, run `sh scripts/vercel-build.sh`. `tests/test_deploy.py` checks that every API route has a function, and that the build puts the docs where the Swagger page looks for them.
-
-Before you share the link:
-
-- **It is public.** There is no sign-in. That is fine for the fictional data, but do not put real volunteer details into it.
-- **Hobby plan.** Vercel's free plan is for personal, non-commercial use. Use a Pro plan for anything run on TeamKinetic's behalf.
-- **Logs.** The app never logs or stores requests. Vercel records request metadata such as paths and status codes, but not request bodies.
+The **Behind the scenes** menu links to the keyword comparison, decision trace, evidence layers, design decisions and behaviour checks. **Models suggest, rules decide** compares the concept map with sentence embeddings on 15 held-out statements. It shows each method's suggestions and how the rules handle them ([decision 01](docs/decisions/01-rules-not-ai.md)). See [docs/DEMO.md](docs/DEMO.md) for the presentation guide.
 
 ## Run the checks
 
@@ -100,7 +90,7 @@ python -m unittest discover tests -v
 python evaluate.py -v
 ```
 
-The first command runs the Python test suite. The second checks the designed behaviours and the claims in the sample scenarios. These checks show that the prototype follows its rules; they do not prove real-world accuracy.
+The first command runs the Python tests. The second checks the behaviours and claims in the sample scenarios. Passing checks show the prototype follows its rules; they do not prove real-world accuracy.
 
 For frontend checks:
 
@@ -112,25 +102,32 @@ npm run build
 
 To check key browser flows, keep `python app.py` running and run `npm run check:browser` from `frontend/`.
 
-To install the repository's Git hooks, run `npm install` from the project root. The hooks run checks before commits and pushes.
-
 ## How the code is organised
 
 | Path | Purpose |
 |---|---|
 | `brokerage/` | The matching engine, split into interpretation, retrieval, checks, fit, ranking and explanations. |
-| `frontend/` | The Next.js pages and shared interface components. |
 | `data/` | The volunteer cases, opportunity listings, concepts, policies and scenarios. |
 | `tests/` | Automated checks for the engine, API and application rules. |
-| `docs/` | Architecture, design decisions, demo notes and API documentation. |
+| `docs/` | Architecture, design decisions, demo notes, deployment and API documentation. |
 | `app.py` | Local HTTP server for the interface and API. |
+| `frontend/` | The Next.js pages and shared interface components. |
 
-Read [ARCHITECTURE.md](ARCHITECTURE.md) for how the engine and interface fit together. [docs/DECISIONS.md](docs/DECISIONS.md) records why the design evolved. Presenters can use the [demo runbook](docs/DEMO.md).
+Read [ARCHITECTURE.md](ARCHITECTURE.md) for how the engine and interface fit together. [docs/decisions/](docs/decisions/README.md) explains the 12 design decisions. Use the [demo runbook](docs/DEMO.md) to present the app.
 
-## What the prototype cannot do
+## API
 
-- It uses seven fictional opportunities and two supplied volunteer cases.
-- Its phrase map is small and written by hand. Unrecognised wording may not be understood.
-- Its ranking policies and weights are design choices, not learned from real outcomes.
-- It does not connect to TeamKinetic, store user data, or authenticate volunteers and coordinators.
-- It cannot make a referral decision. A coordinator must resolve unknown facts and decide what to do.
+With the server running, open [API docs](http://127.0.0.1:8000/api/docs), or use the [deployed docs](https://intelligent-volunteer-brokerage-fro.vercel.app/api/docs). The OpenAPI file is [docs/api/openapi.json](docs/api/openapi.json). The docs are stored locally and work offline.
+
+| Route | Purpose |
+|---|---|
+| `POST /api/run` | Replay a journey and return results for the requested audience. |
+| `GET /api/meta` | Return the vocabulary, policies, cases, catalogue and demonstration content. |
+| `GET /api/evaluation` | Run the designed-behaviour checks. |
+| `GET /api/evaluate` | Check the outcomes stated in the demonstration scenarios. |
+
+## Deployment and tooling
+
+The app deploys as one Vercel project, configured in [vercel.json](vercel.json). [docs/DEPLOY.md](docs/DEPLOY.md) has the steps and what to check before sharing the link.
+
+To install the repository's Git hooks, run `npm install` from the project root. The hooks run checks before commits and pushes.

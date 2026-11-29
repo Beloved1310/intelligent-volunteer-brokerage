@@ -3,12 +3,12 @@ import { PageHeader } from "./PageHeader";
 import { PageNav } from "./PageNav";
 import { Ready } from "./Ready";
 
-/** Shared page frame with heading and journey navigation. */
-export function RoutePage({ children, run = false, title, caption }: { children: ReactNode; run?: boolean; title?: string; caption?: string }) {
+/** Shared page frame: heading, the page once it can render (see <Ready>), then previous/next. */
+export function RoutePage({ children, title, caption }: { children: ReactNode; title?: string; caption?: string }) {
   return (
     <>
       <PageHeader title={title} caption={caption} />
-      <Ready run={run}>{children}</Ready>
+      <Ready>{children}</Ready>
       <PageNav />
     </>
   );

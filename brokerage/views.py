@@ -1,17 +1,18 @@
 """Format results for volunteers, coordinators and the demo panel."""
 from __future__ import annotations
 
-from typing import Any, Dict, List
+from typing import Any, Dict, List, Optional
 
 from .decision_support import DECISION_NOTE
-from .domain import (CONFIRMED, CORRECTED, CRED_CLAIMED, CRED_NOT_HELD, CRED_VERIFIED, DERIVED,
-                     FEASIBILITY_LABELS, INFEASIBLE, INFERRED, LAYERS, MATCH_LABELS, PERIODS, RECORD,
+from .domain import (CONFIRMED, FORMAT_ONLY_REL, CORRECTED, CRED_CLAIMED, CRED_NOT_HELD, CRED_VERIFIED, DERIVED,
+                     FEASIBILITY_LABELS, INFEASIBLE, INFERRED, LAYERS, MATCH_LABELS, NOT_STATED,
+                     PERIODS, RECORD,
                      REQUIREMENT_FIELDS, UNCONFIRMED_CREDENTIALS, VERIFIED, WEEK, BrokerageResult,
                      MatchEvaluation, Opportunity, Recommendation, VolunteerNeeds, evidence_kind,
                      format_miles, lower_first, to_jsonable)
 from .concepts import is_activity, label, opportunity_concepts
 from .ranking import POLICIES, TIE_BREAKS
-from .story import design_examples, heard_view, story_view
+from .story import design_examples, format_only_reason, heard_view, not_recommended_rows, ruled_out_rows, story_view
 from .wording import FIELD_LABELS, days_text, value_text
 
 AUDIENCES = ("volunteer", "coordinator", "panel")
@@ -42,6 +43,7 @@ def interpretation_view(vol: VolunteerNeeds, include_statements: bool = True) ->
             for k in REQUIREMENT_FIELDS if vol.requirement(k).known]
     for k, f in vol.credentials.items():
         r = row(f"credential.{k}", label(k).capitalize(), f.value, str(f.value).replace("_", " "), f)
+        r["credential"] = k
         if f.value in UNCONFIRMED_CREDENTIALS:   # the volunteer spoke, but the fact is still missing
             r["kind"] = "missing"
         hard.append(r)
@@ -122,6 +124,92 @@ def volunteer_summary(vol: VolunteerNeeds) -> Dict[str, List[str]]:
                           f"will check it.")
     unsure += [f"We didn't use this part: \"{s}\"" for s in vol.unused]
     return {"understood": understood, "unsure": unsure}
+
+
+# ---- the same needs in other words ------------------------------------------------
+
+READING_LABELS = {"understood": "Understood", "missed": "Missed", "misread": "Misread"}
+NOT_HEARD = "not heard"
+_CREDENTIAL_TEXT = {CRED_VERIFIED: "verified", CRED_CLAIMED: "says they hold it",
+                    CRED_NOT_HELD: "not held", "unknown": "not sure"}
+
+
+def _fact_text(field: str, value) -> str:
+    """A case-file field's value in words, whether it came from the case file or from a reading."""
+    kind = field.partition(".")[0]
+    if kind == "preference":
+        return "wanted" if value >= 1 else "if possible"
+    if kind == "credential":
+        return _CREDENTIAL_TEXT.get(value, value)
+    return value_text(field, value)
+
+
+def _fact_label(field: str) -> str:
+    kind, _, name = field.partition(".")
+    return label(name).capitalize() if kind in ("preference", "credential") else FIELD_LABELS[field]
+
+
+def _verdict(row: Dict, heard: bool) -> str:
+    if row["agrees"] and heard:
+        return "understood"
+    if not heard:
+        return "missed"
+    # A wish heard at another strength is still heard; the strength shows in the text.
+    if row["field"].startswith("preference.") and row["case_file"] is not None:
+        return "understood"
+    return "misread"
+
+
+def _reading(vol: VolunteerNeeds, row: Optional[Dict]) -> Dict:
+    """One case-file field as this wording was read: the value in words, and the words behind it."""
+    heard = bool(row) and row["how"] != NOT_STATED and row["interpreted"] is not None
+    if not heard:
+        return {"text": NOT_HEARD, "quote": "", "how": NOT_STATED, "verdict": "missed",
+                "verdict_label": READING_LABELS["missed"]}
+    field = row["field"]
+    kind, _, name = field.partition(".")
+    if kind == "preference":
+        f = vol.preferences.get(name)
+    elif kind == "credential":
+        f = vol.credential(name)
+    else:
+        f = vol.requirement(field)
+    verdict = _verdict(row, heard)
+    return {"text": _fact_text(field, row["interpreted"]),
+            "quote": f.evidence[0].quote if f and f.evidence else "",
+            "how": row["how"], "verdict": verdict, "verdict_label": READING_LABELS[verdict]}
+
+
+def _outcome(result: BrokerageResult) -> Dict:
+    return {"recommended": [{"title": r.evaluation.opportunity.title,
+                             "status": FEASIBILITY_LABELS[r.evaluation.feasibility.status]}
+                            for r in result.recommendations],
+            "excluded": [e.opportunity.title for e in result.excluded]}
+
+
+def rephrasing_view(title: str, wordings: Dict[str, Dict]) -> Dict:
+    """Two wordings of one case, each compared field by field with the case file (decision 01).
+
+    `wordings` maps "original" and "rephrased" to {statement, result, check}, where `check` is the
+    case-file comparison for that result's needs. Rows are matched by field, not position: a
+    wording can hear a wish the other does not."""
+    by_field = {k: {r["field"]: r for r in w["check"]["rows"]} for k, w in wordings.items()}
+    fields = list(dict.fromkeys(f for rows in by_field.values() for f in rows))
+    rows = []
+    for field in fields:
+        case_value = next(r[field]["case_file"] for r in by_field.values() if field in r)
+        readings = {k: _reading(w["result"].needs, by_field[k].get(field)) for k, w in wordings.items()}
+        if case_value is None and all(r["text"] == NOT_HEARD for r in readings.values()):
+            continue
+        rows.append({"field": field, "label": _fact_label(field),
+                     "case_file": "not in the case file" if case_value is None
+                     else _fact_text(field, case_value), **readings})
+    return {"case": title, "rows": rows,
+            "wordings": {k: {"statement": w["statement"],
+                             "not_understood": w["result"].needs.unused,
+                             "outcome": _outcome(w["result"])} for k, w in wordings.items()},
+            "counts": {k: {v: sum(r[k]["verdict"] == v for r in rows) for v in READING_LABELS}
+                       for k in wordings}}
 
 
 # ---- what the record says, and what the system derived ----------------------------
@@ -238,8 +326,12 @@ def no_result_view(result: BrokerageResult):
         why.append("The volunteer has not said what kind of volunteering they would like, so "
                    "there was nothing to match against.")
     elif result.not_relevant:
-        names = ", ".join(e.opportunity.title for e in result.not_relevant)
-        why.append(f"The other opportunities ({names}) offer nothing the volunteer asked for.")
+        format_only = [e for e in result.not_relevant if e.relevance.level == FORMAT_ONLY_REL]
+        nothing = [e for e in result.not_relevant if e.relevance.level != FORMAT_ONLY_REL]
+        why += [f"{e.opportunity.title}: {format_only_reason(e)}." for e in format_only]
+        if nothing:
+            names = ", ".join(e.opportunity.title for e in nothing)
+            why.append(f"The other opportunities ({names}) offer nothing the volunteer asked for.")
     return {"message": NO_RESULT, "why": why,
             "next_step": "A coordinator can talk through whether any constraint could change, "
                          "or look for opportunities outside this list."}
@@ -247,10 +339,18 @@ def no_result_view(result: BrokerageResult):
 
 # ---- one payload per audience -----------------------------------------------------
 
+# The practical checks a volunteer sees, in their words (decision 08). Eligibility is the coordinator's.
+VOLUNTEER_CHECKS = {"availability": "Time", "mode": "Mode", "distance": "Distance"}
+
+
 def _volunteer_rec(r: Recommendation) -> Dict:
     x = r.explanation
-    return {"match_level": x.match_label, "title": r.evaluation.opportunity.title,
+    by_name = {c.name: c for c in r.evaluation.checks}
+    return {"rank": r.rank, "match_level": x.match_label, "title": r.evaluation.opportunity.title,
+            "fit": x.fit_label, "status": x.status_label,
             "why": x.why, "when_where": x.when_where,
+            "checks": [{"name": words, "result": by_name[n].status, "detail": by_name[n].detail}
+                       for n, words in VOLUNTEER_CHECKS.items() if n in by_name],
             "confirmation": "Confirmed" if x.confirmation == FEASIBILITY_LABELS[CONFIRMED]
             else "To be confirmed by a coordinator",
             "heading": x.volunteer_heading, "next_step": x.next_step}
@@ -261,6 +361,7 @@ def _coordinator_rec(r: Recommendation) -> Dict:
     return {"id": e.opportunity.id, "rank": r.rank, "title": e.opportunity.title,
             "match_level": e.match_level, "match_label": r.explanation.match_label,
             "confirmation": r.explanation.confirmation, "headline": r.explanation.headline,
+            "fit": r.explanation.fit_label, "status": r.explanation.status_label,
             "relevance": e.relevance.level, "brief": to_jsonable(r.brief),
             "volunteer_sees": _volunteer_rec(r)}
 
@@ -295,6 +396,9 @@ def present(result: BrokerageResult, audience: str = "panel") -> Dict:
         "excluded": [_excluded(e) for e in result.excluded],
         "not_relevant": [_not_relevant(e) for e in result.not_relevant],
         "no_result": no_result_view(result),
+        # The coordinator's "possible" and "ruled out" (infeasible) lists, the same rows the story shows (decision 08).
+        "feasible_not_recommended": not_recommended_rows(result),
+        "infeasible": ruled_out_rows(result),
     }
     if audience == "coordinator":
         return base

@@ -1,5 +1,5 @@
 // Network calls go through app.py to BrokerageService; no matching happens here.
-import type { Action, Evaluation, Meta, Views } from "./types";
+import type { Action, Evaluation, HeldoutComparison, Meta, Views } from "./types";
 
 /** Maximum time to wait for an engine response. */
 const TIMEOUT_MS = 20_000;
@@ -44,10 +44,26 @@ async function request<T>(path: string, body?: unknown): Promise<T> {
   return json as T;
 }
 
-export const getMeta = () => request<Meta>("/api/meta");
+/** The payload shape this page was built for; must equal API_VERSION in brokerage/service.py. */
+export const API_VERSION = 4;
+
+/** Load the reference data, and refuse a server whose payloads don't match this page. */
+export async function getMeta(): Promise<Meta> {
+  const meta = await request<Meta>("/api/meta");
+  if (meta.api_version !== API_VERSION) {
+    const which = (meta.api_version ?? 0) < API_VERSION ? "older" : "newer";
+    throw new ApiError(`The broker server is running ${which} code than this page. ` +
+      "Restart it (stop `python app.py` and start it again), then reload.");
+  }
+  return meta;
+}
 
 export const getEvaluation = () => request<Evaluation>("/api/evaluation");
 
-/** Replay the whole journey; the server returns each audience's payload shaped separately. */
+/** Concept map versus a language model on held-out text (decision 01). Static: computed from stored vectors. */
+export const getHeldout = () => request<HeldoutComparison>("/api/heldout");
+
+/** Replay the whole journey once; the server shapes each audience's payload separately, and each
+ *  screen reads only its own: the volunteer's, the coordinator's, or the panel's (decision 08). */
 export const runJourney = (steps: Action[], policy: string) =>
-  request<Views>("/api/run", { steps, policy, audiences: ["panel"] });
+  request<Views>("/api/run", { steps, policy, audiences: ["volunteer", "coordinator", "panel"] });

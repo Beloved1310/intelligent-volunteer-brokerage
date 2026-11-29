@@ -1,0 +1,45 @@
+# 01 · Rules, not AI: every match can be traced
+
+## Context
+
+Coordinators need to trace each referral. Reviewers also need to change inputs and see why results change.
+
+## Decision
+
+- Interpretation and matching use Python's standard library. The app makes no model calls and needs no API keys. One language model run was done offline; its saved output is used for comparison only.
+- The **concept map** (`data/concepts.json`) links different phrases to one concept. For example, “individually” and “one to one” map to *one to one support*. Each match records the words that triggered it.
+- A small stemmer groups related words, so matching is not limited to exact keywords.
+- The system scans role titles and activity text, not schedules or locations. It does not mistake “online” for “digital support”.
+- The prototype has no chatbot, sign-in, payments, TeamKinetic integration or knowledge graph. These are outside the matching demonstration.
+
+## Models suggest, rules decide: shown on held-out text
+
+The concept map was written using the seven sample listings, so those listings cannot fairly test it. The project owner wrote 15 volunteer statements and eight listings without using the map's phrases. They are stored in `data/heldout/`. An open sentence-embedding model (all-MiniLM-L6-v2) encoded them once, offline. The app compares the concept map with an embedding retriever through the same `Retriever` interface (*Behind the scenes → Models suggest, rules decide*). Both methods suggest roles; the same rules assess them.
+
+Current results:
+- **The concept map finds about half the relevant roles** (51% recall). It finds none for three volunteers whose wording is absent from the map.
+- **The model finds 12 roles the map missed** (57% recall, 62% precision). It always suggests its three closest roles.
+- **The rules rejected all eight model suggestions with no evidence of fit** and stopped others that failed a check. A model suggestion cannot become a recommendation on its own.
+- **The comparison found two faults in the rules.** Seven unsuitable roles appeared across both methods because the system missed negation or matched format and audience instead of the activity.
+- **The activity requirement fixed the second fault** (decision 04). Unsuitable recommendations fell from seven to one. Concept map precision rose from 54% to 78%; model suggestions rose from 87% to 100% relevant. The remaining error involves negation.
+
+The model may help retrieve roles, but the rules still need better negation handling. Results are recalculated on each call; `tests/test_heldout.py` checks the summary. The assistant drafted the answer key, which the project owner still needs to review.
+
+## Alternatives
+
+- **An LLM to interpret and match.** Fluent, but not deterministic, hard to audit, and able to invent facts. That is the opposite of what a referral needs.
+- **Embeddings.** Better recall, but opaque, and they need a dependency.
+
+## Consequences
+
+- The map only recognises listed phrases. It marks unfamiliar wording as “not understood” instead of guessing.
+- The Limits page shows this on one example: Case A reworded in everyday words (`rephrased` in `data/case_a.json`), read by the same rules and compared with the case file field by field. Some of the new wording is understood ("individually", "after work", "DBS"). Some is missed ("remotely", "a 10 minute drive"), and each missed fact becomes a check. Some is misread: "Monday to Friday" is read as only Monday and Friday, and nothing flags it, so a person still reads what was heard. The comparison is computed on each call, so it changes if the rules change.
+- Every result can be traced to a rule and its evidence. The same input always gives the same result.
+
+## In the code
+
+`brokerage/concepts.py` (stemming, `ConceptMap`), `brokerage/interpret.py`, `data/concepts.json`. The reworded case: `BrokerageService.rephrasing` and `views.rephrasing_view`, shown by `frontend/src/features/limits/RephrasingView.tsx`. The held-out comparison: `brokerage/embeddings.py` (the retriever over stored vectors), `brokerage/heldout.py`, `scripts/embed_heldout.py` (the one offline run), `data/heldout/`.
+
+## Revisit when
+
+There is enough real listing text to learn from. Even then, a model should only suggest phrases for a person to approve. Rules make the decisions.

@@ -1,11 +1,12 @@
 "use client";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { routeFor } from "@/lib/routes";
 import { useBroker, useJourney } from "@/state/BrokerProvider";
 
 /** A slim reminder of where the journey stands, with undo and start over. */
 export function JourneyBar() {
-  const { busy, undo, startCaseA, meta } = useBroker();
+  const { busy, undo, startOver, meta } = useBroker();
+  const router = useRouter();
   const journey = useJourney();
   const route = routeFor(usePathname());
   const last = journey[journey.length - 1];
@@ -18,7 +19,7 @@ export function JourneyBar() {
       </p>
       <div className="journey-actions">
         <button className="link" onClick={() => void undo()} disabled={busy || journey.length < 2}>Undo</button>
-        <button className="link" onClick={() => void startCaseA()} disabled={busy}>Start over</button>
+        <button className="link" onClick={() => { startOver(); router.push("/input"); }}>Start over</button>
       </div>
     </div>
   );

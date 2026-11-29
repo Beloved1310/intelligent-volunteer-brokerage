@@ -5,7 +5,8 @@ const TONES: Record<string, string> = {
   PASS: "pass", FAIL: "fail", UNKNOWN: "unknown", "NONE LISTED": "notlisted", VERIFIED: "pass",
   Confirmed: "pass", "Needs confirmation": "unknown", Excluded: "fail", "Not relevant": "nofit",
   CONFIRMED: "pass", "NEEDS CONFIRMATION": "unknown", EXCLUDED: "fail",
-  "Strong fit": "strong", "Partial fit": "partial", "No preference match": "nofit",
+  "Strong fit": "strong", "Partial fit": "partial", "No preference match": "nofit", "Matches how, not what": "nofit",
+  Understood: "pass", Missed: "unknown", Misread: "fail",
 };
 
 export const toneOf = (label: string) => TONES[label] ?? "";
@@ -22,7 +23,7 @@ export const STATUS_SYMBOL: Record<string, string> = { PASS: "✓", FAIL: "×", 
 
 /** How each credential status reads in a control. The statuses themselves come from /api/meta. */
 const CREDENTIAL_WORDS: Record<string, string> = {
-  unknown: "unknown", claimed: "says they hold it", verified: "verified", not_held: "not held",
+  unknown: "not sure", claimed: "says they hold it", verified: "Verified", not_held: "not held",
 };
 export const credentialWords = (status: string) => CREDENTIAL_WORDS[status] ?? status.replace(/_/g, " ");
 
@@ -35,6 +36,12 @@ export function describeValue(v: unknown): string {
 }
 
 export const capitalise = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+
+/** Text from the engine as a sentence: a full stop is added only if it doesn't end in one. */
+export function asSentence(s: string): string {
+  const text = s.trim();
+  return [".", "!", "?"].some((end) => text.endsWith(end)) ? text : `${text}.`;
+}
 
 export const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
 

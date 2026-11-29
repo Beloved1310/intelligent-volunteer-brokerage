@@ -15,6 +15,10 @@ from .paths import DATA
 
 DEFAULT_CONCEPTS = DATA / "concepts.json"
 
+# Concept kinds (data/concepts.json "kind"; activity when absent).
+ACTIVITY, FORMAT, AUDIENCE = "activity", "format", "audience"
+CONCEPT_KINDS = (ACTIVITY, FORMAT, AUDIENCE)
+
 
 # ---- stems ----------------------------------------------------------------
 
@@ -52,10 +56,20 @@ _LABELS: Dict[str, str] = {}   # every loaded map registers its labels, for expl
 
 
 class ConceptMap:
-    """A concept map loaded from data. Matching rules live here; vocabulary lives in the file."""
+    """A concept map loaded from data. Matching rules live here; vocabulary lives in the file.
+
+    The file is a small controlled vocabulary, so it maps directly onto a SKOS concept scheme:
+    concepts to skos:Concept, phrases to skos:altLabel. A shared vocabulary such as the OpenActive
+    Activity List could load here instead (docs/decisions/12-data-and-deployment.md).
+    """
 
     def __init__(self, data: dict):
         self.concepts: Dict[str, dict] = _strip_notes(data["concepts"])
+        # What each concept describes: the work itself, how it is done, or who it is for.
+        self.kinds: Dict[str, str] = {c: spec.get("kind", ACTIVITY) for c, spec in self.concepts.items()}
+        unknown = {c: k for c, k in self.kinds.items() if k not in CONCEPT_KINDS}
+        if unknown:
+            raise ValueError(f"Unknown concept kind {unknown}; choose from {list(CONCEPT_KINDS)}")
         self.mode_preferences: Dict[str, dict] = _strip_notes(data.get("mode_preferences", {}))
         self.conflicts: Dict[str, str] = _strip_notes(data.get("conflicts", {}))
         self.requirement_terms: Dict[str, str] = _strip_notes(data.get("requirement_terms", {}))
@@ -90,7 +104,12 @@ class ConceptMap:
         return self.find(opp.involves + ". " + opp.title)
 
     def is_activity(self, concept: str) -> bool:
+        """Part of the concept map, so it can link a volunteer to a role (any kind)."""
         return concept in self.concepts
+
+    def names_the_work(self, concept: str) -> bool:
+        """Describes what the work is (an activity), not how it is done or who it is for."""
+        return self.kinds.get(concept) == ACTIVITY
 
     def label(self, concept: str) -> str:
         if concept in self.mode_preferences:

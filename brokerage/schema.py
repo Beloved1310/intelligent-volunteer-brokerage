@@ -1,7 +1,7 @@
-"""Data-file validation against the JSON Schemas in data/schemas/ (D-80).
+"""Data-file validation against the JSON Schemas in data/schemas/ (decision 12).
 
 The schemas are standard JSON Schema (draft 2020-12), so an editor can check a file as it
-is typed. The validator here is standard library only (D-1) and implements just the
+is typed. The validator here is standard library only (decision 01) and implements just the
 keywords the schemas use. A schema that uses any other keyword is refused when it is
 loaded: an ignored keyword would be a check that silently passes.
 
@@ -39,7 +39,7 @@ TYPES = {
 
 class SchemaError(ValueError):
     """A data file does not match its schema. A ValueError, so callers that already turn
-    bad input into a clear message (D-78) handle it unchanged."""
+    bad input into a clear message (decision 11) handle it unchanged."""
 
     def __init__(self, source: str, problems: List[str]):
         self.source, self.problems = source, problems

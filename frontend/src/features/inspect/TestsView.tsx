@@ -5,6 +5,7 @@ import { BulletList } from "@/components/ui/BulletList";
 import { useBroker } from "@/state/BrokerProvider";
 import { SimpleTable } from "./SimpleTable";
 
+/** Runs data/evaluation_tests.json, which brings its own inputs; the page caption says so. */
 export function TestsView() {
   const { evaluation, loadEvaluation } = useBroker();
   const [running, setRunning] = useState(false);

@@ -4,7 +4,7 @@ import type { PolicyAlternative } from "@/lib/types";
 import { More } from "@/components/ui/More";
 import { useBroker, useMeta } from "@/state/BrokerProvider";
 
-/** The ranking rule, and what every other rule would have recommended (D-71). */
+/** The ranking rule, and what every other rule would have recommended (decision 06). */
 export function PolicyPanel({ current, alternative }: { current: string; alternative: PolicyAlternative }) {
   const meta = useMeta();
   const { push, busy } = useBroker();

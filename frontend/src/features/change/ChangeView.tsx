@@ -1,4 +1,5 @@
 "use client";
+import Link from "next/link";
 import { describe } from "@/lib/actions";
 import type { PanelStep, RankedRow } from "@/lib/types";
 import { Badge } from "@/components/ui/Badge";
@@ -20,10 +21,6 @@ function Transition({ step }: { step: PanelStep }) {
   // List unresolved checks for each role.
   const incomplete = story.reasoning.filter((r) => r.unknowns.length).map((r) => `${r.title}: ${r.unknowns.join(" ")}`);
   // These are already complete coordinator instructions.
-  const next = story.recommendations.flatMap((r) => [
-    ...r.check_with_organisation.map((x) => `${r.title} (organisation): ${x}`),
-    ...r.ask_the_volunteer.map((x) => `${r.title} (volunteer): ${x}`),
-  ]);
   return (
     <>
       <div className="before-after">
@@ -34,7 +31,7 @@ function Transition({ step }: { step: PanelStep }) {
       <More label="More details">
         <p className="label">Checks that flipped</p><BulletList items={flipped} />
         <p className="label">Still unknown</p><BulletList items={incomplete} empty="Nothing." />
-        <p className="label">Coordinator&apos;s next steps</p><BulletList items={next} empty="Nothing to confirm." />
+        <p className="hint">What to confirm, and who to ask, is under <Link href="/coordinator">For coordinators</Link>.</p>
       </More>
     </>
   );
@@ -42,7 +39,7 @@ function Transition({ step }: { step: PanelStep }) {
 
 export function ChangeView() {
   const meta = useMeta();
-  const { push, startCaseA, busy } = useBroker();
+  const { push, run, busy } = useBroker();
   const journey = useJourney();
   const caseB = meta.cases.B.statement;
   const applied = journey.find((s) => s.action === "describe" && s.detail.statement === caseB);
@@ -52,7 +49,7 @@ export function ChangeView() {
       {applied ? (
         <>
           <Transition step={applied} />
-          <button className="btn ghost" disabled={busy} onClick={() => void startCaseA()}>Go back to Case A</button>
+          <button className="btn ghost" disabled={busy} onClick={() => void run([describe(meta.cases.A.statement)])}>Go back to Case A</button>
         </>
       ) : (
         <button className="btn primary large" disabled={busy} onClick={() => void push(describe(caseB))}>Apply this change</button>

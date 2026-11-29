@@ -2,6 +2,8 @@
   "$schema": "./schemas/case.schema.json",
   "case": "A · Online or in person",
   "statement": "I'd like to help people one to one, ideally using the digital support skills I already have. I can only volunteer on weekday evenings. Online is fine, but I can't travel more than three miles. I don't know if my safeguarding clearance is valid for a new role.",
+  "rephrased": "I'd love to support someone individually, preferably helping them with computers. I'm only free after work, Monday to Friday. Happy to do it remotely. I don't want to go further than a 10 minute drive. My DBS might be out of date.",
+  "_rephrased": "The same needs in everyday words, to show how far the rules reach. The fields below describe both. The Limits page compares the two readings.",
   "requirements": {
     "_note": "Hard constraints. A role that fails any of these is excluded before ranking.",
     "days": ["Mon", "Tue", "Wed", "Thu", "Fri"],

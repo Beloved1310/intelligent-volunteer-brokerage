@@ -1,4 +1,4 @@
-"""Vercel Function for GET /api/meta (D-86).
+"""Vercel Function for GET /api/meta (decision 12).
 
 Vercel serves each api/*.py file at its own path and calls its `handler` class. The class is
 app.py's Handler, so validation, the body limit and the no-logging rule live in one place.

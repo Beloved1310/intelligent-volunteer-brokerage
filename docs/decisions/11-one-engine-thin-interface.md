@@ -1,0 +1,26 @@
+# 11 · One Python engine; the interface holds no matching logic
+
+## Context
+
+Rules duplicated across the engine and interface can drift. An earlier audit found the page deciding when to offer “verify clearance” by matching text.
+
+## Decision
+
+- **One engine:** Matching, checks, ranking and explanations live in `brokerage/`.
+- **One entry point:** The interface uses `BrokerageService` and four HTTP routes. The server supplies page data and control options using stable IDs.
+- **One interface:** Next.js renders a route for each journey step. The Python server serves its static export.
+- **Validate input:** The API rejects invalid input with a clear error. The page also rejects an incompatible payload version.
+- **Organise by task:** Each engine module handles one pipeline stage.
+- **Check the boundaries:** Tests verify allowed imports, keep matching logic out of the frontend, and ensure network calls come from one file.
+
+## Alternatives
+
+- **Move the engine to TypeScript, or add a Next.js server in front of Python.** Either would duplicate the rules or add a second place for logic to leak.
+
+## Consequences
+
+- Build the interface with Node. Run the engine and its tests with Python.
+
+## In the code
+
+`brokerage/service.py`, `app.py`, `frontend/src/lib/api.ts`, `tests/test_nfr.py` (`NFR5_SeparationOfConcerns`).

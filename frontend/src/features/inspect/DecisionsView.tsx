@@ -14,7 +14,7 @@ export function DecisionsView() {
           <p>{d.rule}</p>
           <FieldLabel>In this run</FieldLabel>
           <BulletList items={examples[d.id]} />
-          <p className="hint">Decision log: {d.refs.join(", ")}</p>
+          <p className="hint">Core decision: {d.refs.join(", ")}</p>
         </details>
       ))}
     </>

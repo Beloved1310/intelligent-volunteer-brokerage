@@ -4,7 +4,7 @@
     "title": "Volunteer Broker API",
     "version": "1.0.0",
     "summary": "The engine behind the web application: interpret, check, rank and explain.",
-    "description": "The web application talks to the engine only through this API (D-42). It is local, stateless and unauthenticated: a demonstration on fictional data, not a production service.\n\n**How a journey works.** The server keeps no session. The page sends the whole journey so far (a list of actions) with every request, and the engine replays it from the start. The same actions always give the same result.\n\n**Audiences.** One replay can be shaped for the `volunteer` (plain language; no scores, ids or field names), the `coordinator` (checks, evidence and what to confirm), or the `panel` (everything, plus the decision trace and evidence layers). Each payload is built separately, so it contains only what that audience should see (NFR12, NFR13).\n\n**Errors.** A malformed request is refused before any work is done, with `400` and an `error` message that names the problem and the valid choices. Nothing is silently dropped or coerced (D-78).\n\n**Privacy.** Requests carry volunteer statements, so the server never logs them and stores nothing.",
+    "description": "The web application talks to the engine only through this API (decision 11). It is local, stateless and unauthenticated: a demonstration on fictional data, not a production service.\n\n**How a journey works.** The server keeps no session. The page sends the whole journey so far (a list of actions) with every request, and the engine replays it from the start. The same actions always give the same result.\n\n**Audiences.** One replay can be shaped for the `volunteer` (plain language; no scores, ids or field names), the `coordinator` (checks, evidence and what to confirm), or the `panel` (everything, plus the decision trace and evidence layers). Each payload is built separately, so it contains only what that audience should see (NFR12, NFR13).\n\n**Errors.** A malformed request is refused before any work is done, with `400` and an `error` message that names the problem and the valid choices. Nothing is silently dropped or coerced (decision 11).\n\n**Privacy.** Requests carry volunteer statements, so the server never logs them and stores nothing.",
     "license": {
       "name": "Demonstration only"
     }
@@ -12,7 +12,11 @@
   "servers": [
     {
       "url": "/",
-      "description": "This server (python app.py)"
+      "description": "This server (python app.py, or the Vercel deployment serving this page)"
+    },
+    {
+      "url": "https://intelligent-volunteer-brokerage-fro.vercel.app",
+      "description": "Production deployment on Vercel"
     }
   ],
   "tags": [
@@ -283,6 +287,28 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ScenarioClaims"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/heldout": {
+      "get": {
+        "tags": [
+          "Evaluation"
+        ],
+        "operationId": "getHeldoutComparison",
+        "summary": "Concept map versus a language model on held-out text",
+        "description": "Fifteen held-out volunteer statements and eight held-out listings, written without the concept map's wording. Each retriever proposes roles; the same rules then decide. For every proposal it reports what the rules did with it. The model's vectors were computed offline; no model runs on the server.",
+        "responses": {
+          "200": {
+            "description": "The comparison.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HeldoutComparison"
                 }
               }
             }
@@ -647,6 +673,7 @@
       "Meta": {
         "type": "object",
         "required": [
+          "api_version",
           "audiences",
           "policies",
           "default_policy",
@@ -657,9 +684,15 @@
           "guide",
           "facts",
           "cases",
-          "scenarios"
+          "scenarios",
+          "rephrasing"
         ],
         "properties": {
+          "api_version": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "The payload shape this server produces. The interface refuses a server whose version differs from the one it was built for."
+          },
           "audiences": {
             "type": "array",
             "items": {
@@ -713,7 +746,8 @@
               "days",
               "periods",
               "credential_statuses",
-              "hedged_weight"
+              "hedged_weight",
+              "self_reported_credential_statuses"
             ],
             "properties": {
               "days": {
@@ -758,6 +792,18 @@
               "hedged_weight": {
                 "type": "number",
                 "description": "The weight of a wish hedged with \"ideally\" or \"if possible\"; a plain wish weighs 1."
+              },
+              "self_reported_credential_statuses": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "enum": [
+                    "claimed",
+                    "not_held",
+                    "unknown"
+                  ]
+                },
+                "description": "What a volunteer may say about a credential. Only a coordinator can record it as verified (verify_credential)."
               }
             }
           },
@@ -803,6 +849,240 @@
                 "title",
                 "steps"
               ]
+            }
+          },
+          "rephrasing": {
+            "type": "object",
+            "required": [
+              "case",
+              "rows",
+              "wordings",
+              "counts"
+            ],
+            "description": "Case A read in its own words and in other words (data/case_a.json → rephrased), each reading compared with the case file field by field: how far the rules reach and where they stop. Computed by the engine on every call.",
+            "properties": {
+              "case": {
+                "type": "string"
+              },
+              "rows": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "required": [
+                    "field",
+                    "label",
+                    "case_file",
+                    "original",
+                    "rephrased"
+                  ],
+                  "properties": {
+                    "field": {
+                      "type": "string"
+                    },
+                    "label": {
+                      "type": "string"
+                    },
+                    "case_file": {
+                      "type": "string"
+                    },
+                    "original": {
+                      "type": "object",
+                      "required": [
+                        "text",
+                        "quote",
+                        "how",
+                        "verdict",
+                        "verdict_label"
+                      ],
+                      "properties": {
+                        "text": {
+                          "type": "string",
+                          "description": "The value in words, or \"not heard\"."
+                        },
+                        "quote": {
+                          "type": "string",
+                          "description": "The words the value was read from; empty if not heard."
+                        },
+                        "how": {
+                          "type": "string",
+                          "description": "stated, inferred or not_stated."
+                        },
+                        "verdict": {
+                          "type": "string",
+                          "enum": [
+                            "understood",
+                            "missed",
+                            "misread"
+                          ]
+                        },
+                        "verdict_label": {
+                          "type": "string"
+                        }
+                      }
+                    },
+                    "rephrased": {
+                      "type": "object",
+                      "required": [
+                        "text",
+                        "quote",
+                        "how",
+                        "verdict",
+                        "verdict_label"
+                      ],
+                      "properties": {
+                        "text": {
+                          "type": "string",
+                          "description": "The value in words, or \"not heard\"."
+                        },
+                        "quote": {
+                          "type": "string",
+                          "description": "The words the value was read from; empty if not heard."
+                        },
+                        "how": {
+                          "type": "string",
+                          "description": "stated, inferred or not_stated."
+                        },
+                        "verdict": {
+                          "type": "string",
+                          "enum": [
+                            "understood",
+                            "missed",
+                            "misread"
+                          ]
+                        },
+                        "verdict_label": {
+                          "type": "string"
+                        }
+                      }
+                    }
+                  }
+                }
+              },
+              "wordings": {
+                "type": "object",
+                "required": [
+                  "original",
+                  "rephrased"
+                ],
+                "properties": {
+                  "original": {
+                    "type": "object",
+                    "required": [
+                      "statement",
+                      "not_understood",
+                      "outcome"
+                    ],
+                    "properties": {
+                      "statement": {
+                        "type": "string"
+                      },
+                      "not_understood": {
+                        "type": "array",
+                        "items": {
+                          "type": "string"
+                        },
+                        "description": "Sentences the rules could not use."
+                      },
+                      "outcome": {
+                        "type": "object",
+                        "required": [
+                          "recommended",
+                          "excluded"
+                        ],
+                        "properties": {
+                          "recommended": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "required": [
+                                "title",
+                                "status"
+                              ],
+                              "properties": {
+                                "title": {
+                                  "type": "string"
+                                },
+                                "status": {
+                                  "type": "string"
+                                }
+                              }
+                            }
+                          },
+                          "excluded": {
+                            "type": "array",
+                            "items": {
+                              "type": "string"
+                            }
+                          }
+                        }
+                      }
+                    }
+                  },
+                  "rephrased": {
+                    "type": "object",
+                    "required": [
+                      "statement",
+                      "not_understood",
+                      "outcome"
+                    ],
+                    "properties": {
+                      "statement": {
+                        "type": "string"
+                      },
+                      "not_understood": {
+                        "type": "array",
+                        "items": {
+                          "type": "string"
+                        },
+                        "description": "Sentences the rules could not use."
+                      },
+                      "outcome": {
+                        "type": "object",
+                        "required": [
+                          "recommended",
+                          "excluded"
+                        ],
+                        "properties": {
+                          "recommended": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "required": [
+                                "title",
+                                "status"
+                              ],
+                              "properties": {
+                                "title": {
+                                  "type": "string"
+                                },
+                                "status": {
+                                  "type": "string"
+                                }
+                              }
+                            }
+                          },
+                          "excluded": {
+                            "type": "array",
+                            "items": {
+                              "type": "string"
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              },
+              "counts": {
+                "type": "object",
+                "additionalProperties": {
+                  "type": "object",
+                  "additionalProperties": {
+                    "type": "integer",
+                    "minimum": 0
+                  }
+                }
+              }
             }
           }
         }
@@ -892,6 +1172,67 @@
                 "ok"
               ]
             }
+          }
+        }
+      },
+      "HeldoutComparison": {
+        "type": "object",
+        "required": [
+          "model",
+          "top_k",
+          "volunteers",
+          "listings",
+          "summary",
+          "rows",
+          "finding",
+          "about"
+        ],
+        "properties": {
+          "model": {
+            "type": "string",
+            "description": "The sentence-embedding model the vectors came from."
+          },
+          "top_k": {
+            "type": "integer",
+            "description": "How many roles the model proposes, fixed before any result was seen."
+          },
+          "volunteers": {
+            "type": "integer"
+          },
+          "listings": {
+            "type": "integer"
+          },
+          "summary": {
+            "type": "object",
+            "description": "Per retriever: recall, precision, and what happened to wrong proposals.",
+            "additionalProperties": {
+              "type": "object",
+              "required": [
+                "label",
+                "recall",
+                "precision",
+                "wrong_recommended"
+              ]
+            }
+          },
+          "rows": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "id",
+                "text",
+                "relevant",
+                "methods",
+                "model_only"
+              ]
+            }
+          },
+          "finding": {
+            "type": "string"
+          },
+          "about": {
+            "type": "string"
           }
         }
       }

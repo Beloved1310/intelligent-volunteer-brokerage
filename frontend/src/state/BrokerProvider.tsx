@@ -4,8 +4,7 @@
 // New actions extend `intended`. Only the newest response wins; failures restore `confirmed`.
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { getEvaluation, getMeta, runJourney } from "@/lib/api";
-import { describe } from "@/lib/actions";
-import type { Action, Evaluation, Meta, PanelStep, Views } from "@/lib/types";
+import type { Action, CoordinatorStep, Evaluation, Meta, PanelStep, VolunteerStep, Views } from "@/lib/types";
 
 interface BrokerState {
   meta: Meta | null;
@@ -19,7 +18,8 @@ interface BrokerState {
   /** Add one action to the journey and rerun. */
   push: (action: Action) => Promise<boolean>;
   undo: () => Promise<boolean>;
-  startCaseA: () => Promise<boolean>;
+  /** Empty the journey: no request, no results, anything in flight discarded (decision 09). */
+  startOver: () => void;
   /** Try again after a failure: reload /api/meta if it never arrived, else rerun the journey. */
   retry: () => Promise<void>;
   clearError: () => void;
@@ -43,7 +43,6 @@ export function BrokerProvider({ children }: { children: ReactNode }) {
   const confirmed = useRef<Action[]>([]);
   const intended = useRef<Action[]>([]);
   const evaluationRequest = useRef<Promise<boolean> | null>(null);
-
   const run = useCallback(async (next: Action[]): Promise<boolean> => {
     if (!meta) return false;
     const id = ++latestRequest.current;
@@ -75,8 +74,16 @@ export function BrokerProvider({ children }: { children: ReactNode }) {
     return current.length > 1 ? run(current.slice(0, -1)) : false;
   }, [run]);
 
-  const startCaseA = useCallback(
-    async () => (meta ? run([describe(meta.cases.A.statement)]) : false), [meta, run]);
+  // Back to before any request. A run still in flight is discarded: its id is no longer the latest.
+  const startOver = useCallback(() => {
+    latestRequest.current += 1;
+    confirmed.current = [];
+    intended.current = [];
+    setViews(null);
+    setSteps([]);
+    setBusy(false);
+    setError("");
+  }, []);
 
   const loadMeta = useCallback(async () => {
     try {
@@ -91,8 +98,7 @@ export function BrokerProvider({ children }: { children: ReactNode }) {
     setError("");
     if (!meta) await loadMeta();
     else if (confirmed.current.length) await run(confirmed.current);
-    else await startCaseA();
-  }, [meta, loadMeta, run, startCaseA]);
+  }, [meta, loadMeta, run]);
 
   const loadEvaluation = useCallback(() => {
     if (evaluation) return Promise.resolve(true);
@@ -113,18 +119,12 @@ export function BrokerProvider({ children }: { children: ReactNode }) {
     void loadMeta();
   }, [loadMeta]);
 
-  // Open on Case A, already run. Only once: after a failure, `retry` takes over.
-  const opened = useRef(false);
-  useEffect(() => {
-    if (!meta || opened.current) return;
-    opened.current = true;
-    void startCaseA();
-  }, [meta, startCaseA]);
+  // Nothing runs until the volunteer sends a request (decision 09): every result follows from an input.
 
   const value = useMemo<BrokerState>(() => ({
-    meta, views, steps, busy, error, run, push, undo, startCaseA, retry, clearError,
+    meta, views, steps, busy, error, run, push, undo, startOver, retry, clearError,
     evaluation, loadEvaluation,
-  }), [meta, views, steps, busy, error, run, push, undo, startCaseA, retry, clearError, evaluation, loadEvaluation]);
+  }), [meta, views, steps, busy, error, run, push, undo, startOver, retry, clearError, evaluation, loadEvaluation]);
 
   return <BrokerContext.Provider value={value}>{children}</BrokerContext.Provider>;
 }
@@ -142,11 +142,24 @@ export function useMeta(): Meta {
   return meta;
 }
 
-/** The latest step of the journey, for components rendered inside <Ready run>. */
-export function useLatestStep(): PanelStep {
-  const steps = useBroker().views?.panel.steps;
-  if (!steps?.length) throw new Error("useLatestStep used before the first run");
+function latest<T>(steps: T[] | undefined, hook: string): T {
+  if (!steps?.length) throw new Error(`${hook} used before the first run`);
   return steps[steps.length - 1];
+}
+
+/** The latest step for the panel (the demonstration and inspection pages), inside <Ready run>. */
+export function useLatestStep(): PanelStep {
+  return latest(useBroker().views?.panel.steps, "useLatestStep");
+}
+
+/** The latest step as the volunteer sees it: plain language only (NFR13). */
+export function useVolunteerStep(): VolunteerStep {
+  return latest(useBroker().views?.volunteer.steps, "useVolunteerStep");
+}
+
+/** The latest step as the coordinator sees it: never the volunteer's own words (NFR12). */
+export function useCoordinatorStep(): CoordinatorStep {
+  return latest(useBroker().views?.coordinator.steps, "useCoordinatorStep");
 }
 
 /** Every step of the journey, as the engine returned it. */

@@ -1,0 +1,84 @@
+{
+  "_about": "Which held-out roles suit each held-out volunteer, judged on the kind of activity only. Format (one to one or a group), time, place and checks are left out: those are the rules' job, and scoring them here would test the checks, not retrieval. A volunteer who names no activity (h11, h13) counts every role. Drafted by the assistant from the owner's statements; NOT yet reviewed by the owner. Review it before quoting the numbers, and ideally have a second person label it independently.",
+  "relevant": {
+    "h01": [
+      "online_support_companion",
+      "digital_drop_in_helper",
+      "mobile_phone_workshop_assistant",
+      "online_form_support"
+    ],
+    "h02": [
+      "homework_helper"
+    ],
+    "h03": [
+      "english_conversation_volunteer"
+    ],
+    "h04": [
+      "community_supplies_team"
+    ],
+    "h05": [
+      "online_support_companion",
+      "digital_drop_in_helper",
+      "mobile_phone_workshop_assistant",
+      "online_form_support"
+    ],
+    "h06": [
+      "community_welcome_volunteer"
+    ],
+    "h07": [
+      "online_support_companion",
+      "digital_drop_in_helper",
+      "online_form_support"
+    ],
+    "h08": [
+      "homework_helper"
+    ],
+    "h09": [
+      "online_support_companion",
+      "digital_drop_in_helper",
+      "mobile_phone_workshop_assistant",
+      "online_form_support"
+    ],
+    "h10": [
+      "online_support_companion",
+      "homework_helper",
+      "english_conversation_volunteer"
+    ],
+    "h11": [
+      "online_support_companion",
+      "homework_helper",
+      "community_welcome_volunteer",
+      "digital_drop_in_helper",
+      "mobile_phone_workshop_assistant",
+      "community_supplies_team",
+      "english_conversation_volunteer",
+      "online_form_support"
+    ],
+    "h12": [
+      "online_support_companion",
+      "digital_drop_in_helper",
+      "mobile_phone_workshop_assistant",
+      "online_form_support"
+    ],
+    "h13": [
+      "online_support_companion",
+      "homework_helper",
+      "community_welcome_volunteer",
+      "digital_drop_in_helper",
+      "mobile_phone_workshop_assistant",
+      "community_supplies_team",
+      "english_conversation_volunteer",
+      "online_form_support"
+    ],
+    "h14": [
+      "community_supplies_team",
+      "community_welcome_volunteer"
+    ],
+    "h15": [
+      "online_support_companion",
+      "digital_drop_in_helper",
+      "mobile_phone_workshop_assistant",
+      "online_form_support"
+    ]
+  }
+}

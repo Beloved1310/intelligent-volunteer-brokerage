@@ -15,9 +15,13 @@ FEASIBILITY_LABELS = {CONFIRMED: "CONFIRMED", NEEDS_CHECKING: "NEEDS CONFIRMATIO
 # ---- relevance ---------------------------------------------------------------
 
 STRONG_REL, WEAK_REL, NO_REL = "strong", "weak", "none"
+# Links only on how the work is done or who it is for, when the volunteer asked for an activity.
+# Never ranked or recommended: it matches how, not what.
+FORMAT_ONLY_REL = "format_only"
 
 # Plain-language labels for each dimension on its own
-FIT_LABELS = {STRONG_REL: "Strong fit", WEAK_REL: "Partial fit", NO_REL: "No preference match"}
+FIT_LABELS = {STRONG_REL: "Strong fit", WEAK_REL: "Partial fit", NO_REL: "No preference match",
+              FORMAT_ONLY_REL: "Matches how, not what"}
 STATUS_LABELS = {CONFIRMED: "Confirmed", NEEDS_CHECKING: "Needs confirmation",
                  INFEASIBLE: "Excluded"}
 
@@ -40,7 +44,7 @@ MATCH_LABELS = {
 
 def match_level_of(candidate: bool, relevance: str, feasibility: Optional[str]) -> str:
     """The match level, from relevance and feasibility alone. Ranking plays no part."""
-    if not candidate or relevance == NO_REL:
+    if not candidate or relevance in (NO_REL, FORMAT_ONLY_REL):
         return NOT_RELEVANT
     if feasibility == INFEASIBLE:
         return RELEVANT_INFEASIBLE

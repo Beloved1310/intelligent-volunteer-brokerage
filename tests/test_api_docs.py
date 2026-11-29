@@ -1,6 +1,6 @@
 """The API documentation (docs/api/openapi.json, served with Swagger UI at /api/docs) matches
 the API: every route is documented, every example runs, every error message is the real one,
-and real responses match the documented schemas (D-85).
+and real responses match the documented schemas (decision 12).
 Run with:
     python -m unittest discover tests -v
 """
@@ -71,6 +71,17 @@ class SpecMatchesTheServer(unittest.TestCase):
         self.assertEqual(SCHEMAS["SetAvailabilityAction"]["properties"]["days"]["items"]["enum"], list(WEEK))
         self.assertEqual(SCHEMAS["SetAvailabilityAction"]["properties"]["periods"]["items"]["enum"], list(PERIODS))
         self.assertEqual(SCHEMAS["VerifyCredentialAction"]["properties"]["status"]["enum"], list(CREDENTIAL_STATUSES))
+
+
+class PageAndServerAgreeOnTheVersion(unittest.TestCase):
+    def test_api_version_is_the_same_on_both_sides(self):
+        """The page refuses a server with a different API_VERSION, so the two must move together."""
+        from brokerage.service import API_VERSION
+        api_ts = (ROOT / "frontend" / "src" / "lib" / "api.ts").read_text(encoding="utf-8")
+        page = re.search(r"export const API_VERSION = (\d+);", api_ts)
+        self.assertIsNotNone(page, "API_VERSION not found in frontend/src/lib/api.ts")
+        self.assertEqual(int(page.group(1)), API_VERSION)
+        self.assertEqual(SERVICE.meta()["api_version"], API_VERSION)
 
 
 class ExamplesAreReal(unittest.TestCase):

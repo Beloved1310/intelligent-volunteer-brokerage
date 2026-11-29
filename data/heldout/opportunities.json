@@ -1,0 +1,78 @@
+{
+  "$schema": "../schemas/opportunities.schema.json",
+  "_about": "Held-out listings, written by the project owner and stored apart from the original seven records (decision 01). Transcribed into the record format without rewording: sentences about what the role involves go in 'involves'; sentences about time, place or mode go in 'when_where'; a sentence that does both goes in both; the requirement sentence is copied as written, or 'None listed'.",
+  "opportunities": [
+    {
+      "id": "online_support_companion",
+      "title": "Online support companion",
+      "record": {
+        "involves": "Spend time with adults who are becoming more confident with everyday technology. Sessions are held remotely and involve working with one person at a time.",
+        "when_where": "Sessions are held remotely and involve working with one person at a time. Volunteers are needed on Wednesday evenings.",
+        "requirement": "None listed"
+      }
+    },
+    {
+      "id": "homework_helper",
+      "title": "Homework helper",
+      "record": {
+        "involves": "Work alongside a young person once a week to encourage reading, comprehension and general confidence with schoolwork.",
+        "when_where": "Sessions take place on Thursday evenings at the community centre, around 2 miles away.",
+        "requirement": "A current safeguarding check is required."
+      }
+    },
+    {
+      "id": "community_welcome_volunteer",
+      "title": "Community welcome volunteer",
+      "record": {
+        "involves": "Help create a friendly atmosphere at a neighbourhood centre by greeting visitors, answering simple questions and helping with refreshments.",
+        "when_where": "Tuesday daytime shifts are available. The centre is approximately 1 mile away.",
+        "requirement": "None listed"
+      }
+    },
+    {
+      "id": "digital_drop_in_helper",
+      "title": "Digital drop-in helper",
+      "record": {
+        "involves": "Support residents who need a hand with everyday online tasks, such as navigating websites and completing digital forms. Volunteers work directly with individuals during Thursday evening sessions.",
+        "when_where": "Volunteers work directly with individuals during Thursday evening sessions. The location is in person, but travel distance has not been recorded.",
+        "requirement": "None listed"
+      }
+    },
+    {
+      "id": "mobile_phone_workshop_assistant",
+      "title": "Mobile phone workshop assistant",
+      "record": {
+        "involves": "Help deliver short practical sessions showing adults how to use common features on their smartphones. You will work with a small group rather than individual participants.",
+        "when_where": "Sessions run on Friday evenings at a venue about 1 mile away.",
+        "requirement": "None listed"
+      }
+    },
+    {
+      "id": "community_supplies_team",
+      "title": "Community supplies team",
+      "record": {
+        "involves": "Join a small group preparing food and household parcels for local residents. The work involves sorting and packing items together rather than providing one-to-one support.",
+        "when_where": "Tuesday evening shifts are available, approximately 2 miles away.",
+        "requirement": "None listed"
+      }
+    },
+    {
+      "id": "english_conversation_volunteer",
+      "title": "English conversation volunteer",
+      "record": {
+        "involves": "Meet with adults who want more opportunities to practise everyday spoken English. The activity is based around informal one-to-one conversations.",
+        "when_where": "Monday evening sessions are available at a local venue around 5 miles away.",
+        "requirement": "None listed"
+      }
+    },
+    {
+      "id": "online_form_support",
+      "title": "Online form support",
+      "record": {
+        "involves": "Help residents understand and complete basic digital paperwork, including applications and online service forms. Volunteers provide individual assistance during evening sessions.",
+        "when_where": "Volunteers provide individual assistance during evening sessions. The activity takes place remotely.",
+        "requirement": "None listed"
+      }
+    }
+  ]
+}

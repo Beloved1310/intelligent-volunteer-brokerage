@@ -1,9 +1,9 @@
 {
-  "_about": "The concept map: how different wordings reach the same concept. Edit this file to add a concept or a phrase; no code or interface change is needed. Phrases are matched on word stems, so list one form of each word. Only an opportunity's title and activity text are scanned, so do not add delivery words such as bare 'online' to an activity concept.",
+  "_about": "The concept map: how different wordings reach the same concept. Edit this file to add a concept or a phrase; no code or interface change is needed. Phrases are matched on word stems, so list one form of each word. Only an opportunity's title and activity text are scanned, so do not add delivery words such as bare 'online' to an activity concept. Each concept is an activity unless it says otherwise: 'format' is how the work is done (one to one, in a group) and 'audience' is who it is for. A role whose only links are format or audience is not recommended when the volunteer asked for an activity.",
   "concepts": {
-    "one_to_one":       {"label": "one to one support",
+    "one_to_one":       {"kind": "format", "label": "one to one support",
                          "phrases": ["one to one", "one on one", "1:1", "1 to 1", "individually", "individual"]},
-    "group":            {"label": "group or team work",
+    "group":            {"kind": "format", "label": "group or team work",
                          "phrases": ["group", "small team", "team", "alongside"]},
     "digital_support":  {"label": "digital support",
                          "phrases": ["digital", "get online", "online forms", "online services", "smartphone",
@@ -17,9 +17,9 @@
                          "phrases": ["refreshments", "welcome visitors", "cafe", "café", "serve"]},
     "food":             {"label": "food distribution",
                          "phrases": ["food", "parcel", "food bank"]},
-    "young_people":     {"label": "work with young people",
+    "young_people":     {"kind": "audience", "label": "work with young people",
                          "phrases": ["young", "youth", "children", "kids", "teenager"]},
-    "adults":           {"label": "work with adults",
+    "adults":           {"kind": "audience", "label": "work with adults",
                          "phrases": ["adult"]}
   },
   "mode_preferences": {

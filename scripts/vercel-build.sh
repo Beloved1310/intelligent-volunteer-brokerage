@@ -1,5 +1,5 @@
 #!/bin/sh
-# Vercel's build step (vercel.json "buildCommand"; D-86). Also runs locally.
+# Vercel's build step (vercel.json "buildCommand"; decision 12). Also runs locally.
 # 1. Build the static pages, exactly as `python app.py` serves them (frontend/out).
 # 2. Put the API documentation beside them, at the paths app.py uses:
 #      /api/docs (and /api/docs/)  Swagger UI      /api/openapi.json  the spec

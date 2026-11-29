@@ -1,4 +1,4 @@
-# Not needed to build or run the deployment (D-86).
+# Not needed to build or run the deployment (decision 12).
 __pycache__/
 *.pyc
 node_modules/

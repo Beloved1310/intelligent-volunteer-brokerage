@@ -1,0 +1,65 @@
+{
+  "_about": "Held-out volunteer statements, written by the project owner without using the concept map's wording and stored apart from the original cases. Used only to evaluate retrieval (decision 01); nothing here was used to write data/concepts.json. No labels in this file: the answer key is data/heldout/answer_key.json.",
+  "statements": [
+    {
+      "id": "h01",
+      "text": "I have some free time after work and would like to do something where I can sit with someone and help them get comfortable using technology. I am available Monday or Wednesday after 6pm. I would rather not have to travel very far."
+    },
+    {
+      "id": "h02",
+      "text": "I enjoy working with children and would like to spend an evening each week helping one child build confidence with schoolwork. I am happy to go somewhere in person, but I cannot commit to anything that requires a long journey."
+    },
+    {
+      "id": "h03",
+      "text": "I am interested in helping people who are new to the country practise speaking English. I would prefer an individual activity rather than being responsible for a whole group. Weekday evenings work for me."
+    },
+    {
+      "id": "h04",
+      "text": "I would like something practical where I can help a local organisation prepare things for people who need support. I am free on Tuesday evenings and I am comfortable working alongside other volunteers."
+    },
+    {
+      "id": "h05",
+      "text": "I have experience explaining basic computer tasks and would be happy to show a small group how to use their phones. Friday evenings are the easiest time for me. I would prefer something close to home."
+    },
+    {
+      "id": "h06",
+      "text": "I want to volunteer somewhere I can meet people and make them feel welcome. I am free during the day on Tuesdays and would rather do something fairly local."
+    },
+    {
+      "id": "h07",
+      "text": "I would like to help adults individually with everyday tasks that involve websites or online forms. I can come in person on Thursday evenings. I do not know how far away the opportunity is, so I would need that information before deciding."
+    },
+    {
+      "id": "h08",
+      "text": "I have some previous experience supporting young people and would like to help teenagers with reading or learning. I can do Thursday evenings, but I would need to know whether any checks or clearance are needed before I can start."
+    },
+    {
+      "id": "h09",
+      "text": "I cannot do anything online at the moment. I would still like to help people individually, ideally with something involving technology or accessing services. I am available on weekday evenings and can travel a few miles."
+    },
+    {
+      "id": "h10",
+      "text": "I am looking for a volunteer role where I can use my communication skills to support people one at a time. I am available on Monday evenings and would prefer something that does not involve working with a large group."
+    },
+    {
+      "id": "h11",
+      "text": "I have a couple of hours available after work and would like to contribute to something that has a direct benefit for people in the community. I am flexible about the type of activity, but Tuesday or Thursday evenings are best."
+    },
+    {
+      "id": "h12",
+      "text": "I enjoy teaching people how to do things for themselves rather than doing everything for them. I could help someone learn to use a phone, access a service or complete a simple online task. I am available during weekday evenings."
+    },
+    {
+      "id": "h13",
+      "text": "I would like to volunteer remotely because travelling is difficult for me at the moment. I would prefer to support one person rather than facilitate a class, and evenings during the week would work well."
+    },
+    {
+      "id": "h14",
+      "text": "I am comfortable working as part of a small team and would like a hands-on volunteering opportunity. I am available Tuesday evening and would prefer something within a few miles of where I live."
+    },
+    {
+      "id": "h15",
+      "text": "I would like to help people improve their confidence with everyday digital tasks. I am happy either to work with someone individually or help a small group, depending on what the organisation needs. Weekday evenings are generally possible."
+    }
+  ]
+}

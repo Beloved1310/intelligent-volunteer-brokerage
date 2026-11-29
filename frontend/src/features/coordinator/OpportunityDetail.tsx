@@ -1,0 +1,67 @@
+import { asSentence } from "@/lib/format";
+import type { CoordinatorRec } from "@/lib/types";
+import { Badge } from "@/components/ui/Badge";
+import { BulletList } from "@/components/ui/BulletList";
+import { More } from "@/components/ui/More";
+import type { Opportunity } from "./opportunities";
+
+function Head({ title, badges, rank }: { title: string; badges: string[]; rank?: number }) {
+  return (
+    <div className="match-head">
+      {rank !== undefined && <span className="rank">{rank}</span>}
+      <h2>{title}</h2>
+      <span className="badges">{badges.map((b) => <Badge key={b} label={b} />)}</span>
+    </div>
+  );
+}
+
+/** A matched opportunity: the verdict, who to ask about what, and why it ranks where it does. */
+function Matched({ r }: { r: CoordinatorRec }) {
+  const b = r.brief, orgs = b.check_with_organisation, vol = b.ask_the_volunteer;
+  return (
+    <>
+      <Head title={r.title} badges={[r.fit, r.status]} rank={r.rank} />
+      {/* The verdict already says when nothing is open, so there is no second message for that. */}
+      <p className={orgs.length || vol.length ? undefined : "ok"}><strong>{asSentence(b.verdict)}</strong></p>
+      {(orgs.length > 0 || vol.length > 0) && (
+        <div className="grid2">
+          <div><p className="label">Ask the organisation</p><BulletList items={orgs} empty="Nothing." /></div>
+          <div><p className="label">Ask the volunteer</p><BulletList items={vol} empty="Nothing." /></div>
+        </div>
+      )}
+      <More label="Why it ranks here">
+        <p>{b.why_considered}</p>
+        <p className="hint">{b.rank_reason}</p>
+        <p className="hint">Eligibility: {asSentence(b.eligibility)}</p>
+        {b.conflicts.length > 0 && <BulletList items={b.conflicts} />}
+        {b.worth_confirming.length > 0 && <><p className="label">Worth confirming</p><BulletList items={b.worth_confirming} /></>}
+      </More>
+    </>
+  );
+}
+
+/** The selected opportunity, with what a coordinator needs to act on it. */
+export function OpportunityDetail({ o }: { o: Opportunity }) {
+  return (
+    <article className="card review-detail" aria-live="polite">
+      {o.kind === "match" && <Matched r={o.item} />}
+      {o.kind === "possible" && (
+        <>
+          <Head title={o.title} badges={[o.item.fit, o.item.status]} />
+          <p>Not recommended: {o.item.why_not}.</p>
+          <p className="label">Still to confirm</p>
+          <BulletList items={o.item.open} empty="Nothing." />
+        </>
+      )}
+      {o.kind === "ruled_out" && (
+        <>
+          <Head title={o.title} badges={[o.item.fit, o.badge]} />
+          <p>Ruled out by a hard requirement: {o.item.reason}</p>
+          {o.item.would_match.length > 0 && (
+            <p className="hint">It would otherwise match: {o.item.would_match.join(", ")}.</p>
+          )}
+        </>
+      )}
+    </article>
+  );
+}

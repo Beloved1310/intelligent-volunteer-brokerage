@@ -5,5 +5,5 @@ import { pageMetadata } from "@/lib/routes";
 export const metadata = pageMetadata("/change");
 
 export default function Page() {
-  return <RoutePage run><ChangeView /></RoutePage>;
+  return <RoutePage><ChangeView /></RoutePage>;
 }

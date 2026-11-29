@@ -5,17 +5,24 @@ import json
 from typing import Any, Dict, List, Optional, Sequence
 
 from .cases import check_against_case, load_case
-from .domain import CREDENTIAL_STATUSES, HEDGED_WEIGHT, PERIODS, WEEK
+from .domain import CRED_VERIFIED, CREDENTIAL_STATUSES, HEDGED_WEIGHT, PERIODS, WEEK
 from .claims import evaluate_all, load_scenarios
+from .heldout import compare as compare_retrievers
 from .evaluation import load_evaluation_tests, run_tests
 from .catalogue import CatalogueSource, JsonCatalogue, parse_opportunity
 from .concepts import DEFAULT_MAP
 from .paths import DATA
 from .ranking import DEFAULT_POLICY, POLICIES, TIE_BREAK_ORDER, check_policy
 from .simulation import check_audience, run_scenario
-from .views import AUDIENCES, AVAILABILITY_PRESETS, DISTANCE_PRESETS, opportunity_view
+from .views import AUDIENCES, AVAILABILITY_PRESETS, DISTANCE_PRESETS, opportunity_view, rephrasing_view
 
 SUPPLIED_CASES = ("A", "B")
+
+# The shape of the payloads the interface reads. Bump it, and API_VERSION in
+# frontend/src/lib/api.ts, whenever a field the page relies on is added, renamed or removed.
+# The page compares the two on load, so a server still running older code says so plainly
+# instead of crashing on a missing field. tests/test_api_docs.py keeps the two numbers equal.
+API_VERSION = 4
 
 
 class BrokerageService:
@@ -28,6 +35,7 @@ class BrokerageService:
     def meta(self) -> Dict[str, Any]:
         """Everything the interface needs to draw its controls; nothing it needs to compute."""
         return {
+            "api_version": API_VERSION,
             "audiences": list(AUDIENCES),
             "scenarios": [{"id": s["id"], "title": s["title"],
                            "demonstrates": s.get("demonstrates", ""),
@@ -41,11 +49,15 @@ class BrokerageService:
             # Supply editor options from the domain model.
             "vocabulary": {"days": list(WEEK), "periods": list(PERIODS),
                            "credential_statuses": list(CREDENTIAL_STATUSES),
-                           "hedged_weight": HEDGED_WEIGHT},
+                           "hedged_weight": HEDGED_WEIGHT,
+                           # A volunteer may say they hold a credential; only a coordinator verifies it.
+                           "self_reported_credential_statuses": [
+                               c for c in CREDENTIAL_STATUSES if c != CRED_VERIFIED]},
             "controls": {"availability": AVAILABILITY_PRESETS, "distance": DISTANCE_PRESETS},
             "guide": self.guide(),
             "facts": self.catalogue_facts(),
             "cases": {k: _case_summary(k) for k in SUPPLIED_CASES},
+            "rephrasing": self.rephrasing(),
         }
 
     @staticmethod
@@ -57,6 +69,18 @@ class BrokerageService:
             if beat.get("action", {}).get("case") == "B":
                 beat["action"] = {"action": "describe", "statement": load_case("B")["statement"]}
         return guide
+
+    def rephrasing(self, key: str = "A") -> Dict[str, Any]:
+        """The case read twice, in its own words and in other words, each compared with the case
+        file: how far the rules reach and where they stop (decision 01). Computed, never written."""
+        case = load_case(key)
+        wordings = {}
+        for name, statement in (("original", case["statement"]), ("rephrased", case["rephrased"])):
+            result = run_scenario({"steps": [{"action": "describe", "statement": statement}]},
+                                  self.catalogue).steps[-1].result
+            wordings[name] = {"statement": statement, "result": result,
+                              "check": check_against_case(result.needs, key)}
+        return rephrasing_view(case.get("case", f"Case {key}"), wordings)
 
     def catalogue_facts(self) -> Dict[str, Any]:
         """Figures that make the known limitations concrete, computed from the data in use."""
@@ -116,6 +140,14 @@ class BrokerageService:
                 raise ValueError("'extra_opportunities' must be a list of records")
             return self.run_views(steps, tuple(audiences), policy, extra)
         return self.run(steps, body.get("audience", "panel"), policy)
+
+    # ---- the held-out comparison: models suggest, rules decide (decision 01) -------------------
+
+    @staticmethod
+    def heldout_comparison() -> Dict[str, Any]:
+        """Concept map versus a language model on held-out text, with what the rules did with
+        each proposal. Uses vectors computed offline; no model runs here."""
+        return compare_retrievers()
 
     # ---- evaluation ----------------------------------------------------------------
 
