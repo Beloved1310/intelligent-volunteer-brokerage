@@ -36,6 +36,8 @@ To try it without installing anything, open the [live demo](https://intelligent-
 - It has no knowledge graph or open-data feed. The data model could support both: the concept map could use SKOS, and roles could use the ODI's OpenActive format. OpenActive would need a volunteering extension. See [decision 12](docs/decisions/12-data-and-deployment.md).
 - It cannot make a referral decision. A coordinator must resolve unknown facts and decide what to do.
 
+[docs/NEXT-STEPS.md](docs/NEXT-STEPS.md) sets out what comes next: from prototype to a coordinator pilot, then from pilot to production.
+
 ## Start the app
 
 You need Python 3.9 or later and Node.js 18.18 or later.
@@ -109,7 +111,7 @@ To check key browser flows, keep `python app.py` running and run `npm run check:
 | `brokerage/` | The matching engine, split into interpretation, retrieval, checks, fit, ranking and explanations. |
 | `data/` | The volunteer cases, opportunity listings, concepts, policies and scenarios. |
 | `tests/` | Automated checks for the engine, API and application rules. |
-| `docs/` | Architecture, design decisions, demo notes, deployment and API documentation. |
+| `docs/` | Architecture, design decisions, next steps, demo notes, deployment and API documentation. |
 | `app.py` | Local HTTP server for the interface and API. |
 | `frontend/` | The Next.js pages and shared interface components. |
 
