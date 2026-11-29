@@ -17,7 +17,6 @@ export function IdeaView() {
       </div>
       <figure className="hero-art">
         <CommunityIllustration scene="idea" alt="A volunteer and coordinator talk about the volunteer's technology and teaching interests while looking through opportunities on a laptop." />
-        <figcaption><span className="art-dot" aria-hidden="true" /> From volunteer needs to role opportunities</figcaption>
       </figure>
     </div>
   );

@@ -120,19 +120,6 @@ export function ModelsView() {
 
   return (
     <div className="models-page">
-      <p className="models-intro">Choose a statement to compare suggestions and see how shared checks change the result.</p>
-      <details className="models-method-note">
-        <summary>How the test works</summary>
-        <p>The test uses {data.volunteers} volunteer statements and {data.listings} role listings. They are stored apart from the sample records and use wording not listed in the concept map. Relevance means an activity match. The sentence model returns its closest {data.top_k} roles.</p>
-        <p className="hint">Model: {data.model}</p>
-      </details>
-
-      <div className="models-flow" aria-label="How suggestions are reviewed">
-        <div><span>1</span><strong>Find roles</strong><p>Two methods suggest possible roles.</p></div>
-        <div><span>2</span><strong>Check the evidence</strong><p>The same rules assess every suggestion.</p></div>
-        <div><span>3</span><strong>Review the result</strong><p>A coordinator decides what happens next.</p></div>
-      </div>
-
       <Card title="Comparison at a glance" note={`${data.volunteers} statements · ${data.listings} role listings`}>
         <div className="model-metrics">
           <Metric label="Coverage" help="How many relevant roles each method found." summary={summary} field="recall" />
@@ -141,11 +128,19 @@ export function ModelsView() {
         </div>
         <p className="model-legend"><span><i className="legend-concept" /> Concept map</span><span><i className="legend-embedding" /> Sentence model</span></p>
       </Card>
-
       <div className="models-finding">
         <strong>What the results show</strong>
-        <p>The sentence model found {extraFound} relevant roles the concept map missed. Shared rules held back {heldBack} suggestions without evidence of fit. {wrong} unsuitable {wrong === 1 ? "role was" : "roles were"} still recommended. Explore an example below to see why.</p>
+        <p>The sentence model found {extraFound} relevant roles the concept map missed, the shared rules held back all {heldBack} of its suggestions without evidence of fit, and {wrong === 0 ? "no unsuitable role was" : `${wrong} unsuitable ${wrong === 1 ? "role was" : "roles were"}`} still recommended.</p>
       </div>
+      {/* Who wrote what: visible, because a panellist will ask. A warning if the key is unreviewed. */}
+      <p className={data.provenance.reviewed ? "hint" : "callout warn"} role="note" title={data.provenance.limitation}>
+        <strong>Who wrote what:</strong> {data.provenance.short}
+      </p>
+      <details className="models-method-note">
+        <summary>How the test works</summary>
+        <p>The test uses {data.volunteers} volunteer statements and {data.listings} role listings. They are stored apart from the sample records and use wording not listed in the concept map. Relevance means an activity match. The sentence model returns its closest {data.top_k} roles.</p>
+        <p className="hint">Model: {data.model}</p>
+      </details>
 
       <Card title="Explore one volunteer statement" note={`Example ${selected + 1} of ${data.rows.length}`}>
         <label className="model-select-label" htmlFor="model-example">Choose a statement</label>

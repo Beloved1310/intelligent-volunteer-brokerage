@@ -349,6 +349,11 @@ def _volunteer_rec(r: Recommendation) -> Dict:
     return {"rank": r.rank, "match_level": x.match_label, "title": r.evaluation.opportunity.title,
             "fit": x.fit_label, "status": x.status_label,
             "why": x.why, "when_where": x.when_where,
+            # The same evidence as "why", as pairs the page can show compactly: their words and the
+            # listing's, and what both mean. Labels only: no concept ids (NFR13).
+            "links": [{"said": b.volunteer_said if b.from_words else "", "listing": b.listing_says,
+                       "meaning": label(b.concept)} for b in r.evaluation.bridges.values()],
+            "missing": [label(c) for c in r.evaluation.missed],
             "checks": [{"name": words, "result": by_name[n].status, "detail": by_name[n].detail}
                        for n, words in VOLUNTEER_CHECKS.items() if n in by_name],
             "confirmation": "Confirmed" if x.confirmation == FEASIBILITY_LABELS[CONFIRMED]

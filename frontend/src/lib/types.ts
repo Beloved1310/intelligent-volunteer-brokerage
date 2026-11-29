@@ -22,8 +22,6 @@ export interface Guide {
 }
 
 export interface Meta {
-  /** Payload version; see API_VERSION in lib/api.ts. Missing on servers older than version 3. */
-  api_version?: number;
   audiences: string[];
   policies: Record<string, { label: string; description: string }>;
   default_policy: string;
@@ -187,6 +185,10 @@ export interface PanelStep {
 export interface VolunteerRec {
   rank: number; title: string; fit: string; status: string; match_level: string;
   why: string[]; when_where: string; checks: { name: string; result: string; detail: string }[];
+  /** Each link as a pair: their words (empty when no words were said) and the listing's, and what both mean. */
+  links: { said: string; listing: string; meaning: string }[];
+  /** What they asked for that this role doesn't offer. */
+  missing: string[];
   confirmation: string; heading: string; next_step: string;
 }
 export interface VolunteerStep {
@@ -248,6 +250,8 @@ export interface HeldoutSummary {
 }
 export interface HeldoutComparison {
   model: string; top_k: number; volunteers: number; listings: number; about: string; finding: string;
+  /** Who wrote the test data and who drafted and reviewed the answer key. */
+  provenance: { statements: string; answer_key: string; reviewed: boolean; limitation: string; short: string };
   summary: Record<"concept" | "embedding", HeldoutSummary>;
   rows: { id: string; text: string; relevant: string[]; model_only: string[];
           methods: Record<"concept" | "embedding", HeldoutMethodRun> }[];
