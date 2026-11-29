@@ -4,15 +4,16 @@ from __future__ import annotations
 from typing import Any, Dict, List, Optional
 
 from .decision_support import DECISION_NOTE
-from .domain import (CONFIRMED, FORMAT_ONLY_REL, CORRECTED, CRED_CLAIMED, CRED_NOT_HELD, CRED_VERIFIED, DERIVED,
-                     FEASIBILITY_LABELS, INFEASIBLE, INFERRED, LAYERS, MATCH_LABELS, NOT_STATED,
-                     PERIODS, RECORD,
+from .domain import (CONFIRMED, FORMAT_ONLY_REL, CORRECTED, CRED_CLAIMED, CRED_NOT_HELD, CRED_UNKNOWN,
+                     CRED_VERIFIED, DERIVED, FAIL, FEASIBILITY_LABELS, FIT_LABELS, INFEASIBLE, INFERRED,
+                     LAYERS, MATCH_LABELS, NEEDS_CHECKING, NO_REL, NOT_RELEVANT, NOT_STATED, PASS,
+                     PERIODS, RECORD, STATUS_LABELS, STRONG_REL, UNKNOWN, WEAK_REL,
                      REQUIREMENT_FIELDS, UNCONFIRMED_CREDENTIALS, VERIFIED, WEEK, BrokerageResult,
                      MatchEvaluation, Opportunity, Recommendation, VolunteerNeeds, evidence_kind,
                      format_miles, lower_first, to_jsonable)
 from .concepts import is_activity, label, opportunity_concepts
 from .ranking import POLICIES, TIE_BREAKS
-from .story import design_examples, format_only_reason, heard_view, not_recommended_rows, ruled_out_rows, story_view
+from .story import CHECK_SHOWN, STORY_CHECKS, design_examples, format_only_reason, heard_view, not_recommended_rows, ruled_out_rows, story_view
 from .wording import FIELD_LABELS, days_text, value_text
 
 AUDIENCES = ("volunteer", "coordinator", "panel")
@@ -131,7 +132,7 @@ def volunteer_summary(vol: VolunteerNeeds) -> Dict[str, List[str]]:
 READING_LABELS = {"understood": "Understood", "missed": "Missed", "misread": "Misread"}
 NOT_HEARD = "not heard"
 _CREDENTIAL_TEXT = {CRED_VERIFIED: "verified", CRED_CLAIMED: "says they hold it",
-                    CRED_NOT_HELD: "not held", "unknown": "not sure"}
+                    CRED_NOT_HELD: "not held", CRED_UNKNOWN: "not sure"}
 
 
 def _fact_text(field: str, value) -> str:
@@ -209,7 +210,8 @@ def rephrasing_view(title: str, wordings: Dict[str, Dict]) -> Dict:
                              "not_understood": w["result"].needs.unused,
                              "outcome": _outcome(w["result"])} for k, w in wordings.items()},
             "counts": {k: {v: sum(r[k]["verdict"] == v for r in rows) for v in READING_LABELS}
-                       for k in wordings}}
+                       for k in wordings},
+            "verdict_labels": READING_LABELS}
 
 
 # ---- what the record says, and what the system derived ----------------------------
@@ -339,8 +341,31 @@ def no_result_view(result: BrokerageResult):
 
 # ---- one payload per audience -----------------------------------------------------
 
+# Short names for the four checks, in the order every table shows them.
+CHECK_NAMES = dict(zip(STORY_CHECKS, ("Time", "Mode", "Distance", "Eligibility")))
 # The practical checks a volunteer sees, in their words (decision 08). Eligibility is the coordinator's.
-VOLUNTEER_CHECKS = {"availability": "Time", "mode": "Mode", "distance": "Distance"}
+VOLUNTEER_CHECKS = {n: w for n, w in CHECK_NAMES.items() if n != "eligibility"}
+
+
+def badge_tones() -> Dict[str, str]:
+    """The tone of every badge label the server sends, built from the label constants themselves,
+    so rewording a label on the server cannot leave its badge without a colour on the page."""
+    by_status = {CONFIRMED: PASS, NEEDS_CHECKING: UNKNOWN, INFEASIBLE: FAIL}
+    tones = {STATUS_LABELS[k]: t for k, t in by_status.items()}
+    tones.update({FEASIBILITY_LABELS[k]: t for k, t in by_status.items()})
+    tones.update({s.upper(): s for s in (PASS, FAIL, UNKNOWN)})
+    tones.update({CHECK_SHOWN[k]: t for k, t in zip(CHECK_SHOWN, ("notlisted", PASS))})
+    tones.update({FIT_LABELS[STRONG_REL]: "strong", FIT_LABELS[WEAK_REL]: "partial",
+                  FIT_LABELS[NO_REL]: "nofit", FIT_LABELS[FORMAT_ONLY_REL]: "nofit",
+                  MATCH_LABELS[NOT_RELEVANT]: "nofit"})
+    tones.update({READING_LABELS[k]: t for k, t in
+                  {"understood": PASS, "missed": UNKNOWN, "misread": FAIL}.items()})
+    return tones
+
+
+def display_labels() -> Dict[str, Any]:
+    """Words the page shows beside server data, defined here once instead of again on the page."""
+    return {"checks": CHECK_NAMES, "credentials": _CREDENTIAL_TEXT, "tones": badge_tones()}
 
 
 def _volunteer_rec(r: Recommendation) -> Dict:
@@ -349,9 +374,15 @@ def _volunteer_rec(r: Recommendation) -> Dict:
     return {"rank": r.rank, "match_level": x.match_label, "title": r.evaluation.opportunity.title,
             "fit": x.fit_label, "status": x.status_label,
             "why": x.why, "when_where": x.when_where,
+            # The same evidence as "why", as pairs the page can show compactly: their words and the
+            # listing's, and what both mean. Labels only: no concept ids (NFR13).
+            "links": [{"said": b.volunteer_said if b.from_words else "", "listing": b.listing_says,
+                       "meaning": label(b.concept)} for b in r.evaluation.bridges.values()],
+            "missing": [label(c) for c in r.evaluation.missed],
             "checks": [{"name": words, "result": by_name[n].status, "detail": by_name[n].detail}
                        for n, words in VOLUNTEER_CHECKS.items() if n in by_name],
-            "confirmation": "Confirmed" if x.confirmation == FEASIBILITY_LABELS[CONFIRMED]
+            "confirmed": r.evaluation.feasibility.status == CONFIRMED,
+            "confirmation": STATUS_LABELS[CONFIRMED] if r.evaluation.feasibility.status == CONFIRMED
             else "To be confirmed by a coordinator",
             "heading": x.volunteer_heading, "next_step": x.next_step}
 

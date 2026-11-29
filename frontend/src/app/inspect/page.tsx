@@ -15,7 +15,6 @@ export default function Page() {
         </div>
         <figure className="page-art">
           <CommunityIllustration scene="trace" alt="A coordinator follows a volunteer request through matching checks to a recommendation." />
-          <figcaption>Follow each decision</figcaption>
         </figure>
       </header>
       <article className="sec"><ul>{BEHIND.map((r) => <li key={r.href}><Link href={r.href}>{r.label}</Link></li>)}</ul></article>

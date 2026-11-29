@@ -4,7 +4,6 @@ Run with:
     python -m unittest discover tests -v
 """
 import json
-import re
 import unittest
 from pathlib import Path
 
@@ -44,6 +43,29 @@ class TheDataIsHeldOut(unittest.TestCase):
         for sid, roles in KEY.items():
             self.assertTrue(roles, sid)
             self.assertLessEqual(set(roles), ids, sid)
+
+
+class WhoWroteWhat(unittest.TestCase):
+    """A panellist will ask who wrote the test data and who marked it. The answer is recorded beside the
+    data, and the comparison (and so the page) says it."""
+
+    def test_the_statements_say_who_wrote_them(self):
+        written = json.loads((HELDOUT / "volunteers.json").read_text(encoding="utf-8"))["provenance"]
+        self.assertTrue(written["written_by"] and written["how"])
+
+    def test_the_answer_key_says_who_drafted_and_who_reviewed_it(self):
+        key = json.loads((HELDOUT / "answer_key.json").read_text(encoding="utf-8"))["provenance"]
+        for field in ("drafted_by", "reviewed_by", "reviewed_on", "changes_at_review", "limitation"):
+            self.assertTrue(key.get(field), field)
+        self.assertIn("AI", key["drafted_by"])          # the assistant drafted it: never hidden
+
+    def test_the_page_states_it(self):
+        p = RESULT["provenance"]
+        self.assertIn("project owner", p["statements"])
+        self.assertIn("drafted by the AI assistant", p["answer_key"])
+        self.assertIn("reviewed row by row", p["answer_key"])
+        self.assertTrue(p["reviewed"])
+        self.assertIn("not independent", p["limitation"])
 
 
 class StoredVectorsMatchTheText(unittest.TestCase):
@@ -99,7 +121,10 @@ class ModelsSuggestRulesDecide(unittest.TestCase):
         held = RESULT["summary"]["embedding"][NO_EVIDENCE]
         wrong = sum(x["wrong_recommended"] for x in RESULT["summary"].values())
         self.assertIn(f"held back all {held}", RESULT["finding"])
-        self.assertIn(f"{wrong} wrong {'role was' if wrong == 1 else 'roles were'}", RESULT["finding"])
+        expected = ("no wrong role was" if wrong == 0 else
+                    f"{wrong} wrong {'role was' if wrong == 1 else 'roles were'}")
+        self.assertIn(expected, RESULT["finding"])
+        self.assertNotIn(" 0 wrong", RESULT["finding"])
 
     def test_numbers_are_recomputed_from_the_rows(self):
         for m in ("concept", "embedding"):

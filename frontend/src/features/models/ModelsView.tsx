@@ -29,8 +29,6 @@ function Metric({
   summary: Record<Method, HeldoutSummary>;
   field: "recall" | "precision" | "recommendation_precision";
 }) {
-  const concept = summary.concept;
-  const model = summary.embedding;
   const getCount = (item: HeldoutSummary) => {
     if (field === "recall") return `${item.proposed_relevant} of ${item.relevant} relevant roles found`;
     if (field === "precision") return `${item.proposed_relevant} of ${item.proposed} suggestions were relevant`;
@@ -44,14 +42,12 @@ function Metric({
       </div>
       <p className="model-metric-help">{help}</p>
       <div className="model-metric-pair">
-        <div className="model-metric-row">
-          <span>Concept map</span><div className="model-meter"><i className="concept-meter" style={{ width: `${getValue(concept)}%` }} /></div><strong>{pct(concept[field])}</strong>
-          <small>{getCount(concept)}</small>
-        </div>
-        <div className="model-metric-row">
-          <span>Sentence model</span><div className="model-meter"><i className="embedding-meter" style={{ width: `${getValue(model)}%` }} /></div><strong>{pct(model[field])}</strong>
-          <small>{getCount(model)}</small>
-        </div>
+        {METHODS.map((m) => (
+          <div className="model-metric-row" key={m}>
+            <span>{summary[m].label}</span><div className="model-meter"><i className={`${m}-meter`} style={{ width: `${getValue(summary[m])}%` }} /></div><strong>{pct(summary[m][field])}</strong>
+            <small>{getCount(summary[m])}</small>
+          </div>
+        ))}
       </div>
     </section>
   );
@@ -60,12 +56,13 @@ function Metric({
 function MethodRun({
   method,
   run,
+  names,
 }: {
   method: Method;
   run: HeldoutMethodRun;
+  names: HeldoutSummary;
 }) {
-  const title = method === "concept" ? "Concept map" : "Sentence model";
-  const description = method === "concept" ? "Hand-written phrases" : "Finds similar wording";
+  const { label: title, description } = names;
   return (
     <section className={`model-method ${method}`} aria-label={title}>
       <header className="model-method-head">
@@ -112,40 +109,33 @@ export function ModelsView() {
   if (!data || !row) return <p className="muted loading" role="status">Loading comparison...</p>;
 
   const summary = data.summary;
-  const extraFound = data.rows.reduce((total, item) => total + item.model_only.length, 0);
-  const heldBack = summary.embedding.no_evidence;
-  const wrong = METHODS.reduce((total, method) => total + summary[method].wrong_recommended, 0);
   const previous = () => setSelected((index) => Math.max(0, index - 1));
   const next = () => setSelected((index) => Math.min(data.rows.length - 1, index + 1));
 
   return (
     <div className="models-page">
-      <p className="models-intro">Choose a statement to compare suggestions and see how shared checks change the result.</p>
-      <details className="models-method-note">
-        <summary>How the test works</summary>
-        <p>The test uses {data.volunteers} volunteer statements and {data.listings} role listings. They are stored apart from the sample records and use wording not listed in the concept map. Relevance means an activity match. The sentence model returns its closest {data.top_k} roles.</p>
-        <p className="hint">Model: {data.model}</p>
-      </details>
-
-      <div className="models-flow" aria-label="How suggestions are reviewed">
-        <div><span>1</span><strong>Find roles</strong><p>Two methods suggest possible roles.</p></div>
-        <div><span>2</span><strong>Check the evidence</strong><p>The same rules assess every suggestion.</p></div>
-        <div><span>3</span><strong>Review the result</strong><p>A coordinator decides what happens next.</p></div>
-      </div>
-
       <Card title="Comparison at a glance" note={`${data.volunteers} statements · ${data.listings} role listings`}>
         <div className="model-metrics">
           <Metric label="Coverage" help="How many relevant roles each method found." summary={summary} field="recall" />
           <Metric label="Useful suggestions" help="How many suggested roles were relevant." summary={summary} field="precision" />
           <Metric label="Relevant after checks" help="How many recommended roles were relevant." summary={summary} field="recommendation_precision" />
         </div>
-        <p className="model-legend"><span><i className="legend-concept" /> Concept map</span><span><i className="legend-embedding" /> Sentence model</span></p>
+        <p className="model-legend">{METHODS.map((m) => <span key={m}><i className={`legend-${m}`} /> {summary[m].label}</span>)}</p>
       </Card>
-
       <div className="models-finding">
         <strong>What the results show</strong>
-        <p>The sentence model found {extraFound} relevant roles the concept map missed. Shared rules held back {heldBack} suggestions without evidence of fit. {wrong} unsuitable {wrong === 1 ? "role was" : "roles were"} still recommended. Explore an example below to see why.</p>
+        {/* Written by the server from the counts (brokerage/heldout.py), so the page and the API say the same. */}
+        <p>{data.finding}</p>
       </div>
+      {/* Who wrote what: visible, because a panellist will ask. A warning if the key is unreviewed. */}
+      <p className={data.provenance.reviewed ? "hint" : "callout warn"} role="note" title={data.provenance.limitation}>
+        <strong>Who wrote what:</strong> {data.provenance.short}
+      </p>
+      <details className="models-method-note">
+        <summary>How the test works</summary>
+        <p>The test uses {data.volunteers} volunteer statements and {data.listings} role listings. They are stored apart from the sample records and use wording not listed in the concept map. Relevance means an activity match. The {summary.embedding.label.toLowerCase()} returns its closest {data.top_k} roles.</p>
+        <p className="hint">Model: {data.model}</p>
+      </details>
 
       <Card title="Explore one volunteer statement" note={`Example ${selected + 1} of ${data.rows.length}`}>
         <label className="model-select-label" htmlFor="model-example">Choose a statement</label>
@@ -160,9 +150,9 @@ export function ModelsView() {
         <p className="model-answer"><strong>Activity matches used for comparison:</strong> {row.relevant.length ? row.relevant.join(", ") : "None"}</p>
 
         <div className="model-run-grid">
-          {METHODS.map((method) => <MethodRun key={method} method={method} run={row.methods[method]} />)}
+          {METHODS.map((method) => <MethodRun key={method} method={method} run={row.methods[method]} names={summary[method]} />)}
         </div>
-        {row.model_only.length > 0 && <p className="model-only"><strong>Found only by the sentence model:</strong> {row.model_only.join(", ")}</p>}
+        {row.model_only.length > 0 && <p className="model-only"><strong>Found only by the {summary.embedding.label.toLowerCase()}:</strong> {row.model_only.join(", ")}</p>}
 
         <nav className="model-example-nav" aria-label="Browse volunteer statements">
           <button type="button" className="btn" onClick={previous} disabled={selected === 0}>Previous statement</button>

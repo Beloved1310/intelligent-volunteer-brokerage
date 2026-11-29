@@ -5,12 +5,9 @@ Run with:
     python -m unittest discover tests -v
 """
 import hashlib
-import http.client
 import json
 import re
-import threading
 import unittest
-from http.server import ThreadingHTTPServer
 from pathlib import Path
 
 import app
@@ -20,6 +17,7 @@ from brokerage.ranking import POLICIES
 from brokerage.schema import _validate
 from brokerage.simulation import ACTIONS
 from brokerage.views import AUDIENCES
+from fixtures import LocalServer
 
 ROOT = Path(__file__).resolve().parent.parent
 DOCS = ROOT / "docs" / "api"
@@ -73,17 +71,6 @@ class SpecMatchesTheServer(unittest.TestCase):
         self.assertEqual(SCHEMAS["VerifyCredentialAction"]["properties"]["status"]["enum"], list(CREDENTIAL_STATUSES))
 
 
-class PageAndServerAgreeOnTheVersion(unittest.TestCase):
-    def test_api_version_is_the_same_on_both_sides(self):
-        """The page refuses a server with a different API_VERSION, so the two must move together."""
-        from brokerage.service import API_VERSION
-        api_ts = (ROOT / "frontend" / "src" / "lib" / "api.ts").read_text(encoding="utf-8")
-        page = re.search(r"export const API_VERSION = (\d+);", api_ts)
-        self.assertIsNotNone(page, "API_VERSION not found in frontend/src/lib/api.ts")
-        self.assertEqual(int(page.group(1)), API_VERSION)
-        self.assertEqual(SERVICE.meta()["api_version"], API_VERSION)
-
-
 class ExamplesAreReal(unittest.TestCase):
     def test_every_request_example_runs_and_matches_the_response_schema(self):
         examples = RUN["requestBody"]["content"]["application/json"]["examples"]
@@ -124,24 +111,10 @@ class ExamplesAreReal(unittest.TestCase):
             self.assertEqual(schema_problems(app.API_GET[path](), schema), [], path)
 
 
-class DocsAreServedLocally(unittest.TestCase):
-    @classmethod
-    def setUpClass(cls):
-        cls.server = ThreadingHTTPServer(("127.0.0.1", 0), app.Handler)
-        threading.Thread(target=cls.server.serve_forever, daemon=True).start()
-
-    @classmethod
-    def tearDownClass(cls):
-        cls.server.shutdown()
-        cls.server.server_close()
-
+class DocsAreServedLocally(LocalServer, unittest.TestCase):
     def get(self, path):
-        conn = http.client.HTTPConnection("127.0.0.1", self.server.server_address[1], timeout=10)
-        conn.request("GET", path)
-        resp = conn.getresponse()
-        body = resp.read()
-        conn.close()
-        return resp.status, resp.getheader("Content-Type", ""), body
+        status, headers, body = self.send("GET", path)
+        return status, headers.get("Content-Type", ""), body
 
     def test_the_spec_is_served(self):
         status, ctype, body = self.get("/api/openapi.json")

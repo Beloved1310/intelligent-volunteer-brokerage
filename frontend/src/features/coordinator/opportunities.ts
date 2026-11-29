@@ -22,6 +22,6 @@ export function opportunitiesOf(output: Output): Opportunity[] {
   return [
     ...output.recommendations.map((item) => ({ kind: "match" as const, title: item.title, badge: item.status, item })),
     ...output.feasible_not_recommended.map((item) => ({ kind: "possible" as const, title: item.title, badge: item.status, item })),
-    ...output.infeasible.map((item) => ({ kind: "ruled_out" as const, title: item.title, badge: "Excluded", item })),
+    ...output.infeasible.map((item) => ({ kind: "ruled_out" as const, title: item.title, badge: item.status, item })),
   ];
 }

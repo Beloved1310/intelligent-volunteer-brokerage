@@ -14,23 +14,15 @@ from brokerage.domain import (CONFIRMED, DERIVED, INFERRED, NEEDS_CHECKING, NOT_
                              RELEVANT_INFEASIBLE, RELEVANT_UNCERTAIN, STRONG_AND_FEASIBLE,
                              UNKNOWN, WEAK_AND_FEASIBLE)
 from brokerage.retrieval import retrieve
+from fixtures import CASE_A, WITH_ENGLISH
 
 DATA = Path(__file__).resolve().parent.parent / "data"
 CATALOGUE = load_catalogue(DATA / "opportunities.json")
 SCENARIOS = {s["id"]: s for s in json.loads((DATA / "scenarios.json").read_text())["scenarios"]}
-CASE_A = ("I'd like to help people one to one, ideally using the digital support skills I already "
-          "have. I can only volunteer on weekday evenings. Online is fine, but I can't travel more "
-          "than three miles. I don't know if my safeguarding clearance is valid for a new role.")
 FR1_EXAMPLE = ("I would like to help people one to one, ideally using my digital skills. I can only "
                "volunteer weekday evenings. Online is fine, but I cannot travel more than three "
                "miles.")
 CASE_B_UPDATE = "I can no longer volunteer online. Everything else stays the same."
-# Case A plus a genuine wish for language practice, so Conversation partner is really relevant.
-WITH_ENGLISH = CASE_A + " I'd also enjoy helping someone practise their English."
-# A volunteer who asks for reading with young people and is unsure about their clearance.
-READING_UNSURE = ("I'd like to help a young person with their reading, one to one. I can only volunteer on "
-                  "weekday evenings, in person, and I can't travel more than three miles. I don't know if my "
-                  "safeguarding clearance is valid for a new role.")
 
 
 def rec_ids(result):
@@ -84,6 +76,43 @@ class FR1_FR2_Interpretation(unittest.TestCase):
         p = interpret("I'd rather not volunteer online.")
         self.assertNotIn("prefers_online", p.preferences)
         self.assertIs(p.requirement("online").value, False)
+
+    def test_a_no_is_never_read_as_a_wish(self):
+        """'I can't do group work' was once read as wanting group work (decision 02)."""
+        for s in ("I can't do group work.", "I cannot do group work.", "No group work, please.",
+                  "Group work isn't for me.", "I'm not good in groups.",
+                  "I'd like to help with digital skills, but I can't do group work.",
+                  "I want to help adults with digital skills, not in a group."):
+            p = interpret(s)
+            self.assertNotIn("group", p.preferences, s)
+            self.assertIn("group", p.avoid, s)
+
+    def test_a_no_reaches_only_its_own_phrase(self):
+        p = interpret("I want digital support and don't want group work.")
+        self.assertIn("digital_support", p.preferences)
+        self.assertEqual(set(p.avoid), {"group"})
+
+    def test_a_contrast_is_neither_a_wish_nor_a_refusal(self):
+        for s in ("I'd like to help one to one rather than in a group.",
+                  "I would prefer an individual activity rather than being responsible for a whole group."):
+            p = interpret(s)
+            self.assertIn("one_to_one", p.preferences, s)
+            self.assertNotIn("group", p.preferences, s)
+            self.assertNotIn("group", p.avoid, s)
+
+    def test_words_that_only_look_negative_stay_wishes(self):
+        for s in ("I don't mind group work.", "I can't wait to do group work.",
+                  "Not only one to one, I like group work too."):
+            p = interpret(s)
+            self.assertIn("group", p.preferences, s)
+            self.assertNotIn("group", p.avoid, s)
+
+    def test_a_listing_s_no_is_respected(self):
+        self.assertEqual(find_concepts("You will work with a small group rather than individual "
+                                       "participants."), {"group": ["group"], "one_to_one": ["individual"]})
+        from brokerage.concepts import DEFAULT_MAP
+        self.assertEqual(DEFAULT_MAP.find_affirmed("You will work with a small group rather than "
+                                                   "individual participants."), {"group": ["group"]})
 
     def test_cannot_travel_does_not_infer_online(self):
         p = interpret("I can't travel at all.")

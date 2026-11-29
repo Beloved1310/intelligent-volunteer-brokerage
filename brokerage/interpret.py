@@ -5,7 +5,7 @@ import copy
 import re
 from typing import Dict, List, Optional, Set, Tuple
 
-from .concepts import DEFAULT_MAP, ConceptMap
+from .concepts import AVOID, DEFAULT_MAP, ConceptMap, phrase_polarity
 from .domain import (CRED_CLAIMED, CRED_NOT_HELD, CRED_UNKNOWN, HEDGED_WEIGHT, INFERRED, PERIODS,
                      STATED, WEEK, Evidence, Preference, Requirement, VolunteerNeeds, in_order)
 
@@ -70,9 +70,6 @@ CRED_NONE = re.compile(r"\b(?:don't have|do not have|haven't got|have not got|ha
                        r"haven't had|no)\b", re.I)
 CRED_HAVE = re.compile(r"\b(?:have|got|hold|holding|done|valid|up to date|current)\b", re.I)
 
-AVOID = re.compile(r"\b(?:don't want|do not want|not interested|rather not|no longer want|avoid|"
-                   r"not keen|prefer not|don't like|do not like|not comfortable|can't work with)\b",
-                   re.I)
 HEDGE = re.compile(r"\b(?:ideally|if possible|maybe|perhaps|would be nice|bonus|not essential|"
                    r"a plus)\b", re.I)
 
@@ -230,13 +227,15 @@ def _read_preferences(sentences: List[str], profile: VolunteerNeeds, used: Set[i
             if not found:
                 continue
             used.add(i)
-            avoid = AVOID.search(clause)
             for concept, phrases in found.items():
                 ev = Evidence(phrases[0], "concept map", clause)
-                if avoid:
+                kind, cue = phrase_polarity(clause, phrases[0])
+                if kind == "refused":
                     profile.avoid[concept] = Preference(concept, 1.0, STATED, [ev],
-                                                        note=f"Ruled out: \"{avoid.group(0)}\".")
+                                                        note=f"Ruled out: \"{cue}\".")
                     profile.preferences.pop(concept, None)
+                elif kind == "contrasted":
+                    new_prefs.pop(concept, None)   # "one to one rather than in a group": not a wish
                 else:
                     _offer(new_prefs, concept, weight, ev, note)
     return new_prefs

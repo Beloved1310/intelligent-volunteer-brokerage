@@ -25,7 +25,7 @@ export function PageHeader({ title, caption }: { title?: string; caption?: strin
         <h1>{title ?? section?.title ?? route?.label}</h1>
         {text && <p className="caption">{text}</p>}
       </div>
-      {art && <figure className="page-art"><CommunityIllustration scene={art.scene} alt={art.alt} /><figcaption>{art.caption}</figcaption></figure>}
+      {art && <figure className="page-art"><CommunityIllustration scene={art.scene} alt={art.alt} /></figure>}
     </header>
   );
 }

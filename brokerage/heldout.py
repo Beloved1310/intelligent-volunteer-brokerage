@@ -25,7 +25,9 @@ from .pipeline import broker
 from .retrieval import ConceptRetriever
 
 HELDOUT = DATA / "heldout"
-METHODS = {"concept": "Concept map (hand-written phrases)", "embedding": "Language model (sentence embeddings)"}
+# The names the page shows for each method, defined once here.
+METHODS = {"concept": {"name": "Concept map", "description": "Hand-written phrases"},
+           "embedding": {"name": "Sentence model", "description": "Finds similar wording"}}
 
 # What happened to a proposed role once the rules saw it.
 RECOMMENDED, RANKED_LOWER, FAILED_CHECK, NO_EVIDENCE = "recommended", "ranked_lower", "failed_check", "no_evidence"
@@ -60,6 +62,22 @@ def _cause(e: MatchEvaluation, statement: str) -> str:
     return ACTIVITY_LINK
 
 
+def _provenance(written: Dict[str, str], key: Dict[str, Any]) -> Dict[str, Any]:
+    """Who wrote the test data and who drafted and reviewed the answer key, in words (decision 01)."""
+    reviewed = bool(key.get("reviewed_by"))
+    return {
+        "statements": f"The statements and listings were {written['how'].split(',')[0]} by {written['written_by']}.",
+        "answer_key": (f"The answer key was drafted by {key['drafted_by'].split(',')[0]} and "
+                       + (f"reviewed row by row by {key['reviewed_by']} on {key['reviewed_on']} "
+                          f"({key['changes_at_review']})." if reviewed else "has NOT been reviewed yet.")),
+        "reviewed": reviewed,
+        # One line for the page; the two sentences above stay in the payload for anyone who asks.
+        "short": ("Statements: written by the project owner. Answer key: drafted by the AI assistant, "
+                  + ("reviewed row by row by the owner." if reviewed else "NOT yet reviewed.")),
+        "limitation": key.get("limitation", ""),
+    }
+
+
 def _load(name: str) -> Dict[str, Any]:
     with open(HELDOUT / name, encoding="utf-8") as f:
         return json.load(f)
@@ -78,8 +96,9 @@ def _outcome(e: MatchEvaluation, recommended: List[str]) -> Dict[str, str]:
 @lru_cache(maxsize=1)
 def compare() -> Dict[str, Any]:
     """Run both retrievers on the held-out set. Static data, so computed once per process."""
-    statements = _load("volunteers.json")["statements"]
-    key: Dict[str, List[str]] = _load("answer_key.json")["relevant"]
+    volunteers, answer_key = _load("volunteers.json"), _load("answer_key.json")
+    statements = volunteers["statements"]
+    key: Dict[str, List[str]] = answer_key["relevant"]
     catalogue = JsonCatalogue(HELDOUT / "opportunities.json").load()
     title = {o.id: o.title for o in catalogue}
     store = StoredEmbeddings()
@@ -141,15 +160,19 @@ def compare() -> Dict[str, Any]:
         causes = {c: sum(x["causes"][c] for x in summary.values()) for c in CAUSE_TEXT}
         parts = [f"{n} because {CAUSE_TEXT[c]}" for c, n in causes.items() if n]
         found_more = sum(len(r["model_only"]) for r in rows)
-        return (f"The model found {found_more} relevant roles the concept map missed, and the rules held back all "
-                f"{held} of its suggestions that had no evidence of fit. Across both methods, {wrong} wrong "
+        opening = (f"The model found {found_more} relevant roles the concept map missed, and the rules held back all "
+                   f"{held} of its suggestions that had no evidence of fit. ")
+        if not wrong:
+            return opening + ("Across both methods, no wrong role was still recommended. The larger "
+                              "gap is recall: relevant roles the concept map never proposed.")
+        return (opening + f"Across both methods, {wrong} wrong "
                 f"{'role was' if wrong == 1 else 'roles were'} still recommended: " + "; ".join(parts) + ". Each comes from how the rules read the "
                 f"evidence, not from the model, so that is what to improve next.")
 
     def rate(a: int, b: int):
         return round(a / b, 2) if b else None
 
-    summary = {m: {"label": METHODS[m],
+    summary = {m: {"label": METHODS[m]["name"], "description": METHODS[m]["description"],
                    "recall": rate(t["proposed_relevant"], t["relevant"]),
                    "precision": rate(t["proposed_relevant"], t["proposed"]),
                    "recommendation_precision": rate(t["recommended_relevant"], t["recommended"]),
@@ -157,6 +180,7 @@ def compare() -> Dict[str, Any]:
     return {"model": store.model, "top_k": TOP_K, "volunteers": len(statements), "listings": len(catalogue),
             "outcomes": OUTCOME_TEXT, "summary": summary, "rows": rows,
             "finding": _finding(summary),
+            "provenance": _provenance(volunteers["provenance"], answer_key["provenance"]),
             "about": ("Fifteen volunteer statements and eight listings written without the concept map's "
                       "wording, stored apart from the original records. Each retriever proposes roles; the same "
                       "rules then decide. Relevance is judged on the kind of activity only. The model proposes "

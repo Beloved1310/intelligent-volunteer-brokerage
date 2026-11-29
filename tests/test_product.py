@@ -11,12 +11,10 @@ from brokerage.ranking import TIE_BREAK_ORDER, rank
 from brokerage.pipeline import evaluate
 from brokerage.retrieval import ConceptRetriever
 from brokerage.simulation import policy_alternative
+from fixtures import READING_UNSURE
 
 CATALOGUE = load_catalogue()
 A, B = load_case("A"), load_case("B")
-READING_UNSURE = ("I'd like to help a young person with their reading, one to one. I can only volunteer on "
-                  "weekday evenings, in person, and I can't travel more than three miles. I don't know if my "
-                  "safeguarding clearance is valid for a new role.")
 
 
 def case_result(case, policy="confirmed_first"):
@@ -145,6 +143,16 @@ class DecisionLogicFixes(unittest.TestCase):
         youth = next(x.brief for x in r2.recommendations if x.evaluation.opportunity.id == "youth_reading_mentor")
         self.assertEqual(youth.check_with_organisation, [])
         self.assertIn("safeguarding clearance", youth.ask_the_volunteer[0])
+
+    def test_cant_do_group_work_rules_out_the_group_role(self):
+        """A volunteer's "no" is respected end to end: once read as a wish, now a failed check."""
+        s = Session(CATALOGUE)
+        s.describe(A["statement"])
+        result = s.describe("I can't do group work.").result
+        e = result.by_id("digital_skills_facilitator")
+        self.assertEqual(next(c.status for c in e.checks if c.name == "exclusions"), "fail")
+        self.assertNotIn("Digital skills facilitator",
+                         [r.evaluation.opportunity.title for r in result.recommendations])
 
     def test_the_other_policy_is_shown_not_hidden(self):
         alt = policy_alternative(case_result(B))

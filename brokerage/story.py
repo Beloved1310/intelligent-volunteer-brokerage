@@ -13,6 +13,8 @@ from .ranking import POLICIES
 from .wording import FIELD_LABELS, availability_phrase, source_text, value_text
 
 STORY_CHECKS = ("availability", "mode", "distance", "eligibility")
+# What a check cell shows instead of PASS when the listing asks nothing, or a coordinator verified it.
+CHECK_SHOWN = {BASIS_NOT_LISTED: "NONE LISTED", BASIS_VERIFIED: "VERIFIED"}
 PRACTICAL_CHECKS = ("availability", "mode", "distance")
 
 
@@ -156,6 +158,7 @@ def _why_not_recommended(e: MatchEvaluation) -> str:
 def ruled_out_rows(result: BrokerageResult) -> List[Dict[str, Any]]:
     """Every opportunity a hard requirement rules out, with the real reason (panel and coordinator)."""
     return [{"title": e.opportunity.title, "fit": FIT_LABELS[e.relevance.level],
+             "status": STATUS_LABELS[e.feasibility.status],
              "reason": " ".join(c.detail for c in e.failures),
              "would_match": [label(c) for c in e.bridges]}
             for e in result.infeasible]
@@ -175,8 +178,7 @@ def _feasibility_row(e: MatchEvaluation, show_exclusions: bool) -> Dict[str, Any
     cells: Dict[str, Any] = {n: None for n in STORY_CHECKS}
     for c in e.checks:
         if c.name in cells and (cells[c.name] is None or c.status != PASS):
-            shown = {BASIS_NOT_LISTED: "NONE LISTED", BASIS_VERIFIED: "VERIFIED"}.get(c.basis,
-                                                                                     c.status.upper())
+            shown = CHECK_SHOWN.get(c.basis, c.status.upper())
             cells[c.name] = {"status": c.status.upper(), "shown": shown, "detail": c.detail}
     extra = [{"check": c.name, "status": c.status.upper(), "detail": c.detail}
              for c in e.checks if c.name not in STORY_CHECKS and (c.status != PASS or show_exclusions)]
