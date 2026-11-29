@@ -55,7 +55,7 @@ Shared data types are in [`domain.py`](brokerage/domain.py). [`catalogue.py`](br
 
 The Next.js interface is in [`frontend/`](frontend/). Its pages display server results using shared components. Only [`frontend/src/lib/api.ts`](frontend/src/lib/api.ts) sends network requests. `BrokerProvider` holds the journey, which the server replays after each change.
 
-[`app.py`](app.py) serves the built interface and Python API. If the Next.js app is not built, it serves the older page in `web/`. API details are in [`docs/api/openapi.json`](docs/api/openapi.json) and the local Swagger UI at `/api/docs`.
+[`app.py`](app.py) serves the built interface and Python API. If the Next.js app is not built, page requests show how to build it; the API still runs. API details are in [`docs/api/openapi.json`](docs/api/openapi.json) and the local Swagger UI at `/api/docs`.
 
 The main API routes are:
 

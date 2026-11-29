@@ -52,7 +52,7 @@ Choose **Next** or select a page from the top navigation.
 
 ## If something goes wrong
 
-Restart the Python server. If the current interface is missing, rebuild the frontend; otherwise the server uses the older page in `web/`.
+Restart the Python server. If the page says the interface isn't built, rebuild the frontend (`cd frontend && npm run build`).
 
 To check the main browser flows, keep the server running and run this from `frontend/`:
 

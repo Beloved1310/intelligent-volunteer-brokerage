@@ -255,12 +255,6 @@ class NFR5_SeparationOfConcerns(unittest.TestCase):
                  and n.module == "brokerage" for a in n.names}
         self.assertEqual(names, {"BrokerageService"})
 
-    def test_no_matching_logic_in_the_page(self):
-        js = (ROOT / "web" / "app.js").read_text(encoding="utf-8")
-        self.assertIsNone(re.search(r"/[^/\n]+/\.test\(", js), "regex matching in the UI")
-        for term in ("PERIODS", "CRED_STATUSES", ".bands", "sort(", "weight /"):
-            self.assertNotIn(term, js)
-
     FRONTEND = ROOT / "frontend" / "src"
 
     def frontend_sources(self):

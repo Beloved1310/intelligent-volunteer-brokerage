@@ -8,7 +8,7 @@
   "functions": {
     "api/*.py": {
       "includeFiles": "{app.py,brokerage/**,data/**}",
-      "excludeFiles": "{frontend/**,node_modules/**,tests/**,web/**,docs/**,.husky/**}"
+      "excludeFiles": "{frontend/**,node_modules/**,tests/**,docs/**,.husky/**}"
     }
   }
 }

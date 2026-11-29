@@ -21,11 +21,11 @@ Read these in order (about 20 minutes):
 
 **Why it's built this way:** [docs/decisions/](docs/decisions/README.md) has 12 decisions, one short page each. Decisions 01–05 are the brokerage idea itself.
 
-**Where AI fits:** models suggest, rules decide. A language model is compared with the hand-written concept map on 15 held-out statements the map wasn't built from. It finds roles the map misses, and the rules still decide every recommendation ([decision 01](docs/decisions/01-rules-not-ai.md); in the app, **Behind the scenes → Models suggest, rules decide**).
+**Where AI fits:** models suggest, rules decide. A language model is compared with the hand-written concept map on 15 held-out statements the map wasn't built from. The owner wrote the statements; the AI assistant drafted the answer key, and the owner reviewed it row by row. It finds roles the map misses, and the rules still decide every recommendation ([decision 01](docs/decisions/01-rules-not-ai.md); in the app, **Behind the scenes → Models suggest, rules decide**).
 
 To try it without installing anything, open the [live demo](https://intelligent-volunteer-brokerage-fro.vercel.app/), choose **Volunteer request**, then **Find matches**. Open step 5, **When circumstances change**, to see Case B.
 
-**Safe to skip:** `frontend/`, `web/`, `api/`, `vercel.json`, `scripts/`, `.husky/` and `docs/api/`. None of them contain matching logic. The interface only displays what the engine returns.
+**Safe to skip:** `frontend/`, `api/`, `vercel.json`, `scripts/`, `.husky/` and `docs/api/`. None of them contain matching logic. The interface only displays what the engine returns. `data/heldout/` is test data for the AI comparison; there's no need to read it.
 
 ## Limits
 
@@ -52,7 +52,7 @@ python app.py
 
 Open [http://127.0.0.1:8000](http://127.0.0.1:8000). Stop the server with **Ctrl+C**.
 
-The build serves the Next.js interface. Without it, the server uses the older page in `web/`.
+Without the build, the server still runs the API, and page requests show how to build the interface.
 
 For interface development, run the Python server in one terminal and this in another:
 

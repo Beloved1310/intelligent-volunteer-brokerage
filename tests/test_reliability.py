@@ -4,6 +4,7 @@ Run with:
 """
 import http.client
 import json
+from pathlib import Path
 import threading
 import unittest
 from http.server import ThreadingHTTPServer
@@ -177,11 +178,26 @@ class ServerRobustness(unittest.TestCase):
         self.assertEqual(status, 200)
         self.assertIn("policies", json.loads(data))
 
+    def test_without_a_build_pages_say_how_to_build_and_the_api_still_runs(self):
+        """There is one interface; with no build there is no fallback page, only instructions."""
+        import tempfile
+        from unittest import mock
+        with tempfile.TemporaryDirectory() as empty, mock.patch.object(app, "NEXT_BUILD", Path(empty)):
+            status, body = self.request("GET", "/")
+            self.assertEqual(status, 503)
+            self.assertIn(b"npm run build", body)
+            self.assertEqual(self.request("GET", "/api/meta")[0], 200)
+
     def test_nothing_outside_the_static_root_is_served(self):
-        for path in ("/../app.py", "/%2e%2e/app.py", "/../../etc/passwd"):
-            status, data = self.request("GET", path)
-            self.assertEqual(status, 404, path)
-            self.assertNotIn(b"BaseHTTPRequestHandler", data)
+        """Run against a stand-in build, so the result doesn't depend on frontend/out existing."""
+        import tempfile
+        from unittest import mock
+        with tempfile.TemporaryDirectory() as build, mock.patch.object(app, "NEXT_BUILD", Path(build)):
+            (Path(build) / "index.html").write_text("<!doctype html>", encoding="utf-8")
+            for path in ("/../app.py", "/%2e%2e/app.py", "/../../etc/passwd"):
+                status, data = self.request("GET", path)
+                self.assertEqual(status, 404, path)
+                self.assertNotIn(b"BaseHTTPRequestHandler", data)
 
     def test_a_valid_run(self):
         body = json.dumps({"steps": DESCRIBE_A, "audiences": ["volunteer"]}).encode()

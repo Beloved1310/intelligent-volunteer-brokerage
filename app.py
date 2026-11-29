@@ -11,7 +11,6 @@ from brokerage import BrokerageService
 
 ROOT = Path(__file__).resolve().parent
 NEXT_BUILD = ROOT / "frontend" / "out"
-LEGACY_WEB = ROOT / "web"
 API_DOCS = ROOT / "docs" / "api"          # the OpenAPI spec and a pinned, local Swagger UI (decision 12)
 DOCS_PREFIX = "/api/docs"
 MAX_BODY = 200_000   # bytes; a journey is a few kilobytes
@@ -30,9 +29,14 @@ API_GET = {
 }
 
 
-def static_root() -> Path:
-    """The built Next.js export if there is one, else the original page."""
-    return NEXT_BUILD if (NEXT_BUILD / "index.html").is_file() else LEGACY_WEB
+# Shown for page requests when the interface hasn't been built. The API still works.
+NOT_BUILT = (b"<!doctype html><meta charset='utf-8'><title>Volunteer Broker</title>"
+             b"<p>The interface isn't built yet. Run <code>cd frontend &amp;&amp; npm install &amp;&amp; "
+             b"npm run build</code>, then reload. The API is running: see <a href='/api/docs'>/api/docs</a>.</p>")
+
+
+def interface_built() -> bool:
+    return (NEXT_BUILD / "index.html").is_file()
 
 
 def resolve_static(root: Path, url_path: str):
@@ -72,7 +76,9 @@ class Handler(BaseHTTPRequestHandler):
             return self._send(HTTPStatus.OK, (API_DOCS / "openapi.json").read_bytes(), STATIC_TYPES[".json"])
         if path == DOCS_PREFIX or path.startswith(DOCS_PREFIX + "/"):
             return self._send_docs(path[len(DOCS_PREFIX):])
-        root = static_root()
+        if not interface_built():
+            return self._send(HTTPStatus.SERVICE_UNAVAILABLE, NOT_BUILT, STATIC_TYPES[".html"])
+        root = NEXT_BUILD
         target = resolve_static(root, path)
         if target is not None:
             return self._send(HTTPStatus.OK, target.read_bytes(), STATIC_TYPES[target.suffix])
@@ -123,7 +129,7 @@ def main():
     ap.add_argument("--port", type=int, default=8000)
     a = ap.parse_args()
     server = ThreadingHTTPServer((a.host, a.port), Handler)
-    ui = "Next.js build" if static_root() == NEXT_BUILD else "original page (build frontend/ for the new UI)"
+    ui = "interface built" if interface_built() else "interface not built: run npm run build in frontend/"
     print(f"Brokerage simulation running at http://{a.host}:{a.port}  [{ui}]  (Ctrl+C to stop)")
     print(f"API documentation (Swagger UI): http://{a.host}:{a.port}{DOCS_PREFIX}")
     try:
