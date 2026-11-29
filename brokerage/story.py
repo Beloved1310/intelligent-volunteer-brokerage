@@ -6,7 +6,7 @@ from typing import Any, Dict, List
 from .decision_support import DECISION_NOTE
 from .domain import (BASIS_NOT_LISTED, BASIS_VERIFIED, CRED_CLAIMED, CRED_NOT_HELD, CRED_UNKNOWN,
                      CRED_VERIFIED, CREDENTIAL_PREFIX, DERIVED, FAIL, FIT_LABELS, INFERRED, MATCH_LABELS,
-                     NO_REL, PASS, PREFERENCE_PREFIX, AVOID_PREFIX, RELEVANT_UNCERTAIN, STATUS_LABELS, UNCONFIRMED_CREDENTIALS,
+                     FORMAT_ONLY_REL, NO_REL, PASS, PREFERENCE_PREFIX, AVOID_PREFIX, RELEVANT_UNCERTAIN, STATUS_LABELS, UNCONFIRMED_CREDENTIALS,
                      UNKNOWN, BrokerageResult, MatchEvaluation, Recommendation, VolunteerNeeds, format_miles)
 from .concepts import is_activity, label
 from .ranking import POLICIES
@@ -139,6 +139,20 @@ def _story_rec(r: Recommendation) -> Dict[str, Any]:
             "why_considered": b.why_considered, "rank_reason": b.rank_reason,
             "eligibility": b.eligibility, "verdict": b.verdict}
 
+def format_only_reason(e: MatchEvaluation) -> str:
+    """Why a role that matches only format or audience is not recommended (the minimum bar)."""
+    how = " and ".join(label(c) for c in e.bridges)
+    return f"it matches how the volunteer wants to help ({how}), but none of the activities they asked for"
+
+
+def _why_not_recommended(e: MatchEvaluation) -> str:
+    if e.relevance.level == FORMAT_ONLY_REL:
+        return format_only_reason(e)
+    if e.rank:
+        return f"ranked #{e.rank}, beyond the top three"
+    return "feasible, but it offers nothing the volunteer asked for"
+
+
 def ruled_out_rows(result: BrokerageResult) -> List[Dict[str, Any]]:
     """Every opportunity a hard requirement rules out, with the real reason (panel and coordinator)."""
     return [{"title": e.opportunity.title, "fit": FIT_LABELS[e.relevance.level],
@@ -151,8 +165,7 @@ def not_recommended_rows(result: BrokerageResult) -> List[Dict[str, Any]]:
     """Possible, but outside the top recommendations, and why (panel and coordinator)."""
     return [{"title": e.opportunity.title, "fit": FIT_LABELS[e.relevance.level],
              "status": STATUS_LABELS[e.feasibility.status],
-             "why_not": (f"ranked #{e.rank}, beyond the top three" if e.rank
-                         else "feasible, but it offers nothing the volunteer asked for"),
+             "why_not": _why_not_recommended(e),
              "evidence": _quoted_evidence(e), "open": _open_items(e)}
             for e in result.feasible_not_recommended]
 
@@ -228,6 +241,8 @@ def transition_view(before: BrokerageResult, after: BrokerageResult,
                        f"{a.failures[0].detail}")
         elif a.relevance.level == NO_REL:
             why.append(f"{a.opportunity.title} dropped out: it no longer matches anything asked for.")
+        elif a.relevance.level == FORMAT_ONLY_REL:
+            why.append(f"{a.opportunity.title} dropped out: {format_only_reason(a)}.")
         else:
             why.append(f"{a.opportunity.title} moved below the top three (now #{a.rank}).")
     for i in now_ids:

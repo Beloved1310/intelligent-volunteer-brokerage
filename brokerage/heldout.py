@@ -142,8 +142,8 @@ def compare() -> Dict[str, Any]:
         parts = [f"{n} because {CAUSE_TEXT[c]}" for c, n in causes.items() if n]
         found_more = sum(len(r["model_only"]) for r in rows)
         return (f"The model found {found_more} relevant roles the concept map missed, and the rules held back all "
-                f"{held} of its suggestions that had no evidence of fit. Across both methods, {wrong} wrong roles "
-                f"were still recommended: " + "; ".join(parts) + ". Each comes from how the rules read the "
+                f"{held} of its suggestions that had no evidence of fit. Across both methods, {wrong} wrong "
+                f"{'role was' if wrong == 1 else 'roles were'} still recommended: " + "; ".join(parts) + ". Each comes from how the rules read the "
                 f"evidence, not from the model, so that is what to improve next.")
 
     def rate(a: int, b: int):

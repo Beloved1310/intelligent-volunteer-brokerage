@@ -87,6 +87,7 @@ class ModelsSuggestRulesDecide(unittest.TestCase):
             self.assertEqual((s[FAILED_CHECK], s[NO_EVIDENCE], s["wrong_recommended"]),
                              (counted[FAILED_CHECK], counted[NO_EVIDENCE], counted[RECOMMENDED]), m)
 
+
     def test_the_finding_is_written_from_the_counts(self):
         """Every wrong recommendation has a stated cause, and the headline's numbers are the summary's."""
         for m in ("concept", "embedding"):
@@ -98,7 +99,7 @@ class ModelsSuggestRulesDecide(unittest.TestCase):
         held = RESULT["summary"]["embedding"][NO_EVIDENCE]
         wrong = sum(x["wrong_recommended"] for x in RESULT["summary"].values())
         self.assertIn(f"held back all {held}", RESULT["finding"])
-        self.assertIn(f"{wrong} wrong roles", RESULT["finding"])
+        self.assertIn(f"{wrong} wrong {'role was' if wrong == 1 else 'roles were'}", RESULT["finding"])
 
     def test_numbers_are_recomputed_from_the_rows(self):
         for m in ("concept", "embedding"):

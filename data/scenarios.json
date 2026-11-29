@@ -36,11 +36,9 @@
             "left": [
               "digital_access_buddy"
             ],
-            "entered": [
-              "youth_reading_mentor"
-            ],
             "relevance": {
-              "digital_access_buddy": "strong"
+              "digital_access_buddy": "strong",
+              "youth_reading_mentor": "format_only"
             },
             "feasibility": {
               "digital_access_buddy": "excluded"
@@ -53,7 +51,22 @@
             "no_online_recommended": true,
             "keyword_returns_unsuitable": [
               "digital_access_buddy"
+            ],
+            "not_recommended": [
+              "youth_reading_mentor"
             ]
+          }
+        },
+        {
+          "action": "set_policy",
+          "policy": "fit_first",
+          "expect": {
+            "top": "form_filling_volunteer",
+            "caused_by": {
+              "form_filling_volunteer": [
+                "policy"
+              ]
+            }
           }
         }
       ]
@@ -158,13 +171,16 @@
           "field": "max_distance_miles",
           "value": 5,
           "expect": {
-            "entered": [
-              "conversation_partner"
-            ],
             "check": {
               "conversation_partner": {
                 "distance": "pass"
               }
+            },
+            "not_recommended": [
+              "conversation_partner"
+            ],
+            "relevance": {
+              "conversation_partner": "format_only"
             }
           }
         },
@@ -201,7 +217,7 @@
       "steps": [
         {
           "action": "describe",
-          "statement": "I'd like to help people one to one, ideally using the digital support skills I already have. I can only volunteer on weekday evenings. Online is fine, but I can't travel more than three miles.",
+          "statement": "I'd like to help people one to one, ideally using the digital support skills I already have. I can only volunteer on weekday evenings. Online is fine, but I can't travel more than three miles. I'd also enjoy helping someone practise their English.",
           "expect": {
             "match_level": {
               "conversation_partner": "relevant_but_infeasible"
@@ -319,12 +335,12 @@
     },
     {
       "id": "ranking_change",
-      "title": "A ranking change: clearance verified, then the ranking policy switched",
+      "title": "A ranking change: clearance verified",
       "demonstrates": "a ranking change",
       "steps": [
         {
           "action": "describe",
-          "statement": "I'd like to help people one to one, ideally using the digital support skills I already have. I can only volunteer on weekday evenings. Online is fine, but I can't travel more than three miles. I don't know if my safeguarding clearance is valid for a new role."
+          "statement": "I'd like to help people one to one, ideally using the digital support skills I already have. I can only volunteer on weekday evenings. Online is fine, but I can't travel more than three miles. I don't know if my safeguarding clearance is valid for a new role. I would also enjoy reading with young people."
         },
         {
           "action": "describe",
@@ -350,18 +366,6 @@
             "caused_by": {
               "youth_reading_mentor": [
                 "credential.safeguarding_clearance"
-              ]
-            }
-          }
-        },
-        {
-          "action": "set_policy",
-          "policy": "fit_first",
-          "expect": {
-            "top": "form_filling_volunteer",
-            "caused_by": {
-              "form_filling_volunteer": [
-                "policy"
               ]
             }
           }
@@ -418,7 +422,7 @@
       "steps": [
         {
           "action": "describe",
-          "statement": "I'd like to help people one to one, maybe something digital, but I don't want to work with children. Weekday evenings, in person, up to 3 miles. I have a DBS check.",
+          "statement": "I'd like to help people one to one with reading, maybe something digital, but I don't want to work with children. Weekday evenings, in person, up to 3 miles. I have a DBS check.",
           "expect": {
             "match_level": {
               "youth_reading_mentor": "relevant_but_infeasible"

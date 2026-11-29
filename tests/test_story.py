@@ -49,10 +49,12 @@ class Steps2to6(unittest.TestCase):
 
     def test_considered_from_activities_not_titles(self):
         titles = [c["title"] for c in self.story["considered"]]
-        for t in ("Digital access buddy", "Form-filling volunteer", "Youth reading mentor",
-                  "Digital skills facilitator"):
+        for t in ("Digital access buddy", "Form-filling volunteer", "Digital skills facilitator"):
             self.assertIn(t, titles)
-        self.assertIn("Community café host", [n["title"] for n in self.story["not_considered"]])
+        not_considered = [n["title"] for n in self.story["not_considered"]]
+        self.assertIn("Community café host", not_considered)
+        # Matches only "one to one", how and not what: not put forward (the minimum bar).
+        self.assertIn("Youth reading mentor", not_considered)
         ffv = next(c for c in self.story["considered"] if c["title"] == "Form-filling volunteer")
         said = {b["you_said"] for b in ffv["because"]}
         listing = {b["listing_says"] for b in ffv["because"]}
@@ -108,9 +110,12 @@ class CircumstanceChange(unittest.TestCase):
     def test_not_hard_coded(self):
         """A different change gives a different, equally evidenced transition."""
         s, _ = opening()
-        t = s.describe("Actually, I can travel up to 5 miles.").transition
-        self.assertEqual(t["what_changed"], ["You can now travel up to 5 miles."])
-        self.assertIn("Conversation partner", [r["title"] for r in t["now"]])
+        t = s.describe("I can no longer volunteer in person.").transition
+        self.assertEqual(t["what_changed"], ["You can no longer volunteer in person."])
+        now = [r["title"] for r in t["now"]]
+        self.assertIn("Digital access buddy", now)          # online, so still possible
+        self.assertNotIn("Form-filling volunteer", now)     # in person, so no longer possible
+        self.assertTrue(any("Form-filling volunteer" in w and "no longer possible" in w for w in t["why"]))
         for path in (ROOT / "brokerage").glob("*.py"):
             src = path.read_text(encoding="utf-8")
             for title in ("Digital access buddy", "Youth reading mentor", "Form-filling volunteer"):
@@ -139,7 +144,13 @@ class CoordinatorMode(unittest.TestCase):
             b = r["brief"]
             self.assertTrue(b["why_considered"] and b["rank_reason"] and b["why_matched"])
             self.assertNotEqual(b["why_considered"], r["volunteer_sees"]["why"])
-        youth = next(r for r in recs if r["title"] == "Youth reading mentor")["brief"]
+        self.assertNotIn("Youth reading mentor", [r["title"] for r in recs])   # format only: not recommended
+        reading = Session(load_catalogue()).describe(
+            "I'd like to help a young person with their reading, one to one. I can only volunteer on weekday "
+            "evenings, in person, and I can't travel more than three miles. I don't know if my safeguarding "
+            "clearance is valid for a new role.")
+        youth = next(r for r in reading.to_dict("coordinator")["output"]["recommendations"]
+                     if r["title"] == "Youth reading mentor")["brief"]
         self.assertEqual(youth["eligibility"], "Needs confirmation")
         self.assertIn("the volunteer's safeguarding clearance is valid for this role",
                       youth["confirm_before_referral"])
@@ -155,7 +166,7 @@ class CompareWithSimpleSearch(unittest.TestCase):
         after = s.describe(CHANGE).baseline["lessons"]
         self.assertTrue(any("Digital access buddy" in x and "not possible" in x
                             for x in after["relevance_is_not_feasibility"]))
-        self.assertTrue(any("Youth reading mentor" in x for x in after["keyword_is_not_brokerage"]))
+        self.assertTrue(any("Digital skills facilitator first" in x for x in after["keyword_is_not_brokerage"]))
 
 
 if __name__ == "__main__":

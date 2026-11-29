@@ -5,7 +5,8 @@ const TONES: Record<string, string> = {
   PASS: "pass", FAIL: "fail", UNKNOWN: "unknown", "NONE LISTED": "notlisted", VERIFIED: "pass",
   Confirmed: "pass", "Needs confirmation": "unknown", Excluded: "fail", "Not relevant": "nofit",
   CONFIRMED: "pass", "NEEDS CONFIRMATION": "unknown", EXCLUDED: "fail",
-  "Strong fit": "strong", "Partial fit": "partial", "No preference match": "nofit",
+  "Strong fit": "strong", "Partial fit": "partial", "No preference match": "nofit", "Matches how, not what": "nofit",
+  Understood: "pass", Missed: "unknown", Misread: "fail",
 };
 
 export const toneOf = (label: string) => TONES[label] ?? "";

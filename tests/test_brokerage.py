@@ -25,6 +25,12 @@ FR1_EXAMPLE = ("I would like to help people one to one, ideally using my digital
                "volunteer weekday evenings. Online is fine, but I cannot travel more than three "
                "miles.")
 CASE_B_UPDATE = "I can no longer volunteer online. Everything else stays the same."
+# Case A plus a genuine wish for language practice, so Conversation partner is really relevant.
+WITH_ENGLISH = CASE_A + " I'd also enjoy helping someone practise their English."
+# A volunteer who asks for reading with young people and is unsure about their clearance.
+READING_UNSURE = ("I'd like to help a young person with their reading, one to one. I can only volunteer on "
+                  "weekday evenings, in person, and I can't travel more than three miles. I don't know if my "
+                  "safeguarding clearance is valid for a new role.")
 
 
 def rec_ids(result):
@@ -162,7 +168,7 @@ class FR5_Feasibility(unittest.TestCase):
         self.assertEqual(check(a, "distance").status, UNKNOWN)
 
     def test_distance_limit_fails(self):
-        self.assertEqual(broker(interpret(CASE_A), CATALOGUE).by_id("conversation_partner").match_level,
+        self.assertEqual(broker(interpret(WITH_ENGLISH), CATALOGUE).by_id("conversation_partner").match_level,
                          RELEVANT_INFEASIBLE)
 
     def test_ruled_out_activity_excludes(self):
@@ -182,7 +188,18 @@ class FR6_FR7_FitAndRanking(unittest.TestCase):
         self.assertEqual(self.r.by_id("digital_access_buddy").match_level, STRONG_AND_FEASIBLE)
         self.assertEqual(self.r.by_id("digital_skills_facilitator").match_level, WEAK_AND_FEASIBLE)
         self.assertEqual(self.r.by_id("form_filling_volunteer").match_level, RELEVANT_UNCERTAIN)
-        self.assertEqual(self.r.by_id("conversation_partner").match_level, RELEVANT_INFEASIBLE)
+        self.assertEqual(broker(interpret(WITH_ENGLISH), CATALOGUE).by_id("conversation_partner").match_level,
+                         RELEVANT_INFEASIBLE)
+
+    def test_format_only_is_not_recommended(self):
+        """The minimum bar: Case A asks for digital support, one to one. Conversation partner matches
+        only "one to one" (how, not what), so it is not put forward, ranked or recommended."""
+        a = self.r.by_id("conversation_partner")
+        self.assertEqual(a.relevance.level, "format_only")
+        self.assertFalse(a.candidate)
+        self.assertEqual(a.match_level, NOT_RELEVANT)
+        self.assertIsNone(a.ranking)
+        self.assertIn("matches only how the volunteer wants to help", a.retrieval.reason)
 
     def test_match_level_is_relevance_times_feasibility(self):
         from brokerage.domain import match_level_of
@@ -196,7 +213,7 @@ class FR6_FR7_FitAndRanking(unittest.TestCase):
         self.assertEqual(match_level_of(False, "strong", None), NOT_RELEVANT)
 
     def test_relevance_and_feasibility_are_separate(self):
-        a = self.r.by_id("conversation_partner")        # relevant, but 5 miles > 3
+        a = broker(interpret(WITH_ENGLISH), CATALOGUE).by_id("conversation_partner")   # relevant, but 5 miles > 3
         self.assertEqual((a.relevance.level, a.feasibility.status), ("weak", "excluded"))
         self.assertIsNone(a.ranking)                     # infeasible roles are never ranked
 

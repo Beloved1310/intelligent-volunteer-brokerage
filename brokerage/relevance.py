@@ -4,7 +4,7 @@ from __future__ import annotations
 from typing import Dict, List, Optional
 
 from .concepts import DEFAULT_MAP, ConceptMap
-from .domain import (CASE_FILE, NO_REL, STRONG_REL, WEAK_REL, Bridge, Conflict, Opportunity,
+from .domain import (CASE_FILE, FORMAT_ONLY_REL, NO_REL, STRONG_REL, WEAK_REL, Bridge, Conflict, Opportunity,
                      Relevance, VolunteerNeeds)
 
 
@@ -36,4 +36,9 @@ def assess_relevance(opp: Opportunity, concepts: Dict[str, List[str]], vol: Volu
             if clash and clash in concepts:
                 conflicts.append(Conflict(concept, clash, concepts[clash][0]))
     level = STRONG_REL if prefs and not missed else WEAK_REL if bridges else NO_REL
+    # The minimum bar for a recommendation: if the volunteer asked for an activity, a role must
+    # match at least one. Format or audience alone ("one to one", "adults") matches how, not what.
+    asked_for_work = any(cmap.names_the_work(c) for c in prefs)
+    if bridges and asked_for_work and not any(cmap.names_the_work(c) for c in bridges):
+        level = FORMAT_ONLY_REL
     return Relevance(level, bridges, missed, conflicts, round(score, 2))

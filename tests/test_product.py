@@ -14,6 +14,9 @@ from brokerage.simulation import policy_alternative
 
 CATALOGUE = load_catalogue()
 A, B = load_case("A"), load_case("B")
+READING_UNSURE = ("I'd like to help a young person with their reading, one to one. I can only volunteer on "
+                  "weekday evenings, in person, and I can't travel more than three miles. I don't know if my "
+                  "safeguarding clearance is valid for a new role.")
 
 
 def case_result(case, policy="confirmed_first"):
@@ -59,7 +62,9 @@ class BriefSection8(unittest.TestCase):
         self.assertEqual(elig.status, "unknown")
         self.assertIn("does not mean they lack", elig.detail)
         self.assertNotEqual(e.feasibility.status, "excluded")
-        brief = next(x.brief for x in r.recommendations + r.also_viable
+        # Shown to the coordinator as "Needs confirmation" when the volunteer asks for the role's work.
+        r2 = broker(interpret(READING_UNSURE), CATALOGUE)
+        brief = next(x.brief for x in r2.recommendations + r2.also_viable
                      if x.evaluation.opportunity.id == "youth_reading_mentor")
         self.assertEqual(brief.eligibility, "Needs confirmation")
 
@@ -133,9 +138,13 @@ class DecisionLogicFixes(unittest.TestCase):
         self.assertEqual(b["form_filling_volunteer"].check_with_organisation,
                          ["Confirm the venue is within the volunteer's 3-mile limit."])
         self.assertEqual(b["form_filling_volunteer"].ask_the_volunteer, [])
-        self.assertEqual(b["youth_reading_mentor"].check_with_organisation, [])
-        self.assertIn("safeguarding clearance", b["youth_reading_mentor"].ask_the_volunteer[0])
         self.assertIn("flexible", b["digital_skills_facilitator"].ask_the_volunteer[0])
+        self.assertNotIn("youth_reading_mentor", b)   # matches only "one to one": not recommended
+        # A clearance question goes to the volunteer, not the organisation.
+        r2 = broker(interpret(READING_UNSURE), CATALOGUE)
+        youth = next(x.brief for x in r2.recommendations if x.evaluation.opportunity.id == "youth_reading_mentor")
+        self.assertEqual(youth.check_with_organisation, [])
+        self.assertIn("safeguarding clearance", youth.ask_the_volunteer[0])
 
     def test_the_other_policy_is_shown_not_hidden(self):
         alt = policy_alternative(case_result(B))

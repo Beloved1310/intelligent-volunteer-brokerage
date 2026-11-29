@@ -15,7 +15,7 @@ CATALOGUE = load_catalogue()
 TITLES = [o.title for o in CATALOGUE]
 
 
-# The framing the brief requires (D-65, D-87), shared with frontend/scripts/browser-check.mjs.
+# The framing the brief requires (decision 07), shared with frontend/scripts/browser-check.mjs.
 # Exact phrases on purpose: a change to data/required_framing.json is a decision, not a copy edit.
 REQUIRED_FRAMING = {k: v for k, v in json.loads(
     (ROOT / "data" / "required_framing.json").read_text(encoding="utf-8")).items() if not k.startswith("_")}
@@ -29,18 +29,14 @@ def framing_problems(idea):
 DECISIONS = ROOT / "docs" / "decisions"
 
 
-def core_decision_refs():
-    """Every earlier entry number (D-n) some core decision file says it brings together."""
-    refs = set()
-    for path in DECISIONS.glob("[0-9][0-9]-*.md"):
-        line = next((l for l in path.read_text(encoding="utf-8").splitlines() if l.startswith("**Status:**")), "")
-        refs |= set(re.findall(r"D-\d+", line))
-    return refs
+def core_decision_numbers():
+    """The two-digit numbers of the core decision files: '08' for 08-audience-payloads.md."""
+    return {path.name[:2] for path in DECISIONS.glob("[0-9][0-9]-*.md")}
 
 
 class Guide(unittest.TestCase):
     def test_follows_the_brief_sequence(self):
-        """The brief's eight sections are all still here, in its order. Since D-88 and D-89 they sit
+        """The brief's eight sections are all still here, in its order. Since decision 08 they sit
         under one heading per audience: the volunteer's journey (numbered), coordinators, and the
         people the prototype is shown to."""
         self.assertEqual([s["id"] for s in GUIDE["sections"]],
@@ -84,12 +80,13 @@ class Guide(unittest.TestCase):
         for name, change in weaker.items():
             self.assertTrue(framing_problems({**GUIDE["idea"], **change}), f"not caught: {name}")
 
-    def test_design_decisions_and_their_log_entries(self):
-        """Every decision the demonstration cites is covered by a core decision file."""
-        covered = core_decision_refs()
+    def test_design_decisions_cite_core_decisions(self):
+        """Every decision the demonstration cites is a core decision file."""
+        core = core_decision_numbers()
         for d in GUIDE["design_decisions"]:
+            self.assertTrue(d["refs"], f"{d['id']} cites no core decision")
             for ref in d["refs"]:
-                self.assertIn(ref, covered, f"{d['id']} cites {ref}, which no core decision lists")
+                self.assertIn(ref, core, f"{d['id']} cites {ref}, which is not a core decision")
 
     def test_core_decisions_are_indexed(self):
         index = (DECISIONS / "README.md").read_text(encoding="utf-8")
@@ -100,16 +97,33 @@ class Guide(unittest.TestCase):
         self.assertFalse((DECISIONS / "history.md").exists(), "the entry-by-entry log was retired")
 
     def test_every_decision_number_in_the_code_leads_somewhere(self):
-        """A D-number in a comment, test or data file must be listed by a core file, so it never dangles."""
-        covered = core_decision_refs()
-        skip = {"node_modules", ".next", ".next-dev", "out", ".git", "decisions"}
+        """A 'decision 08' in a comment, test or data file must name a core file, so it never dangles.
+        The old D-n log numbers led to a log that no longer exists, so none may come back."""
+        core = core_decision_numbers()
+        skip = {"node_modules", ".next", ".next-dev", "out", ".git"}
         for path in ROOT.rglob("*"):
             if path.suffix not in {".py", ".ts", ".tsx", ".mjs", ".json", ".md", ".css", ".sh"}:
                 continue
-            if skip & set(path.relative_to(ROOT).parts) or not path.is_file():
+            if skip & set(path.relative_to(ROOT).parts) or not path.is_file() or path == Path(__file__).resolve():
                 continue
-            for ref in set(re.findall(r"\bD-\d+\b", path.read_text(encoding="utf-8", errors="ignore"))):
-                self.assertIn(ref, covered, f"{path.relative_to(ROOT)} cites {ref}, which no core decision lists")
+            text = path.read_text(encoding="utf-8", errors="ignore")
+            where = path.relative_to(ROOT)
+            self.assertNotRegex(text, r"\bD-\d+\b", f"{where} cites an old decision-log number")
+            for cited in re.findall(r"\bdecisions? (\d\d(?: and \d\d)*)", text):
+                for ref in re.findall(r"\d\d", cited):
+                    self.assertIn(ref, core, f"{where} cites decision {ref}, which is not a core decision")
+
+    def test_the_brief_s_data_ideas_are_addressed(self):
+        """The brief raises a knowledge graph and open data (ODI). The demo's Limits page names both,
+        and core decision 12 says how the model maps onto each, including the gaps."""
+        limits = " ".join(l["detail"] + " " + l["next"] for l in GUIDE["limitations"])
+        self.assertIn("knowledge graph", limits)
+        self.assertIn("open data", limits)
+        self.assertIn("OpenActive", limits)
+        decision = (DECISIONS / "12-data-and-deployment.md").read_text(encoding="utf-8")
+        for needed in ("## Knowledge graph and open data", "SKOS", "PROV-O", "OpenActive",
+                       "eventAttendanceMode", "safeguarding", "never part of an open feed"):
+            self.assertIn(needed, decision)
 
     def test_limitations_are_all_there_and_measured(self):
         ids = {l["id"] for l in GUIDE["limitations"]}
@@ -126,10 +140,56 @@ class Guide(unittest.TestCase):
         """Specific results come from the live run, so no caption names an opportunity."""
         texts = [s.get("caption", "") for s in GUIDE["sections"]] + list(GUIDE["idea"].values()) + \
                 [GUIDE["summary"], GUIDE["understanding_limits"], GUIDE["policy_tradeoff"]] + \
+                list(GUIDE["rephrasing"].values()) + \
                 [d["rule"] for d in GUIDE["design_decisions"]]
         for t in texts:
             for title in TITLES:
                 self.assertNotIn(title, t)
+
+
+class SameNeedsOtherWords(unittest.TestCase):
+    """Case A reworded (data/case_a.json → rephrased) shows how far the rules reach and where they
+    stop (decision 01). The comparison is computed, so these check its shape, not fixed numbers."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.view = BrokerageService().meta()["rephrasing"]
+        cls.verdicts = {k: {r["field"]: r[k]["verdict"] for r in cls.view["rows"]}
+                        for k in ("original", "rephrased")}
+
+    def test_it_is_case_a_in_other_words(self):
+        case = load_case("A")
+        w = self.view["wordings"]
+        self.assertEqual(w["original"]["statement"], case["statement"])
+        self.assertEqual(w["rephrased"]["statement"], case["rephrased"])
+        self.assertNotEqual(case["statement"], case["rephrased"])
+
+    def test_case_a_own_words_are_read_in_full(self):
+        self.assertEqual(set(self.verdicts["original"].values()), {"understood"})
+        self.assertEqual(self.view["wordings"]["original"]["not_understood"], [])
+
+    def test_the_other_words_show_reach_miss_and_misreading(self):
+        """It must handle some of the rewording, and show both kinds of failure."""
+        self.assertEqual(set(self.verdicts["rephrased"].values()), {"understood", "missed", "misread"})
+
+    def test_unknown_wording_is_listed_not_guessed(self):
+        unused = self.view["wordings"]["rephrased"]["not_understood"]
+        self.assertTrue(unused)
+        for sentence in unused:
+            self.assertIn(sentence, self.view["wordings"]["rephrased"]["statement"])
+        for row in self.view["rows"]:
+            if row["rephrased"]["verdict"] == "missed":
+                self.assertEqual((row["rephrased"]["text"], row["rephrased"]["quote"]), ("not heard", ""))
+
+    def test_a_missed_fact_is_never_a_pass(self):
+        """With delivery mode and distance missed, no role can come out confirmed (decision 01)."""
+        self.assertEqual(self.verdicts["rephrased"]["online"], "missed")
+        for r in self.view["wordings"]["rephrased"]["outcome"]["recommended"]:
+            self.assertNotEqual(r["status"], "CONFIRMED", r["title"])
+
+    def test_counts_add_up(self):
+        for k, counts in self.view["counts"].items():
+            self.assertEqual(sum(counts.values()), len(self.view["rows"]), k)
 
 
 class LiveExamples(unittest.TestCase):
@@ -142,7 +202,7 @@ class LiveExamples(unittest.TestCase):
 
     def test_examples_come_from_this_run(self):
         ex = self.out["design_examples"]
-        self.assertTrue(any("Conversation partner" in x and "not possible" in x
+        self.assertTrue(any("Form-filling volunteer" in x and "needs confirmation" in x
                             for x in ex["relevance_vs_feasibility"]))
         self.assertTrue(any("inferred from \"three miles\"" in x for x in ex["evidence_vs_inference"]))
 
