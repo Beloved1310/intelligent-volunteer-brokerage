@@ -1,6 +1,6 @@
 {
   "$schema": "../schemas/opportunities.schema.json",
-  "_about": "Held-out listings, written by the project owner and stored apart from the original seven records (decision 01). Transcribed into the record format without rewording: sentences about what the role involves go in 'involves'; sentences about time, place or mode go in 'when_where'; a sentence that does both goes in both; the requirement sentence is copied as written, or 'None listed'.",
+  "_about": "Held-out listings, written by hand by the project owner and stored apart from the original seven records (decision 01). Transcribed into the record format without rewording: sentences about what the role involves go in 'involves'; sentences about time, place or mode go in 'when_where'; a sentence that does both goes in both; the requirement sentence is copied as written, or 'None listed'.",
   "opportunities": [
     {
       "id": "online_support_companion",

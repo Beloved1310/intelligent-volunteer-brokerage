@@ -1,5 +1,5 @@
 {
-  "_about": "Which held-out roles suit each held-out volunteer, judged on the kind of activity only. Format (one to one or a group), time, place and checks are left out: those are the rules' job, and scoring them here would test the checks, not retrieval. A volunteer who names no activity (h11, h13) counts every role. Drafted by the assistant from the owner's statements; NOT yet reviewed by the owner. Review it before quoting the numbers, and ideally have a second person label it independently.",
+  "_about": "Which held-out roles suit each held-out volunteer, judged on the kind of activity only. Format (one to one or a group), time, place and checks are left out: those are the rules' job, and scoring them here would test the checks, not retrieval. A volunteer who names no activity (h11, h13) counts every role. See 'provenance' for who drafted and who reviewed it.",
   "relevant": {
     "h01": [
       "online_support_companion",
@@ -80,5 +80,17 @@
       "mobile_phone_workshop_assistant",
       "online_form_support"
     ]
+  },
+  "provenance": {
+    "drafted_by": "the AI assistant that built the app (Claude), from the owner's statements and listings",
+    "reviewed_by": "the project owner",
+    "reviewed_on": "2026-11-29",
+    "changes_at_review": "every row confirmed as drafted, with no changes",
+    "judgement_calls": {
+      "h07": "the phone workshop is not relevant to helping with websites and online forms",
+      "h10": "communication one to one covers English conversation, the support companion and the homework helper",
+      "h11, h13": "no activity named, so every role counts"
+    },
+    "limitation": "The owner wrote the statements and reviewed the key, so the labels are not independent of the owner. A second person labelling independently would make the numbers stronger."
   }
 }
