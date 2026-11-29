@@ -11,6 +11,7 @@ Volunteers should not see internal concepts, weights or IDs. Coordinators should
   - *Coordinator:* interpreted needs, checks, follow-up questions and ruled-out roles, without the original statement.
   - *Panel:* all details, including the decision trace and evidence layers.
 - Each page reads its audience's payload. Only the coordinator page can verify a credential.
+- **Restricted organisational details** (venue, contact, internal notes) sit in a listing's optional `restricted` part, outside the record. No rule reads them, and only the coordinator payload carries them: never the volunteer's, the panel's, `/api/meta`, or an open-data feed.
 
 ## Alternatives
 
@@ -23,4 +24,4 @@ Volunteers should not see internal concepts, weights or IDs. Coordinators should
 
 ## In the code
 
-`brokerage/views.py` (`present`), `brokerage/simulation.py` (`Step.to_dict`), `tests/test_nfr.py` (`NFR12_Privacy`, `NFR13_Usability`).
+`brokerage/views.py` (`present`), `brokerage/simulation.py` (`Step.to_dict`), `tests/test_nfr.py` (`NFR12_Privacy`, `NFR13_Usability`), `tests/test_listing_data.py` (`RestrictedDetailsReachCoordinatorsOnly`).

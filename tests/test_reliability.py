@@ -14,7 +14,9 @@ from brokerage.domain import CREDENTIAL_STATUSES
 from brokerage.corrections import apply_correction
 from brokerage.pipeline import broker, ranking_under
 from brokerage.simulation import ACTIONS, run_scenario
-from fixtures import CASE_A, LocalServer
+from brokerage.story import HEARD_NO_CHANGE, HEARD_NOTHING
+from brokerage.validation import EMPTY, MAX_STATEMENT_CHARS, NO_WORDS, NOT_TEXT, clean_statement, too_long
+from fixtures import CASE_A, CASE_B, LocalServer
 
 CATALOGUE = load_catalogue()
 DESCRIBE_A = [{"action": "describe", "statement": CASE_A}]
@@ -51,6 +53,69 @@ class ServiceRejectsBadRequests(unittest.TestCase):
         out = self.service.handle_run({"steps": DESCRIBE_A, "audiences": ["volunteer", "panel"]})
         self.assertEqual(set(out), {"volunteer", "panel"})
         self.assertEqual(out["panel"]["steps"][0]["top"][0], "Digital access buddy")
+
+
+class StatementsAreCleaned(unittest.TestCase):
+    """What a person types is trimmed and checked in one place (brokerage/validation.py) before any
+    rule reads it: the first request, a change of circumstances and direct API calls alike."""
+    service = BrokerageService()
+
+    def journey(self, *statements):
+        steps = [{"action": "describe", "statement": t} for t in statements]
+        return self.service.handle_run({"steps": steps, "audiences": ["panel"]})["panel"]["steps"]
+
+    def test_spaces_and_invisible_characters_are_removed(self):
+        self.assertEqual(clean_statement("  I can  do\tweekday\u200b evenings.\x00  "), "I can do weekday evenings.")
+
+    def test_line_breaks_survive_because_they_end_sentences(self):
+        self.assertEqual(clean_statement("Weekday evenings\r\n\r\n  One to one  "), "Weekday evenings\nOne to one")
+
+    def test_the_journey_keeps_the_cleaned_words(self):
+        """Case A and Case B, padded and spaced out, are read and recorded exactly as the clean text."""
+        steps = self.journey(f"   {CASE_A}\n\n", "  " + CASE_B.replace(" ", "   "))
+        self.assertEqual(steps[0]["detail"]["statement"], CASE_A)
+        self.assertEqual(steps[1]["detail"]["statement"], CASE_B)
+        clean = self.journey(CASE_A, CASE_B)
+        self.assertEqual(steps[1]["top"], clean[1]["top"])
+
+    def test_each_kind_of_bad_statement_gets_a_readable_message(self):
+        for statement, message in (("   \n ", EMPTY), ("?! 123", NO_WORDS), (["words"], NOT_TEXT),
+                                   (None, NOT_TEXT), ("a" * (MAX_STATEMENT_CHARS + 1), too_long(MAX_STATEMENT_CHARS + 1))):
+            with self.subTest(statement=str(statement)[:20]), self.assertRaises(ValueError) as cm:
+                self.journey(statement)
+            self.assertEqual(str(cm.exception), message)
+        for statement in ("   ", "a" * (MAX_STATEMENT_CHARS + 1)):   # a change of circumstances too
+            with self.assertRaises(ValueError):
+                self.journey(CASE_A, statement)
+
+    def test_the_limit_is_on_the_cleaned_text(self):
+        self.assertEqual(len(clean_statement("a" * MAX_STATEMENT_CHARS)), MAX_STATEMENT_CHARS)
+        self.assertEqual(len(clean_statement("  " + "a" * MAX_STATEMENT_CHARS + "  ")), MAX_STATEMENT_CHARS)
+
+    def test_the_page_is_told_the_limit(self):
+        self.assertEqual(self.service.meta()["vocabulary"]["max_statement_chars"], MAX_STATEMENT_CHARS)
+
+
+class NothingRecognisedIsSaid(unittest.TestCase):
+    """Unfamiliar wording is never refused (decision 01), but when nothing at all is recognised the
+    person is told so, and what the broker can read."""
+    service = StatementsAreCleaned.service
+    journey = StatementsAreCleaned.journey
+
+    def heard(self, step):
+        return step["output"]["heard"]["nothing_heard"]
+
+    def test_a_first_statement_with_nothing_recognised(self):
+        self.assertEqual(self.heard(self.journey("I like cheese.")[0]), HEARD_NOTHING)
+
+    def test_a_change_with_nothing_recognised_changes_nothing(self):
+        steps = self.journey(CASE_A, "I like cheese.")
+        self.assertEqual(self.heard(steps[1]), HEARD_NO_CHANGE)
+        self.assertEqual(steps[1]["top"], steps[0]["top"])
+
+    def test_the_supplied_cases_are_recognised(self):
+        steps = self.journey(CASE_A, CASE_B)
+        self.assertEqual([self.heard(s) for s in steps], ["", ""])
 
 
 class CorrectionsAreValidated(unittest.TestCase):

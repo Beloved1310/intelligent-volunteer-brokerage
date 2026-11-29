@@ -119,6 +119,64 @@ class FR1_FR2_Interpretation(unittest.TestCase):
         self.assertIs(p.requirement("in_person").value, False)
         self.assertIsNone(p.requirement("online").value)
 
+    def test_a_day_range_covers_every_day_in_it(self):
+        for said in ("Monday to Friday", "Mon-Fri", "Monday through Friday"):
+            self.assertEqual(interpret(f"I'm free {said}.").requirement("days").value,
+                             ("Mon", "Tue", "Wed", "Thu", "Fri"), said)
+        self.assertEqual(interpret("Friday to Sunday.").requirement("days").value, ("Fri", "Sat", "Sun"))
+        self.assertEqual(interpret("Monday and Friday.").requirement("days").value, ("Mon", "Fri"))
+
+    def test_a_mode_a_few_words_after_the_verb_is_heard(self):
+        self.assertIs(interpret("Happy to do it remotely.").requirement("online").value, True)
+        self.assertIs(interpret("I can't do it online.").requirement("online").value, False)
+
+    def test_a_mode_is_not_read_across_a_conjunction(self):
+        """'can't travel so online works' rules out travel, not online."""
+        p = interpret("I can't travel so online works.")
+        self.assertIs(p.requirement("in_person").value, False)
+        self.assertIsNot(p.requirement("online").value, False)
+
+    def test_a_travel_time_is_heard_but_not_turned_into_miles(self):
+        """Converting minutes to miles would invent a fact (decision 03)."""
+        p = interpret("I don't want to go further than a 10 minute drive.")
+        dist = p.requirement("max_distance_miles")
+        self.assertIsNone(dist.value)
+        self.assertEqual(dist.evidence[0].quote, "10 minute drive")
+        self.assertEqual(p.requirement("in_person").source, INFERRED)
+        self.assertEqual(p.unused, [])
+
+    def test_saying_both_leaves_the_fact_unknown(self):
+        """Conflicting signals in one statement: neither wins, both are kept (decision 03)."""
+        for statement, field in (("Online is fine. I can't volunteer online.", "online"),
+                                 ("I can do weekdays. I cannot do weekdays.", "days"),
+                                 ("Online only. I can travel.", "in_person")):
+            f = interpret(statement).requirement(field)
+            self.assertIsNone(f.value, statement)
+            self.assertTrue(f.conflict, statement)
+            self.assertEqual(len(f.evidence), 2, statement)
+            self.assertIn("said both", f.note)
+
+    def test_a_change_word_makes_it_an_update_not_a_conflict(self):
+        f = interpret("Online is fine. I can no longer volunteer online.").requirement("online")
+        self.assertIs(f.value, False)
+        self.assertFalse(f.conflict)
+
+    def test_an_exception_is_not_a_conflict(self):
+        f = interpret("Weekdays, but not Wednesday.").requirement("days")
+        self.assertEqual(f.value, ("Mon", "Tue", "Thu", "Fri"))
+        self.assertFalse(f.conflict)
+
+    def test_saying_both_about_clearance_is_unknown_not_not_held(self):
+        f = interpret("I have a DBS check. I don't have a DBS check.").credential("safeguarding_clearance")
+        self.assertEqual(f.value, "unknown")
+        self.assertTrue(f.conflict)
+
+    def test_a_later_statement_still_updates_an_earlier_one(self):
+        """Only one statement contradicting itself is a conflict; a later step is a change (Case B)."""
+        p = interpret(CASE_B_UPDATE, prior=interpret("Online is fine."))
+        self.assertIs(p.requirement("online").value, False)
+        self.assertFalse(p.requirement("online").conflict)
+
     def test_delivery_mode_is_not_an_activity(self):
         self.assertNotIn("digital_support", interpret("Online is fine.").preferences)
 
@@ -195,6 +253,23 @@ class FR5_Feasibility(unittest.TestCase):
         a = broker(interpret("I like reading. I can do in person on Thursday evenings."),
                    CATALOGUE).by_id("youth_reading_mentor")
         self.assertEqual(check(a, "distance").status, UNKNOWN)
+
+    def test_a_travel_time_leaves_distance_to_confirm(self):
+        a = broker(interpret("I'd like to help people one to one. Weekday evenings, no more than "
+                             "a 10 minute drive."), CATALOGUE).by_id("digital_skills_facilitator")
+        c = check(a, "distance")
+        self.assertEqual(c.status, UNKNOWN)
+        self.assertIn("10 minute drive", c.detail)
+
+    def test_saying_both_asks_the_volunteer_instead_of_excluding(self):
+        a = broker(interpret("I'd like to help people one to one with digital skills. Weekday "
+                             "evenings. Online is fine. I can't volunteer online."),
+                   CATALOGUE).by_id("digital_access_buddy")
+        c = check(a, "mode")
+        self.assertEqual(c.status, UNKNOWN)
+        self.assertIn("said both", c.detail)
+        self.assertEqual(a.feasibility.status, NEEDS_CHECKING)
+        self.assertEqual(a.uncertainties[0].side, "volunteer")
 
     def test_distance_limit_fails(self):
         self.assertEqual(broker(interpret(WITH_ENGLISH), CATALOGUE).by_id("conversation_partner").match_level,

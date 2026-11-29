@@ -14,6 +14,7 @@ export function VolunteerCard({ r }: { r: VolunteerRec }) {
         <h3>{r.title}</h3>
         <span className="badges"><Badge label={r.fit} /><Badge label={r.status} /></span>
       </div>
+      <p className="match-kind">{r.kind}</p>
       {/* The evidence as pairs: their words ↔ the listing's. The full sentences stay for screen readers. */}
       <ul className="match-links" aria-label="Why it matches">
         {r.links.map((l) => (

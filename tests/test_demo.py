@@ -37,8 +37,8 @@ def core_decision_numbers():
 class Guide(unittest.TestCase):
     def test_follows_the_brief_sequence(self):
         """The brief's eight sections are all still here, in its order. Since decision 08 they sit
-        under one heading per audience: the volunteer's journey (numbered), coordinators, and the
-        people the prototype is shown to."""
+        under one heading per audience: the dashboard (why it exists), the volunteer's journey
+        (numbered), coordinators, and behind the scenes (which ends on the limits)."""
         self.assertEqual([s["id"] for s in GUIDE["sections"]],
                          ["idea", "input", "understood", "checked", "recommendations", "change",
                           "limits", "coordinator"])
@@ -46,7 +46,7 @@ class Guide(unittest.TestCase):
         self.assertEqual([s["id"] for s in journey], ["input", "understood", "checked", "recommendations", "change"])
         self.assertEqual([s["number"] for s in journey], list(range(1, 6)))
         headings = {s["id"]: s.get("heading") for s in GUIDE["sections"] if "number" not in s}
-        self.assertEqual(headings, {"idea": "About this prototype", "limits": "About this prototype",
+        self.assertEqual(headings, {"idea": "Dashboard", "limits": "Behind the scenes",
                                     "coordinator": "For coordinators"})
 
     def test_the_idea_is_framed_honestly(self):
@@ -168,24 +168,28 @@ class SameNeedsOtherWords(unittest.TestCase):
         self.assertEqual(set(self.verdicts["original"].values()), {"understood"})
         self.assertEqual(self.view["wordings"]["original"]["not_understood"], [])
 
-    def test_the_other_words_show_reach_miss_and_misreading(self):
-        """It must handle some of the rewording, and show both kinds of failure."""
-        self.assertEqual(set(self.verdicts["rephrased"].values()), {"understood", "missed", "misread"})
+    def test_the_other_words_show_reach_and_a_limit(self):
+        """It must handle some of the rewording, and still show where the rules stop."""
+        verdicts = set(self.verdicts["rephrased"].values())
+        self.assertIn("understood", verdicts)
+        self.assertTrue(verdicts & {"missed", "misread"})
 
     def test_unknown_wording_is_listed_not_guessed(self):
-        unused = self.view["wordings"]["rephrased"]["not_understood"]
-        self.assertTrue(unused)
-        for sentence in unused:
-            self.assertIn(sentence, self.view["wordings"]["rephrased"]["statement"])
+        statement = self.view["wordings"]["rephrased"]["statement"]
+        for sentence in self.view["wordings"]["rephrased"]["not_understood"]:
+            self.assertIn(sentence, statement)
         for row in self.view["rows"]:
-            if row["rephrased"]["verdict"] == "missed":
-                self.assertEqual((row["rephrased"]["text"], row["rephrased"]["quote"]), ("not heard", ""))
+            r = row["rephrased"]
+            if r["verdict"] == "missed":   # not heard at all, or heard in words the checks can't use
+                self.assertTrue(r["quote"] == "" and r["text"] == "not heard" or r["quote"] in statement)
 
     def test_a_missed_fact_is_never_a_pass(self):
-        """With delivery mode and distance missed, no role can come out confirmed (decision 01)."""
-        self.assertEqual(self.verdicts["rephrased"]["online"], "missed")
+        """The travel time is not turned into miles, so no in-person role is confirmed (decision 01)."""
+        self.assertEqual(self.verdicts["rephrased"]["max_distance_miles"], "missed")
+        mode = {o.title: o.mode for o in load_catalogue()}
         for r in self.view["wordings"]["rephrased"]["outcome"]["recommended"]:
-            self.assertNotEqual(r["status"], "CONFIRMED", r["title"])
+            if mode[r["title"]] != "online":
+                self.assertNotEqual(r["status"], "CONFIRMED", r["title"])
 
     def test_counts_add_up(self):
         for k, counts in self.view["counts"].items():

@@ -11,7 +11,7 @@
     {
       "id": "idea",
       "title": "Why this exists",
-      "heading": "About this prototype"
+      "heading": "Dashboard"
     },
     {
       "id": "input",
@@ -47,7 +47,7 @@
       "id": "limits",
       "title": "What this prototype cannot do",
       "caption": "See what this prototype cannot confirm and what to learn before a pilot.",
-      "heading": "About this prototype"
+      "heading": "Behind the scenes"
     },
     {
       "id": "coordinator",

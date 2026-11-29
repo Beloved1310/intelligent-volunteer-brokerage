@@ -7,7 +7,8 @@ from .decision_support import DECISION_NOTE
 from .domain import (CONFIRMED, FORMAT_ONLY_REL, CORRECTED, CRED_CLAIMED, CRED_NOT_HELD, CRED_UNKNOWN,
                      CRED_VERIFIED, DERIVED, FAIL, FEASIBILITY_LABELS, FIT_LABELS, INFEASIBLE, INFERRED,
                      LAYERS, MATCH_LABELS, NEEDS_CHECKING, NO_REL, NOT_RELEVANT, NOT_STATED, PASS,
-                     PERIODS, RECORD, STATUS_LABELS, STRONG_REL, UNKNOWN, WEAK_REL,
+                     PERIODS, RECORD, RELEVANT_UNCERTAIN, STATUS_LABELS, STRONG_REL, UNKNOWN,
+                     WEAK_AND_FEASIBLE, WEAK_REL,
                      REQUIREMENT_FIELDS, UNCONFIRMED_CREDENTIALS, VERIFIED, WEEK, BrokerageResult,
                      MatchEvaluation, Opportunity, Recommendation, VolunteerNeeds, evidence_kind,
                      format_miles, lower_first, to_jsonable)
@@ -83,15 +84,22 @@ def volunteer_summary(vol: VolunteerNeeds) -> Dict[str, List[str]]:
         if periods.known:
             when.append("in the " + " and ".join(periods.value) if periods.value else "at no time")
         understood.append("You are free " + ", ".join(when) + ".")
-    if not days.known:
-        unsure.append("You didn't say which days you are free.")
-    if not periods.known:
-        unsure.append("You didn't say what time of day suits you.")
+    def said_both(f) -> str:
+        return f.note.replace("They said both", "You said both", 1) + " Which is right?"
+
+    for f, silent in ((days, "You didn't say which days you are free."),
+                      (periods, "You didn't say what time of day suits you.")):
+        if f.conflict:
+            unsure.append(said_both(f))
+        elif not f.known:
+            unsure.append(silent)
     for key, can, cannot in (("online", "You can volunteer online.", "You can't volunteer online."),
                              ("in_person", "You can volunteer in person.",
                               "You can't volunteer in person.")):
         f = vol.requirement(key)
-        if f.source == INFERRED:
+        if f.conflict:
+            unsure.append(said_both(f))
+        elif f.source == INFERRED:
             unsure.append(f"We assumed {lower_first(can)[:-1]}, because you gave a travel limit. "
                           f"Tell us if that's wrong.")
         elif f.known:
@@ -102,6 +110,9 @@ def volunteer_summary(vol: VolunteerNeeds) -> Dict[str, List[str]]:
     dist = vol.requirement("max_distance_miles")
     if dist.known:
         understood.append(f"You can travel up to {format_miles(dist.value)}.")
+    elif dist.evidence:
+        unsure.append(f"You said \"{dist.evidence[0].quote}\". We can't turn a travel time into "
+                      f"miles, so a coordinator will check which places are close enough.")
     elif vol.requirement("in_person").value is not False:
         unsure.append("You didn't say how far you can travel.")
     if vol.preferences:
@@ -114,7 +125,9 @@ def volunteer_summary(vol: VolunteerNeeds) -> Dict[str, List[str]]:
         understood.append("You don't want: " + ", ".join(label(c) for c in vol.avoid) + ".")
     for name, f in vol.credentials.items():
         thing = label(name).lower()
-        if f.value == CRED_VERIFIED:
+        if f.conflict:
+            unsure.append(said_both(f) + " A coordinator will check it.")
+        elif f.value == CRED_VERIFIED:
             understood.append(f"Your {thing} has been confirmed by a coordinator.")
         elif f.value == CRED_NOT_HELD:
             understood.append(f"You don't currently hold a {thing}.")
@@ -165,7 +178,11 @@ def _reading(vol: VolunteerNeeds, row: Optional[Dict]) -> Dict:
     """One case-file field as this wording was read: the value in words, and the words behind it."""
     heard = bool(row) and row["how"] != NOT_STATED and row["interpreted"] is not None
     if not heard:
-        return {"text": NOT_HEARD, "quote": "", "how": NOT_STATED, "verdict": "missed",
+        # Heard, but not as a value the checks can use (a travel time, not miles): still missed.
+        f = vol.requirement(row["field"]) if row and row["field"] in REQUIREMENT_FIELDS else None
+        quote = f.evidence[0].quote if f and f.evidence else ""
+        return {"text": "not as a value the checks can use" if quote else NOT_HEARD, "quote": quote,
+                "how": row["how"] if quote else NOT_STATED, "verdict": "missed",
                 "verdict_label": READING_LABELS["missed"]}
     field = row["field"]
     kind, _, name = field.partition(".")
@@ -368,11 +385,24 @@ def display_labels() -> Dict[str, Any]:
     return {"checks": CHECK_NAMES, "credentials": _CREDENTIAL_TEXT, "tones": badge_tones()}
 
 
+def kind_of_match(e: MatchEvaluation) -> str:
+    """The brief's three kinds of result, in one sentence a volunteer can read: a strong fit, a weaker but
+    viable option, or an unconfirmed role. Written from the match level, so it cannot disagree with it."""
+    if e.match_level == RELEVANT_UNCERTAIN:
+        names = [CHECK_NAMES.get(c.name, c.name).lower() for c in e.unknowns]
+        return f"An unconfirmed role: it fits, but a coordinator must check the {' and '.join(names)} first."
+    if e.match_level == WEAK_AND_FEASIBLE:
+        missing = " or ".join(label(c) for c in e.missed)
+        return ("A weaker but viable option: every check passed, but "
+                + (f"it doesn't offer {missing}." if missing else "it matches less of what you asked for."))
+    return "A strong fit: it matches what you asked for, and every check passed."
+
+
 def _volunteer_rec(r: Recommendation) -> Dict:
     x = r.explanation
     by_name = {c.name: c for c in r.evaluation.checks}
     return {"rank": r.rank, "match_level": x.match_label, "title": r.evaluation.opportunity.title,
-            "fit": x.fit_label, "status": x.status_label,
+            "fit": x.fit_label, "status": x.status_label, "kind": kind_of_match(r.evaluation),
             "why": x.why, "when_where": x.when_where,
             # The same evidence as "why", as pairs the page can show compactly: their words and the
             # listing's, and what both mean. Labels only: no concept ids (NFR13).
@@ -432,6 +462,9 @@ def present(result: BrokerageResult, audience: str = "panel") -> Dict:
         "infeasible": ruled_out_rows(result),
     }
     if audience == "coordinator":
+        # Organisational details only coordinators see, by role title. No other audience gets them (decision 08).
+        base["restricted"] = {e.opportunity.title: dict(e.opportunity.restricted)
+                              for e in result.evaluations if e.opportunity.restricted}
         return base
     base.update({"interpretation": interpretation_view(result.needs), "trace": trace(result),
                  "layers": layers_view(result), "controls": controls_state(result.needs),

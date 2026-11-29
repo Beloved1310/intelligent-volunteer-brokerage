@@ -21,9 +21,13 @@ REQUIREMENT_TO_CREDENTIAL = {
 miles = format_miles
 
 
+def _said_both(f) -> str:
+    """A requirement one statement both stated and denied, as the coordinator reads it."""
+    return f.note.replace("They said both", "the volunteer said both", 1)
+
+
 def _when(opp: Opportunity) -> str:
-    day = opp.day or ""
-    return f"{DAY_NAMES.get(day, day)} {opp.period}"
+    return opp.schedule or f"{DAY_NAMES.get(opp.day or '', opp.day or '')} {opp.period}"
 
 
 # ---- availability ------------------------------------------------------------------
@@ -33,18 +37,32 @@ def check_availability(opp: Opportunity, vol: VolunteerNeeds) -> ConstraintCheck
         return ConstraintCheck("availability", status, detail, ("days", "periods"), ("day", "period"),
                                action, confirm)
 
-    if not opp.day or not opp.period:
+    if not opp.days or not opp.period:
         return result(UNKNOWN, "The listing does not record the day or time.",
                       "Ask the provider when the role takes place.", "when the role takes place")
     days, periods = vol.requirement("days"), vol.requirement("periods")
+    both = [(n, f) for n, f in (("days", days), ("times of day", periods)) if f.conflict]
+    if both:
+        what, f = both[0]
+        return result(UNKNOWN, f"{_when(opp)}; {_said_both(f)}",
+                      f"Ask the volunteer which {what} they are free; they said both.",
+                      f"which {what} the volunteer is free")
     missing = [n for n, f in (("days", days), ("times of day", periods)) if not f.known]
     if missing:
         what = " or ".join(missing)
         return result(UNKNOWN, f"{_when(opp)}; the volunteer has not said which {what} they are free.",
                       f"Ask the volunteer which {what} they are free.",
                       f"which {what} the volunteer is free")
-    if opp.day not in days.value:
-        return result(FAIL, f"{_when(opp)}: the volunteer is not free on {DAY_NAMES[opp.day]}s.")
+    free = [d for d in opp.days if d in days.value]
+    if not free:
+        on = " or ".join(f"{DAY_NAMES[d]}s" for d in opp.days)
+        return result(FAIL, f"{_when(opp)}: the volunteer is not free on {on}.")
+    if len(free) < len(opp.days):   # several days, free on some: the listing doesn't say if all are needed
+        names = " and ".join(DAY_NAMES[d] for d in free)
+        return result(UNKNOWN, f"{_when(opp)}: the volunteer is free on {names} only, and the listing "
+                               "doesn't say whether every day is needed.",
+                      f"Ask the organisation whether {names} alone is enough.",
+                      f"whether {names} alone is enough for the role")
     covered = set().union(*(PERIOD_COVERS[p] for p in periods.value)) if periods.value else set()
     if opp.period in covered:
         return result(PASS, f"{_when(opp)} is within the volunteer's availability.")
@@ -60,9 +78,23 @@ def check_availability(opp: Opportunity, vol: VolunteerNeeds) -> ConstraintCheck
 # ---- delivery mode -----------------------------------------------------------------
 
 def check_mode(opp: Opportunity, vol: VolunteerNeeds) -> ConstraintCheck:
+    offered = opp.attr("modes_offered").value
+    if offered:   # "online or in person": a choice, so one the volunteer can do is enough
+        can = {m: vol.requirement(m).value for m in offered}
+        words = {"online": "online", "in_person": "in person"}
+        ok = [words[m] for m, v in can.items() if v is True]
+        status, detail = ((PASS, f"It can be online or in person. The volunteer can do {' or '.join(ok)}.") if ok
+                          else (FAIL, "It can be online or in person. The volunteer can't do either.")
+                          if all(v is False for v in can.values())
+                          else (UNKNOWN, "It can be online or in person. The volunteer hasn't said which they can do."))
+        return ConstraintCheck("mode", status, detail, tuple(offered), ("mode",),
+                               "Ask the volunteer whether they can volunteer online or in person." if status == UNKNOWN else "",
+                               "how the volunteer can take part" if status == UNKNOWN else "")
     if not opp.mode:
-        return ConstraintCheck("mode", UNKNOWN,
-                               "The listing does not say whether it is online or in person.",
+        unclear = opp.attr("mode")
+        detail = (f"{unclear.note} The listing contradicts itself on whether it is online or in person."
+                  if unclear.conflict else "The listing does not say whether it is online or in person.")
+        return ConstraintCheck("mode", UNKNOWN, detail,
                                ("online", "in_person"), ("mode",),
                                "Ask the provider whether the role is online or in person.",
                                confirm="whether the role is online or in person")
@@ -74,7 +106,12 @@ def check_mode(opp: Opportunity, vol: VolunteerNeeds) -> ConstraintCheck:
     def result(status, detail, action="", confirm=""):
         return ConstraintCheck("mode", status, detail, (opp.mode,), ("mode",), action, confirm)
 
-    can = vol.requirement(opp.mode).value
+    said = vol.requirement(opp.mode)
+    if said.conflict:
+        return result(UNKNOWN, f"{text}. Unclear: {_said_both(said)}",
+                      f"Ask the volunteer whether they can volunteer {mode_word}; they said both.",
+                      f"that the volunteer can volunteer {mode_word}")
+    can = said.value
     if can is True:
         return result(PASS, f"{text}. The volunteer can do that.")
     if can is False:
@@ -90,12 +127,22 @@ def check_distance(opp: Opportunity, vol: VolunteerNeeds) -> ConstraintCheck:
     if opp.mode == "online":
         return ConstraintCheck("distance", PASS, "Online, so travel distance does not apply.",
                                (), ("mode",))
+    if opp.attr("modes_offered").value and vol.requirement("online").value is True:
+        return ConstraintCheck("distance", PASS, "It can be done online, so travel distance does not apply.",
+                               ("online",), ("mode",))
 
     def result(status, detail, action="", confirm=""):
         return ConstraintCheck("distance", status, detail, ("max_distance_miles",),
                                ("distance_miles",), action, confirm)
 
     limit = vol.requirement("max_distance_miles")
+    if not limit.known and limit.evidence:   # a travel time, which is not converted to miles
+        said = f"\"{limit.evidence[0].quote}\""
+        where = (f"{miles(opp.distance_miles)} away" if opp.distance_miles is not None
+                 else "The listing does not record the distance")
+        return result(UNKNOWN, f"{where}; the volunteer gave a travel time ({said}), not miles.",
+                      f"Check with the volunteer whether the venue is within {said}.",
+                      f"the venue is within {said} for the volunteer")
     if opp.distance_miles is None:
         if limit.known:
             return result(UNKNOWN, "The listing does not record the distance.",
@@ -133,6 +180,10 @@ def _credential_check(code: str, vol: VolunteerNeeds) -> ConstraintCheck:
         return result(UNKNOWN, "the volunteer says they hold it, but it has not been verified.",
                       f"Verify the volunteer's {text} before referral.",
                       f"the volunteer's claimed {plain} is valid")
+    if status == CRED_UNKNOWN and vol.credential(cred).conflict:
+        return result(UNKNOWN, f"unclear: {_said_both(vol.credential(cred))}",
+                      f"Ask the volunteer whether they hold {plain}, then verify it before referral.",
+                      f"whether the volunteer holds {plain}")
     if status == CRED_UNKNOWN:
         return result(UNKNOWN, "the volunteer does not know whether theirs is valid for this role. "
                                "This needs confirmation; it does not mean they lack valid clearance.",

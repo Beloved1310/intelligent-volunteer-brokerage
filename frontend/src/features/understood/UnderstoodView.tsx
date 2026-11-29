@@ -52,6 +52,7 @@ export function UnderstoodView() {
   return (
     <>
       <AfterCorrection step={step} />
+      {heard.nothing_heard && <p className="callout warn" role="status">{heard.nothing_heard}</p>}
       <div className="grid3">
         <Card title="Must-haves" note="Decide what is possible"><RequirementsTable heard={heard} /></Card>
         <Card title="Preferences" note="Affect ranking only"><PreferencesTable preferences={heard.preferences} /></Card>

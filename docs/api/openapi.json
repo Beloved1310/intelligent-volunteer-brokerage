@@ -207,6 +207,30 @@
                     "value": {
                       "error": "Unknown scenario action 'shout'; choose from ['describe', 'correct', 'verify_credential', 'set_availability', 'set_policy']"
                     }
+                  },
+                  "emptyStatement": {
+                    "summary": "A statement with nothing in it once trimmed",
+                    "value": {
+                      "error": "Write what the volunteer says first."
+                    }
+                  },
+                  "statementWithoutWords": {
+                    "summary": "A statement with no letters",
+                    "value": {
+                      "error": "Write what the volunteer says in words."
+                    }
+                  },
+                  "statementNotText": {
+                    "summary": "A statement that is not text",
+                    "value": {
+                      "error": "The statement must be text."
+                    }
+                  },
+                  "statementTooLong": {
+                    "summary": "A statement over 1000 characters",
+                    "value": {
+                      "error": "Keep the statement under 1000 characters. This one has 1001."
+                    }
                   }
                 }
               }
@@ -386,7 +410,8 @@
           "statement": {
             "type": "string",
             "minLength": 1,
-            "description": "In the volunteer's own words."
+            "description": "In the volunteer's own words. The server trims it, removes invisible characters and collapses runs of spaces before reading it. Empty text, text with no letters, or text over 1000 characters is refused with a readable message.",
+            "maxLength": 1000
           }
         }
       },
@@ -742,7 +767,8 @@
               "periods",
               "credential_statuses",
               "hedged_weight",
-              "self_reported_credential_statuses"
+              "self_reported_credential_statuses",
+              "max_statement_chars"
             ],
             "properties": {
               "days": {
@@ -799,6 +825,10 @@
                   ]
                 },
                 "description": "What a volunteer may say about a credential. Only a coordinator can record it as verified (verify_credential)."
+              },
+              "max_statement_chars": {
+                "type": "integer",
+                "description": "The longest statement the server accepts, after trimming."
               }
             }
           },

@@ -37,9 +37,25 @@ def _mode_phrase(vol: VolunteerNeeds) -> Dict[str, str]:
              (False, None): "not online (in person not stated)",
              (None, False): "not in person (online not stated)", (None, None): "not stated"}
     note = "In person is assumed from the travel limit." if ip.source == INFERRED else ""
-    return {"value": words[(on.value, ip.value)], "note": note,
+    note = " ".join(f.note for f in (on, ip) if f.conflict) or note
+    return {"value": words[(on.value, ip.value)].replace("not stated", "unclear")
+            if on.conflict or ip.conflict else words[(on.value, ip.value)], "note": note,
             "kind": "inferred" if ip.source == INFERRED else ("missing" if on.value is None and ip.value is None
                                                               else "supplied")}
+
+
+# When a statement has words but none the broker recognises: say so, and say what it can read.
+HEARD_NOTHING = ("We couldn't find anything we recognise in this. Try saying when you're free, whether you "
+                 "can volunteer online or in person, how far you can travel, and what you'd like to do.")
+HEARD_NO_CHANGE = ("We couldn't find a change we recognise in this, so nothing changed. Try saying what is "
+                   "different, for example \"I can no longer volunteer online\".")
+
+
+def nothing_heard(vol: VolunteerNeeds) -> str:
+    """The message for a statement no rule could read, or "" when something was understood."""
+    if not vol.heard_nothing:
+        return ""
+    return HEARD_NO_CHANGE if len(vol.statements) > 1 else HEARD_NOTHING
 
 
 def heard_view(vol: VolunteerNeeds) -> Dict[str, List[Dict[str, str]]]:
@@ -58,11 +74,13 @@ def heard_view(vol: VolunteerNeeds) -> Dict[str, List[Dict[str, str]]]:
     reqs = [
         {"id": "availability", "label": "Availability", "value": availability_phrase(days.value, periods.value),
          "kind": "missing" if not (days.known or periods.known) else "supplied",
-         "quote": " / ".join(q for q in (quote(days), quote(periods)) if q), "note": ""},
+         "quote": " / ".join(q for q in (quote(days), quote(periods)) if q),
+         "note": " ".join(f.note for f in (days, periods) if f.conflict)},
         {"id": "mode", "label": "Mode", **mode, "quote": quote(vol.requirement("online"))},
         {"id": "distance", "label": "Maximum travel",
-         "value": format_miles(dist.value) if dist.known else "not stated",
-         "kind": "supplied" if dist.known else "missing", "quote": quote(dist), "note": ""},
+         "value": format_miles(dist.value) if dist.known
+         else ("a travel time, not miles" if dist.evidence else "not stated"),
+         "kind": "supplied" if dist.known else "missing", "quote": quote(dist), "note": dist.note},
         {"id": "eligibility", "label": "Eligibility", "value": elig,
          "kind": "missing" if cred.value is None or cred.value in UNCONFIRMED_CREDENTIALS else "supplied",
          "quote": quote(cred), "note": cred.note},
@@ -87,7 +105,8 @@ def heard_view(vol: VolunteerNeeds) -> Dict[str, List[Dict[str, str]]]:
            "periods": list(periods.value) if periods.known else None,
            "online": vol.requirement("online").value, "in_person": vol.requirement("in_person").value,
            "max_distance_miles": dist.value, "safeguarding_clearance": cred.value}
-    return {"requirements": reqs, "preferences": prefs, "not_understood": vol.unused, "raw": raw}
+    return {"requirements": reqs, "preferences": prefs, "not_understood": vol.unused,
+            "nothing_heard": nothing_heard(vol), "raw": raw}
 
 
 # ---- how roles were found, checked and recommended ----------------------------------

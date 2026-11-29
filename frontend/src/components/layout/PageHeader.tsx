@@ -1,6 +1,6 @@
 "use client";
 import { usePathname } from "next/navigation";
-import { STORY, groupFor, routeFor, storyStep } from "@/lib/routes";
+import { groupFor, routeFor } from "@/lib/routes";
 import { useBroker } from "@/state/BrokerProvider";
 import { pageArt } from "@/lib/pageArt";
 import { CommunityIllustration } from "@/components/ui/CommunityIllustration";
@@ -9,17 +9,20 @@ import { CommunityIllustration } from "@/components/ui/CommunityIllustration";
 export function PageHeader({ title, caption }: { title?: string; caption?: string }) {
   const path = usePathname();
   const route = routeFor(path);
-  const step = storyStep(path);
-  const section = useBroker().meta?.guide.sections.find((s) => s.id === route?.section);
+  const sections = useBroker().meta?.guide.sections ?? [];
+  const section = sections.find((s) => s.id === route?.section);
+  // The journey's steps are numbered across both pages: the request is 1, the rest are on /match.
+  const step = section?.number;
+  const total = sections.filter((s) => s.number).length;
   const text = caption ?? section?.caption;
   const art = pageArt(route?.href);
   return (
     <header className={art ? "page-header with-art" : "page-header"}>
       <div className="page-heading-copy">
         {step ? (
-          <div className="progress" aria-label={`Step ${step} of ${STORY.length}`}>
-            <span className="eyebrow">Step {step} of {STORY.length}</span>
-            <span className="bar"><span style={{ width: `${(step / STORY.length) * 100}%` }} /></span>
+          <div className="progress" aria-label={`Step ${step} of ${total}`}>
+            <span className="eyebrow">Step {step} of {total}</span>
+            <span className="bar"><span style={{ width: `${(step / total) * 100}%` }} /></span>
           </div>
         ) : <span className="eyebrow">{groupFor(path) ?? "Behind the scenes"}</span>}
         <h1>{title ?? section?.title ?? route?.label}</h1>

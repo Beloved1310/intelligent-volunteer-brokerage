@@ -66,7 +66,7 @@ export function RephrasingView() {
   const other = rephrasing.wordings.rephrased.statement;
 
   async function tryIt() {
-    if (await run([describe(other)])) router.push("/understood");
+    if (await run([describe(other)])) router.push("/match");
   }
 
   return (

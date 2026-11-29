@@ -435,6 +435,38 @@
           }
         }
       ]
+    },
+    {
+      "id": "said_both",
+      "title": "A volunteer who says both: neither wins",
+      "demonstrates": "conflicting signals stay unknown",
+      "steps": [
+        {
+          "action": "describe",
+          "statement": "I'd like to help people one to one with digital skills. Weekday evenings. Online is fine. I can't volunteer online.",
+          "expect": {
+            "match_level": {
+              "digital_access_buddy": "relevant_but_uncertain"
+            },
+            "check": {
+              "digital_access_buddy": {
+                "mode": "unknown"
+              }
+            }
+          }
+        },
+        {
+          "action": "describe",
+          "statement": "Online is fine.",
+          "expect": {
+            "check": {
+              "digital_access_buddy": {
+                "mode": "pass"
+              }
+            }
+          }
+        }
+      ]
     }
   ]
 }

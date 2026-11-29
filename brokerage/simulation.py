@@ -4,6 +4,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Any, Dict, List, Optional
 
+from .validation import clean_statement
 from .baseline import compare_with_brokerage
 from .story import transition_view
 from .views import AUDIENCES, present
@@ -209,7 +210,7 @@ class Session:
 
 # action name -> (the fields it needs, how to apply it). One place to add a new action.
 ACTIONS: Dict[str, tuple] = {
-    "describe": (("statement",), lambda s, a: s.describe(a["statement"])),
+    "describe": (("statement",), lambda s, a: s.describe(clean_statement(a["statement"]))),
     "correct": (("field", "value"), lambda s, a: s.correct(a["field"], a["value"])),
     "verify_credential": (("credential",),
                           lambda s, a: s.verify_credential(a["credential"], a.get("status", "verified"))),
