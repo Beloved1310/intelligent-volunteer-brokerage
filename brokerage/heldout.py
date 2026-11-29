@@ -161,7 +161,7 @@ def compare() -> Dict[str, Any]:
         opening = (f"The model found {found_more} relevant roles the concept map missed, and the rules held back all "
                    f"{held} of its suggestions that had no evidence of fit. ")
         if not wrong:
-            return opening + ("Across both methods, 0 wrong roles were still recommended. The larger "
+            return opening + ("Across both methods, no wrong role was still recommended. The larger "
                               "gap is recall: relevant roles the concept map never proposed.")
         return (opening + f"Across both methods, {wrong} wrong "
                 f"{'role was' if wrong == 1 else 'roles were'} still recommended: " + "; ".join(parts) + ". Each comes from how the rules read the "

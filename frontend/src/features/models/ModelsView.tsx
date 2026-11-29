@@ -112,9 +112,6 @@ export function ModelsView() {
   if (!data || !row) return <p className="muted loading" role="status">Loading comparison...</p>;
 
   const summary = data.summary;
-  const extraFound = data.rows.reduce((total, item) => total + item.model_only.length, 0);
-  const heldBack = summary.embedding.no_evidence;
-  const wrong = METHODS.reduce((total, method) => total + summary[method].wrong_recommended, 0);
   const previous = () => setSelected((index) => Math.max(0, index - 1));
   const next = () => setSelected((index) => Math.min(data.rows.length - 1, index + 1));
 
@@ -130,7 +127,8 @@ export function ModelsView() {
       </Card>
       <div className="models-finding">
         <strong>What the results show</strong>
-        <p>The sentence model found {extraFound} relevant roles the concept map missed, the shared rules held back all {heldBack} of its suggestions without evidence of fit, and {wrong === 0 ? "no unsuitable role was" : `${wrong} unsuitable ${wrong === 1 ? "role was" : "roles were"}`} still recommended.</p>
+        {/* Written by the server from the counts (brokerage/heldout.py), so the page and the API say the same. */}
+        <p>{data.finding}</p>
       </div>
       {/* Who wrote what: visible, because a panellist will ask. A warning if the key is unreviewed. */}
       <p className={data.provenance.reviewed ? "hint" : "callout warn"} role="note" title={data.provenance.limitation}>
