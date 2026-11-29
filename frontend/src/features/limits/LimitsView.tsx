@@ -3,6 +3,7 @@ import { fillFacts } from "@/lib/format";
 import { BulletList } from "@/components/ui/BulletList";
 import { More } from "@/components/ui/More";
 import { useMeta } from "@/state/BrokerProvider";
+import { RephrasingView } from "./RephrasingView";
 
 export function LimitsView() {
   const { guide, facts } = useMeta();
@@ -18,6 +19,7 @@ export function LimitsView() {
           </article>
         ))}
       </div>
+      <RephrasingView />
       <More label="Questions to answer before a pilot" open>
         <BulletList items={guide.research_before_pilot} />
       </More>
