@@ -29,8 +29,6 @@ function Metric({
   summary: Record<Method, HeldoutSummary>;
   field: "recall" | "precision" | "recommendation_precision";
 }) {
-  const concept = summary.concept;
-  const model = summary.embedding;
   const getCount = (item: HeldoutSummary) => {
     if (field === "recall") return `${item.proposed_relevant} of ${item.relevant} relevant roles found`;
     if (field === "precision") return `${item.proposed_relevant} of ${item.proposed} suggestions were relevant`;
@@ -44,14 +42,12 @@ function Metric({
       </div>
       <p className="model-metric-help">{help}</p>
       <div className="model-metric-pair">
-        <div className="model-metric-row">
-          <span>Concept map</span><div className="model-meter"><i className="concept-meter" style={{ width: `${getValue(concept)}%` }} /></div><strong>{pct(concept[field])}</strong>
-          <small>{getCount(concept)}</small>
-        </div>
-        <div className="model-metric-row">
-          <span>Sentence model</span><div className="model-meter"><i className="embedding-meter" style={{ width: `${getValue(model)}%` }} /></div><strong>{pct(model[field])}</strong>
-          <small>{getCount(model)}</small>
-        </div>
+        {METHODS.map((m) => (
+          <div className="model-metric-row" key={m}>
+            <span>{summary[m].label}</span><div className="model-meter"><i className={`${m}-meter`} style={{ width: `${getValue(summary[m])}%` }} /></div><strong>{pct(summary[m][field])}</strong>
+            <small>{getCount(summary[m])}</small>
+          </div>
+        ))}
       </div>
     </section>
   );
@@ -60,12 +56,13 @@ function Metric({
 function MethodRun({
   method,
   run,
+  names,
 }: {
   method: Method;
   run: HeldoutMethodRun;
+  names: HeldoutSummary;
 }) {
-  const title = method === "concept" ? "Concept map" : "Sentence model";
-  const description = method === "concept" ? "Hand-written phrases" : "Finds similar wording";
+  const { label: title, description } = names;
   return (
     <section className={`model-method ${method}`} aria-label={title}>
       <header className="model-method-head">
@@ -123,7 +120,7 @@ export function ModelsView() {
           <Metric label="Useful suggestions" help="How many suggested roles were relevant." summary={summary} field="precision" />
           <Metric label="Relevant after checks" help="How many recommended roles were relevant." summary={summary} field="recommendation_precision" />
         </div>
-        <p className="model-legend"><span><i className="legend-concept" /> Concept map</span><span><i className="legend-embedding" /> Sentence model</span></p>
+        <p className="model-legend">{METHODS.map((m) => <span key={m}><i className={`legend-${m}`} /> {summary[m].label}</span>)}</p>
       </Card>
       <div className="models-finding">
         <strong>What the results show</strong>
@@ -136,7 +133,7 @@ export function ModelsView() {
       </p>
       <details className="models-method-note">
         <summary>How the test works</summary>
-        <p>The test uses {data.volunteers} volunteer statements and {data.listings} role listings. They are stored apart from the sample records and use wording not listed in the concept map. Relevance means an activity match. The sentence model returns its closest {data.top_k} roles.</p>
+        <p>The test uses {data.volunteers} volunteer statements and {data.listings} role listings. They are stored apart from the sample records and use wording not listed in the concept map. Relevance means an activity match. The {summary.embedding.label.toLowerCase()} returns its closest {data.top_k} roles.</p>
         <p className="hint">Model: {data.model}</p>
       </details>
 
@@ -153,9 +150,9 @@ export function ModelsView() {
         <p className="model-answer"><strong>Activity matches used for comparison:</strong> {row.relevant.length ? row.relevant.join(", ") : "None"}</p>
 
         <div className="model-run-grid">
-          {METHODS.map((method) => <MethodRun key={method} method={method} run={row.methods[method]} />)}
+          {METHODS.map((method) => <MethodRun key={method} method={method} run={row.methods[method]} names={summary[method]} />)}
         </div>
-        {row.model_only.length > 0 && <p className="model-only"><strong>Found only by the sentence model:</strong> {row.model_only.join(", ")}</p>}
+        {row.model_only.length > 0 && <p className="model-only"><strong>Found only by the {summary.embedding.label.toLowerCase()}:</strong> {row.model_only.join(", ")}</p>}
 
         <nav className="model-example-nav" aria-label="Browse volunteer statements">
           <button type="button" className="btn" onClick={previous} disabled={selected === 0}>Previous statement</button>

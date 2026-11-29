@@ -29,8 +29,12 @@ function Marked({ statement, unused }: { statement: string; unused: string[] }) 
 }
 
 function Tally({ counts }: { counts: Record<ReadingVerdict, number> }) {
+  const { labels, rephrasing } = useMeta();
   const shown = (Object.entries(counts) as [ReadingVerdict, number][]).filter(([, n]) => n > 0);
-  return <p className="tally">{shown.map(([v, n]) => <Badge key={v} label={`${n} ${v}`} tone={{ understood: "pass", missed: "unknown", misread: "fail" }[v]} />)}</p>;
+  return <p className="tally">{shown.map(([v, n]) => {
+    const name = rephrasing.verdict_labels[v];
+    return <Badge key={v} label={`${n} ${name.toLowerCase()}`} tone={labels.tones[name]} />;
+  })}</p>;
 }
 
 function ReadingCell({ r }: { r: Reading }) {
@@ -94,8 +98,8 @@ export function RephrasingView() {
       </div>
 
       <dl className="verdict-key">
-        <div><dt><Badge label="Missed" /></dt><dd>{words.missed}</dd></div>
-        <div><dt><Badge label="Misread" /></dt><dd>{words.misread}</dd></div>
+        <div><dt><Badge label={rephrasing.verdict_labels.missed} /></dt><dd>{words.missed}</dd></div>
+        <div><dt><Badge label={rephrasing.verdict_labels.misread} /></dt><dd>{words.misread}</dd></div>
       </dl>
 
       <h3>What each wording suggests</h3>

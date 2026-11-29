@@ -1,6 +1,9 @@
-import { toneOf } from "@/lib/format";
+"use client";
+import { useBroker } from "@/state/BrokerProvider";
 
-/** A status label from the engine. The tone follows the label; it never decides it. */
+/** A status label from the engine. Its tone comes from the server's list (meta.labels.tones),
+ *  so the page never matches on wording of its own. */
 export function Badge({ label, tone }: { label: string; tone?: string }) {
-  return <span className={`badge ${tone ?? toneOf(label)}`}>{label}</span>;
+  const tones = useBroker().meta?.labels.tones;
+  return <span className={`badge ${tone ?? tones?.[label] ?? ""}`}>{label}</span>;
 }

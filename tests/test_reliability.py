@@ -2,12 +2,9 @@
 Run with:
     python -m unittest discover tests -v
 """
-import http.client
 import json
 from pathlib import Path
-import threading
 import unittest
-from http.server import ThreadingHTTPServer
 
 import app
 from brokerage import BrokerageService, Session, interpret, load_catalogue
@@ -17,9 +14,9 @@ from brokerage.domain import CREDENTIAL_STATUSES
 from brokerage.corrections import apply_correction
 from brokerage.pipeline import broker, ranking_under
 from brokerage.simulation import ACTIONS, run_scenario
+from fixtures import CASE_A, LocalServer
 
 CATALOGUE = load_catalogue()
-CASE_A = load_case("A")["statement"]
 DESCRIBE_A = [{"action": "describe", "statement": CASE_A}]
 
 
@@ -140,24 +137,10 @@ class EvaluationRegistry(unittest.TestCase):
             self.assertIn(key, claims.__doc__, f"{key} is not documented")
 
 
-class ServerRobustness(unittest.TestCase):
-    @classmethod
-    def setUpClass(cls):
-        cls.server = ThreadingHTTPServer(("127.0.0.1", 0), app.Handler)
-        threading.Thread(target=cls.server.serve_forever, daemon=True).start()
-
-    @classmethod
-    def tearDownClass(cls):
-        cls.server.shutdown()
-        cls.server.server_close()
-
+class ServerRobustness(LocalServer, unittest.TestCase):
     def request(self, method, path, body=None, headers=None):
-        conn = http.client.HTTPConnection("127.0.0.1", self.server.server_address[1], timeout=10)
-        conn.request(method, path, body=body, headers=headers or {})
-        resp = conn.getresponse()
-        data = resp.read()
-        conn.close()
-        return resp.status, data
+        status, _, data = self.send(method, path, body, headers)
+        return status, data
 
     def test_bad_bodies_are_400_not_a_crash(self):
         for body in (b"[1, 2]", b"not json", b'"text"', b'{"steps": 3}'):
@@ -219,6 +202,25 @@ class FrontendContract(unittest.TestCase):
         cls.meta = service.meta()
         steps = DESCRIBE_A + [{"action": "describe", "statement": load_case("B")["statement"]}]
         cls.steps = service.handle_run({"steps": steps, "audiences": ["panel"]})["panel"]["steps"]
+
+    def test_every_badge_label_the_server_sends_has_a_tone(self):
+        """The page colours a badge only from meta.labels.tones, so every label in a badge field
+        must be listed there, across every scenario and audience."""
+        tones = self.meta["labels"]["tones"]
+        seen = set()
+        for sc in self.meta["scenarios"]:
+            out = BrokerageService().handle_run({"steps": sc["steps"], "audiences": ["panel", "volunteer"]})
+            for step in out["panel"]["steps"]:
+                for row in step["output"]["story"]["feasibility"]:
+                    seen |= {row["fit"], row["result"]} | {c["shown"] for c in row["checks"].values() if c}
+            for step in out["volunteer"]["steps"]:
+                for r in step["output"].get("recommendations", []):
+                    seen |= {r["fit"], r["status"]}
+        self.assertTrue(seen)
+        self.assertLessEqual(seen, set(tones), f"no tone for {seen - set(tones)}")
+
+    def test_check_names_come_in_table_order(self):
+        self.assertEqual(list(self.meta["labels"]["checks"]), ["availability", "mode", "distance", "eligibility"])
 
     def test_requirements_have_stable_ids(self):
         ids = [r["id"] for r in self.steps[0]["output"]["heard"]["requirements"]]

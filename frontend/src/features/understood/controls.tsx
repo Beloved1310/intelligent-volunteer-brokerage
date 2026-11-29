@@ -2,7 +2,7 @@
 // Each control edits one field and reruns the engine; controls lock while a run is in flight.
 import { useEffect, useState, type FormEvent } from "react";
 import { setAvailability, setClearance, setDistance, setMode } from "@/lib/actions";
-import { credentialWords } from "@/lib/format";
+import { capitalise } from "@/lib/format";
 import type { Heard } from "@/lib/types";
 import { useBroker, useMeta } from "@/state/BrokerProvider";
 
@@ -100,16 +100,18 @@ export function DistanceControl({ raw }: { raw: Raw }) {
  *  can verify it, on the coordinator's page (decision 08). Once verified, this shows it and stays read-only. */
 export function ClearanceControl({ raw }: { raw: Raw }) {
   const { push, busy } = useBroker();
-  const statuses = useMeta().vocabulary.self_reported_credential_statuses;
+  const meta = useMeta();
+  const statuses = meta.vocabulary.self_reported_credential_statuses;
+  const words = (status: string) => meta.labels.credentials[status] ?? status;
   const current = raw.safeguarding_clearance ?? "";
   if (current && !statuses.includes(current)) {
-    return <p className="hint">{credentialWords(current)} by a coordinator. Only a coordinator can change this.</p>;
+    return <p className="hint">{capitalise(words(current))} by a coordinator. Only a coordinator can change this.</p>;
   }
   return (
     <select aria-label="Safeguarding clearance" value={current} disabled={busy}
       onChange={(e) => void push(setClearance(e.target.value))}>
       <option value="">not mentioned</option>
-      {statuses.map((s) => <option key={s} value={s}>{credentialWords(s)}</option>)}
+      {statuses.map((s) => <option key={s} value={s}>{words(s)}</option>)}
     </select>
   );
 }

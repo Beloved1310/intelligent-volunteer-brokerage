@@ -25,7 +25,9 @@ from .pipeline import broker
 from .retrieval import ConceptRetriever
 
 HELDOUT = DATA / "heldout"
-METHODS = {"concept": "Concept map (hand-written phrases)", "embedding": "Language model (sentence embeddings)"}
+# The names the page shows for each method, defined once here.
+METHODS = {"concept": {"name": "Concept map", "description": "Hand-written phrases"},
+           "embedding": {"name": "Sentence model", "description": "Finds similar wording"}}
 
 # What happened to a proposed role once the rules saw it.
 RECOMMENDED, RANKED_LOWER, FAILED_CHECK, NO_EVIDENCE = "recommended", "ranked_lower", "failed_check", "no_evidence"
@@ -170,7 +172,7 @@ def compare() -> Dict[str, Any]:
     def rate(a: int, b: int):
         return round(a / b, 2) if b else None
 
-    summary = {m: {"label": METHODS[m],
+    summary = {m: {"label": METHODS[m]["name"], "description": METHODS[m]["description"],
                    "recall": rate(t["proposed_relevant"], t["relevant"]),
                    "precision": rate(t["proposed_relevant"], t["proposed"]),
                    "recommendation_precision": rate(t["recommended_relevant"], t["recommended"]),

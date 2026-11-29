@@ -36,6 +36,8 @@ export interface Meta {
   cases: Record<"A" | "B", { title: string; statement: string }>;
   /** Case A read in its own words and in other words, each compared with the case file. */
   rephrasing: Rephrasing;
+  /** Words shown beside server data (check names, credential wording) and each badge label's tone. */
+  labels: { checks: Record<CheckName, string>; credentials: Record<string, string>; tones: Record<string, string> };
 }
 
 export type Wording = "original" | "rephrased";
@@ -51,6 +53,7 @@ export interface Rephrasing {
     outcome: { recommended: { title: string; status: string }[]; excluded: string[] };
   }>;
   counts: Record<Wording, Record<ReadingVerdict, number>>;
+  verdict_labels: Record<ReadingVerdict, string>;
 }
 
 // ---- journey actions (what the page sends) -------------------------------------------
@@ -108,7 +111,7 @@ export interface Story {
   not_considered: { title: string; about: string[] }[];
   feasibility: FeasibilityRow[];
   recommendations: Recommendation[];
-  excluded: { title: string; fit: string; reason: string; would_match: string[] }[];
+  excluded: { title: string; fit: string; status: string; reason: string; would_match: string[] }[];
   feasible_not_recommended: { title: string; fit: string; status: string; why_not: string; open: string[] }[];
 }
 
@@ -189,7 +192,8 @@ export interface VolunteerRec {
   links: { said: string; listing: string; meaning: string }[];
   /** What they asked for that this role doesn't offer. */
   missing: string[];
-  confirmation: string; heading: string; next_step: string;
+  /** Every check passed: nothing left for a coordinator to confirm. */
+  confirmed: boolean; confirmation: string; heading: string; next_step: string;
 }
 export interface VolunteerStep {
   number: number; label: string; top: string[];
@@ -243,7 +247,7 @@ export interface HeldoutProposal {
 }
 export interface HeldoutMethodRun { proposed: HeldoutProposal[]; recommended: string[]; missed: string[] }
 export interface HeldoutSummary {
-  label: string; recall: number | null; precision: number | null; recommendation_precision: number | null;
+  label: string; description: string; recall: number | null; precision: number | null; recommendation_precision: number | null;
   relevant: number; proposed: number; proposed_relevant: number; recommended: number;
   failed_check: number; no_evidence: number; wrong_recommended: number;
   causes: Record<string, number>;

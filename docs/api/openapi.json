@@ -684,7 +684,8 @@
           "facts",
           "cases",
           "scenarios",
-          "rephrasing"
+          "rephrasing",
+          "labels"
         ],
         "properties": {
           "audiences": {
@@ -804,6 +805,47 @@
           "controls": {
             "type": "object"
           },
+          "labels": {
+            "type": "object",
+            "description": "Words the page shows beside server data, so the page defines none of its own.",
+            "required": [
+              "checks",
+              "credentials",
+              "tones"
+            ],
+            "properties": {
+              "checks": {
+                "type": "object",
+                "additionalProperties": {
+                  "type": "string"
+                },
+                "description": "Short name for each check, in the order tables show them."
+              },
+              "credentials": {
+                "type": "object",
+                "additionalProperties": {
+                  "type": "string"
+                },
+                "description": "How each credential status reads."
+              },
+              "tones": {
+                "type": "object",
+                "description": "The tone of every badge label the server sends.",
+                "additionalProperties": {
+                  "type": "string",
+                  "enum": [
+                    "pass",
+                    "fail",
+                    "unknown",
+                    "notlisted",
+                    "strong",
+                    "partial",
+                    "nofit"
+                  ]
+                }
+              }
+            }
+          },
           "guide": {
             "type": "object",
             "description": "The words of the demonstration (data/demo_guide.json)."
@@ -851,7 +893,8 @@
               "case",
               "rows",
               "wordings",
-              "counts"
+              "counts",
+              "verdict_labels"
             ],
             "description": "Case A read in its own words and in other words (data/case_a.json → rephrased), each reading compared with the case file field by field: how far the rules reach and where they stop. Computed by the engine on every call.",
             "properties": {
@@ -1076,6 +1119,13 @@
                     "minimum": 0
                   }
                 }
+              },
+              "verdict_labels": {
+                "type": "object",
+                "additionalProperties": {
+                  "type": "string"
+                },
+                "description": "How each verdict (understood, missed, misread) reads."
               }
             }
           }
@@ -1203,6 +1253,7 @@
               "type": "object",
               "required": [
                 "label",
+                "description",
                 "recall",
                 "precision",
                 "wrong_recommended"

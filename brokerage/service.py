@@ -14,7 +14,8 @@ from .concepts import DEFAULT_MAP
 from .paths import DATA
 from .ranking import DEFAULT_POLICY, POLICIES, TIE_BREAK_ORDER, check_policy
 from .simulation import check_audience, run_scenario
-from .views import AUDIENCES, AVAILABILITY_PRESETS, DISTANCE_PRESETS, opportunity_view, rephrasing_view
+from .views import (AUDIENCES, AVAILABILITY_PRESETS, DISTANCE_PRESETS, display_labels, opportunity_view,
+                    rephrasing_view)
 
 SUPPLIED_CASES = ("A", "B")
 
@@ -47,6 +48,7 @@ class BrokerageService:
                            "self_reported_credential_statuses": [
                                c for c in CREDENTIAL_STATUSES if c != CRED_VERIFIED]},
             "controls": {"availability": AVAILABILITY_PRESETS, "distance": DISTANCE_PRESETS},
+            "labels": display_labels(),
             "guide": self.guide(),
             "facts": self.catalogue_facts(),
             "cases": {k: _case_summary(k) for k in SUPPLIED_CASES},

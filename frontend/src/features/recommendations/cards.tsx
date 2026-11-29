@@ -1,12 +1,12 @@
 import type { Output, VolunteerRec } from "@/lib/types";
 import { Badge } from "@/components/ui/Badge";
 import { BulletList } from "@/components/ui/BulletList";
-import { STATUS_SYMBOL, toneOf } from "@/lib/format";
+import { STATUS_SYMBOL } from "@/lib/format";
 
 /** What the volunteer sees: why it fits, the practical checks, and what happens next.
  *  Built from the volunteer's payload only: plain language, no ids or scores (NFR13, decision 08). */
 export function VolunteerCard({ r }: { r: VolunteerRec }) {
-  const toCheck = r.status !== "Confirmed";
+  const toCheck = !r.confirmed;
   return (
     <article className="card match">
       <div className="match-head">
@@ -26,8 +26,8 @@ export function VolunteerCard({ r }: { r: VolunteerRec }) {
       <p className="sr-only">{r.why.join(" ")}</p>
       <ul className="facts" aria-label="Checks">
         {r.checks.map((c) => (
-          <li key={c.name} className={`fact-chip ${toneOf(c.result.toUpperCase())}`} title={c.detail}>
-            <span aria-hidden>{STATUS_SYMBOL[c.result.toUpperCase()] ?? "•"}</span> {c.name}
+          <li key={c.name} className={`fact-chip ${c.result}`} title={c.detail}>
+            <span aria-hidden>{STATUS_SYMBOL[c.result] ?? "•"}</span> {c.name}
             <span className="sr-only">: {c.detail}</span>
           </li>
         ))}

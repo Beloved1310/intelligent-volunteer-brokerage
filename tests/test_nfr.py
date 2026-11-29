@@ -17,22 +17,15 @@ from brokerage.claims import evaluate_all, load_scenarios
 from brokerage.catalogue import load_raw_catalogue, parse_opportunity
 from brokerage.concepts import DEFAULT_MAP
 from brokerage.decision_support import score_breakdown
-from brokerage.domain import (INFEASIBLE, MATCH_LABELS, NOT_RECORDED, NOT_RELEVANT, PASS,
+from brokerage.domain import (CREDENTIAL_STATUSES, INFEASIBLE, MATCH_LABELS, NOT_RECORDED, NOT_RELEVANT, PASS,
                              RELEVANT_INFEASIBLE, REQUIREMENT_FIELDS)
 from brokerage.ranking import load_policy
+from fixtures import CASE_A, CASE_B, READING_UNSURE, WITH_ENGLISH
 
 ROOT = Path(__file__).resolve().parent.parent
 PKG = ROOT / "brokerage"
 CATALOGUE = load_catalogue()
 SCENARIOS = {s["id"]: s for s in load_scenarios()}
-CASE_A = SCENARIOS["case_a"]["steps"][0]["statement"]
-CASE_B = SCENARIOS["case_b"]["steps"][1]["statement"]
-# Case A plus a genuine wish for language practice, so Conversation partner is really relevant.
-WITH_ENGLISH = CASE_A + " I'd also enjoy helping someone practise their English."
-# A volunteer who asks for reading with young people and is unsure about their clearance.
-READING_UNSURE = ("I'd like to help a young person with their reading, one to one. I can only volunteer on "
-                  "weekday evenings, in person, and I can't travel more than three miles. I don't know if my "
-                  "safeguarding clearance is valid for a new role.")
 KINDS = {"supplied", "derived", "inferred", "missing", "not applicable"}
 
 
@@ -269,6 +262,21 @@ class NFR5_SeparationOfConcerns(unittest.TestCase):
             self.assertIsNone(re.search(r"/[^/\n]+/\.test\(", src), f"regex matching in {name}")
             for term in ("PERIODS", "CRED_STATUSES", ".bands", "sort(", "weight /", "score >", "score <"):
                 self.assertNotIn(term, src, f"{name} contains {term!r}")
+
+    def test_the_page_repeats_none_of_the_servers_labels(self):
+        """Labels, check names, credential wording and method names come from the API. A copy on the
+        page drifts when the server's wording changes, and a badge keyed on a copy loses its colour."""
+        from brokerage.heldout import METHODS
+        from brokerage.views import display_labels
+        labels = display_labels()
+        words = (set(labels["tones"]) | set(labels["checks"].values()) | set(labels["credentials"].values())
+                 | {w for m in METHODS.values() for w in m.values()})
+        # A status code that reads as itself (verified; PASS in /api/evaluation results) is a code, not a copy.
+        words -= set(CREDENTIAL_STATUSES) | {"PASS", "FAIL", "UNKNOWN"}
+        for path, src in self.frontend_sources().items():
+            for w in words:
+                copied = f'"{w}"' in src or f">{w}<" in src
+                self.assertFalse(copied, f"{path.relative_to(ROOT)} repeats the server's label {w!r}")
 
     def test_next_frontend_reaches_the_engine_only_through_the_api_client(self):
         """Only lib/api.ts calls the network, and it calls only the service's /api/ routes."""
