@@ -17,13 +17,14 @@ Coordinators need to trace each referral. Reviewers also need to change inputs a
 The concept map was written using the seven sample listings, so those listings cannot fairly test it. The project owner wrote 15 volunteer statements and eight listings without using the map's phrases. They are stored in `data/heldout/`. An open sentence-embedding model (all-MiniLM-L6-v2) encoded them once, offline. The app compares the concept map with an embedding retriever through the same `Retriever` interface (*Behind the scenes → Models suggest, rules decide*). Both methods suggest roles; the same rules assess them.
 
 Current results:
-- **The concept map finds about half the relevant roles** (51% recall). It finds none for three volunteers whose wording is absent from the map.
-- **The model finds 12 roles the map missed** (57% recall, 62% precision). It always suggests its three closest roles.
+- **The concept map finds about half the relevant roles** (49% recall). It finds none for three volunteers whose wording is absent from the map.
+- **The model finds 13 roles the map missed** (57% recall, 62% precision). It always suggests its three closest roles.
 - **The rules rejected all eight model suggestions with no evidence of fit** and stopped others that failed a check. A model suggestion cannot become a recommendation on its own.
 - **The comparison found two faults in the rules.** Seven unsuitable roles appeared across both methods because the system missed negation or matched format and audience instead of the activity.
-- **The activity requirement fixed the second fault** (decision 04). Unsuitable recommendations fell from seven to one. Concept map precision rose from 54% to 78%; model suggestions rose from 87% to 100% relevant. The remaining error involves negation.
+- **The activity requirement fixed the second fault** (decision 04). Unsuitable recommendations fell from seven to one. Concept map precision rose from 54% to 78%; model suggestions rose from 87% to 100% relevant.
+- **Scoped negation fixed the first fault** (decision 02). A "no" now applies to the phrase it governs, in the volunteer's words and in the listing's. The last unsuitable recommendation came from a listing: "a small group rather than individual participants" had been read as one to one support. No unsuitable roles are now recommended by either method. Concept map precision is 83%, and every role it recommends is relevant.
 
-The model may help retrieve roles, but the rules still need better negation handling. Results are recalculated on each call; `tests/test_heldout.py` checks the summary. The assistant drafted the answer key, which the project owner still needs to review.
+The model may help retrieve roles; the larger gap is now recall, the relevant roles the concept map never proposes. Results are recalculated on each call; `tests/test_heldout.py` checks the summary. **Who wrote what.** The project owner wrote the 15 statements and eight listings by hand. The answer key (which roles suit which volunteer, judged on the activity) was drafted by the AI assistant that built the app. The owner then reviewed it row by row on 29 November 2026 and confirmed it without changes, deciding three judgement calls explicitly: h07, h10, and h11/h13 (recorded in `data/heldout/answer_key.json`). The labels are therefore not independent of the owner. A second person labelling independently would make the numbers stronger.
 
 ## Alternatives
 

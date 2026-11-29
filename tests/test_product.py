@@ -146,6 +146,16 @@ class DecisionLogicFixes(unittest.TestCase):
         self.assertEqual(youth.check_with_organisation, [])
         self.assertIn("safeguarding clearance", youth.ask_the_volunteer[0])
 
+    def test_cant_do_group_work_rules_out_the_group_role(self):
+        """A volunteer's "no" is respected end to end: once read as a wish, now a failed check."""
+        s = Session(CATALOGUE)
+        s.describe(A["statement"])
+        result = s.describe("I can't do group work.").result
+        e = result.by_id("digital_skills_facilitator")
+        self.assertEqual(next(c.status for c in e.checks if c.name == "exclusions"), "fail")
+        self.assertNotIn("Digital skills facilitator",
+                         [r.evaluation.opportunity.title for r in result.recommendations])
+
     def test_the_other_policy_is_shown_not_hidden(self):
         alt = policy_alternative(case_result(B))
         self.assertEqual(alt["current"]["order"][0], "Digital skills facilitator")

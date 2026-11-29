@@ -85,6 +85,43 @@ class FR1_FR2_Interpretation(unittest.TestCase):
         self.assertNotIn("prefers_online", p.preferences)
         self.assertIs(p.requirement("online").value, False)
 
+    def test_a_no_is_never_read_as_a_wish(self):
+        """'I can't do group work' was once read as wanting group work (decision 02)."""
+        for s in ("I can't do group work.", "I cannot do group work.", "No group work, please.",
+                  "Group work isn't for me.", "I'm not good in groups.",
+                  "I'd like to help with digital skills, but I can't do group work.",
+                  "I want to help adults with digital skills, not in a group."):
+            p = interpret(s)
+            self.assertNotIn("group", p.preferences, s)
+            self.assertIn("group", p.avoid, s)
+
+    def test_a_no_reaches_only_its_own_phrase(self):
+        p = interpret("I want digital support and don't want group work.")
+        self.assertIn("digital_support", p.preferences)
+        self.assertEqual(set(p.avoid), {"group"})
+
+    def test_a_contrast_is_neither_a_wish_nor_a_refusal(self):
+        for s in ("I'd like to help one to one rather than in a group.",
+                  "I would prefer an individual activity rather than being responsible for a whole group."):
+            p = interpret(s)
+            self.assertIn("one_to_one", p.preferences, s)
+            self.assertNotIn("group", p.preferences, s)
+            self.assertNotIn("group", p.avoid, s)
+
+    def test_words_that_only_look_negative_stay_wishes(self):
+        for s in ("I don't mind group work.", "I can't wait to do group work.",
+                  "Not only one to one, I like group work too."):
+            p = interpret(s)
+            self.assertIn("group", p.preferences, s)
+            self.assertNotIn("group", p.avoid, s)
+
+    def test_a_listing_s_no_is_respected(self):
+        self.assertEqual(find_concepts("You will work with a small group rather than individual "
+                                       "participants."), {"group": ["group"], "one_to_one": ["individual"]})
+        from brokerage.concepts import DEFAULT_MAP
+        self.assertEqual(DEFAULT_MAP.find_affirmed("You will work with a small group rather than "
+                                                   "individual participants."), {"group": ["group"]})
+
     def test_cannot_travel_does_not_infer_online(self):
         p = interpret("I can't travel at all.")
         self.assertIs(p.requirement("in_person").value, False)

@@ -42,6 +42,61 @@ def normalise(text: str) -> str:
     return re.sub(r"\s+", " ", text)
 
 
+# ---- whether a phrase is wanted or ruled out ---------------------------------
+
+AVOID = re.compile(r"\b(?:don't want|do not want|not interested|rather not|no longer want|avoid|"
+                   r"not keen|prefer not|don't like|do not like|not comfortable|can't work with)\b",
+                   re.I)
+# A "no" scoped to one phrase, not the whole clause. A refusal cue within a few words before the
+# phrase ("I can't do group work", "no group work", "not in a group"), or a dismissal straight
+# after it ("group work isn't for me"), rules the concept out, like AVOID. A contrast cue
+# ("rather than", "instead of") only stops the phrase counting as a wish.
+REFUSE = re.compile(r"\b(?:can't|cannot|can not|can no longer|no longer|unable to|not able to|"
+                    r"won't|will not|never|don't|do not|not|no)\b", re.I)
+REFUSE_AFTER = re.compile(r"^\W*(?:\w+\W+){0,3}?(?P<cue>(?:isn't|is not|aren't|are not|not)\s+"
+                          r"(?:for me|my thing))\b", re.I)
+CONTRAST = re.compile(r"\b(?:rather than|instead of|other than)\b", re.I)
+# Look negative, but aren't a "no" to what follows.
+NOT_A_REFUSAL = re.compile(r"\b(?:don't mind|do not mind|not only|not just|can't wait|cannot wait|"
+                           r"no problem with|never mind|not sure)\b", re.I)
+SCOPE_BREAK = re.compile(r"\b(?:and|so|because|while|whereas|then)\b", re.I)
+SCOPE_WORDS = 6
+
+
+def phrase_polarity(clause: str, phrase: str) -> Tuple[str, str]:
+    """Whether the volunteer wants, refuses or sets aside this phrase: ('wanted' | 'refused' |
+    'contrasted', the cue). Only the words just before the phrase, back to the last 'and' or
+    'so', count, so "I want digital support and don't want group work" refuses only group work."""
+    clause = normalise(clause)
+    at = re.search(r"\b" + re.escape(normalise(phrase)) + r"\b", clause)
+    if not at:
+        return "wanted", ""
+    before, after = clause[:at.start()], clause[at.end():]
+    breaks = list(SCOPE_BREAK.finditer(before))
+    scope = NOT_A_REFUSAL.sub(" ", before[breaks[-1].end():] if breaks else before)
+    near = " ".join(scope.split()[-SCOPE_WORDS:])   # a refusal must be close to the phrase
+    for pattern in (AVOID, REFUSE):
+        cues = list(pattern.finditer(near))
+        if cues:
+            contrast = CONTRAST.search(near[cues[-1].end():])
+            if contrast:   # "not ... rather than X": the contrast is nearer, so it governs
+                return "contrasted", contrast.group(0)
+            return "refused", cues[-1].group(0)
+    contrast = list(CONTRAST.finditer(scope))   # "A rather than being responsible for a group"
+    if contrast:
+        return "contrasted", contrast[-1].group(0)
+    dismissed = REFUSE_AFTER.search(after)
+    if dismissed:
+        return "refused", dismissed.group("cue")
+    return "wanted", ""
+
+
+def _clause_split(text: str) -> List[str]:
+    """Sentences, then 'but' and commas: the reach of one "no"."""
+    parts = re.split(r"[.!?;]+\s*|,\s*|\s+(?:but|however|although|though)\s+", text, flags=re.I)
+    return [p.strip() for p in parts if p and p.strip()]
+
+
 def _tokens(text: str) -> List[str]:
     return re.findall(r"[\w:]+", normalise(text))
 
@@ -101,7 +156,18 @@ class ConceptMap:
 
     def opportunity_concepts(self, opp: Opportunity) -> Dict[str, List[str]]:
         """Derived activity concepts, from the record's activity text and title only."""
-        return self.find(opp.involves + ". " + opp.title)
+        return self.find_affirmed(opp.involves + ". " + opp.title)
+
+    def find_affirmed(self, text: str) -> Dict[str, List[str]]:
+        """find(), keeping only words the text does not rule out: "a small group rather than
+        individual participants" involves group work, not one to one support."""
+        found: Dict[str, List[str]] = {}
+        for clause in _clause_split(text):
+            for concept, words in self.find(clause).items():
+                kept = [w for w in words if phrase_polarity(clause, w)[0] == "wanted"]
+                if kept:
+                    found.setdefault(concept, []).extend(w for w in kept if w not in found.get(concept, []))
+        return found
 
     def is_activity(self, concept: str) -> bool:
         """Part of the concept map, so it can link a volunteer to a role (any kind)."""
