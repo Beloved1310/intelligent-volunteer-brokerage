@@ -95,8 +95,9 @@ def policy_alternative(result: BrokerageResult) -> Dict[str, Any]:
     return {"current": {"policy": result.policy, "label": POLICIES[result.policy]["label"],
                         "description": POLICIES[result.policy]["description"], "order": current},
             "alternatives": others,
-            "note": "A ranking policy is a design choice, not an objective truth. Relevance "
-                    "and feasibility are identical under every policy; only the order changes."}
+            "note": "A ranking policy is a judgement call, not an objective truth, and a coordinator "
+                    "may reasonably prefer the other order. Relevance and feasibility are identical "
+                    "under every policy; only the order changes."}
 
 
 def compare(before: BrokerageResult, after: BrokerageResult) -> Dict[str, Any]:
