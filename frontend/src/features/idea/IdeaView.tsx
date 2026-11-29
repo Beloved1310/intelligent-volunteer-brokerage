@@ -7,7 +7,7 @@ import { CommunityIllustration } from "@/components/ui/CommunityIllustration";
 const AREAS = [
   { href: "/input", title: "Volunteer journey", text: "Send a request, then press each button to see what the broker does with it." },
   { href: "/coordinator", title: "For coordinators", text: "Every role, what to confirm, and who to ask before referral." },
-  { href: "/compare", title: "Behind the scenes", text: "How it decided, the design rules, the tests, and a comparison with AI." },
+  { href: "/compare", title: "Behind the scenes", text: "A comparison with keyword search, where each fact came from, the tests, and AI." },
   { href: "/limits", title: "Limits", text: "What this prototype cannot do yet, and what to learn before a pilot." },
 ];
 

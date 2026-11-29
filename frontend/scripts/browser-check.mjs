@@ -103,7 +103,7 @@ async function goTo(href) {
 await send("Page.navigate", { url: `${BASE}/match` });
 check("results pages wait for the request", await until("document.querySelector('main').innerText.includes('Nothing to show yet')"));
 check("the menu does not mark waiting pages", await evaluate("!document.querySelector('.main-nav .nav-wait')"));
-await send("Page.navigate", { url: `${BASE}/inspect/trace` });
+await send("Page.navigate", { url: `${BASE}/inspect/layers` });
 check("inspection pages that show a run wait too", await until("document.querySelector('main').innerText.includes('Nothing to show yet')"));
 await send("Page.navigate", { url: `${BASE}/inspect/tests` });
 check("the Tests page needs no request", await until("[...document.querySelectorAll('button')].some(b => b.innerText.includes('Run the tests'))"));
