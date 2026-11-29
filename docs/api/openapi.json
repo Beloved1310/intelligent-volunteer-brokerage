@@ -673,7 +673,6 @@
       "Meta": {
         "type": "object",
         "required": [
-          "api_version",
           "audiences",
           "policies",
           "default_policy",
@@ -688,11 +687,6 @@
           "rephrasing"
         ],
         "properties": {
-          "api_version": {
-            "type": "integer",
-            "minimum": 1,
-            "description": "The payload shape this server produces. The interface refuses a server whose version differs from the one it was built for."
-          },
           "audiences": {
             "type": "array",
             "items": {
