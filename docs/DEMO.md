@@ -45,7 +45,7 @@ Choose **Next** or select a page from the top navigation. Steps 2 to 5 are one p
 |---|---|
 | “Is this just keyword search?” | **Behind the scenes → vs keyword search** compares the keyword baseline with the broker. |
 | “How did it understand that sentence?” | **What the broker heard** (step 2) shows each interpreted value and its source. |
-| “Why is a weaker fit ranked first?” | **For coordinators → Ranking rule** shows the selected policy and the other policy's order. Say it plainly: in Case B, Confirmed first puts the weak-fit group session above the strong-fit role with one unknown distance. That's a judgement call, and it's reasonable to prefer Fit first. |
+| “Why is a weaker fit ranked first?” | **For coordinators → Ranking rule** shows the selected policy and the other policy's order. Say it plainly: in Case B, Confirmed first puts the weak-fit group session above the strong-fit role with one unknown distance. Confirmed first is the default because that role can be referred now. |
 | “How do you know it works?” | **Behind the scenes → Tests** shows whether the designed behaviours hold. It does not prove real-world accuracy. |
 | “Where could AI fit?” | **Limits** describes the small phrase map and the research needed. A model could suggest phrases for a person to review; explicit checks would still determine feasibility. |
 | “Why was it designed this way?” | Read the [core decisions](decisions/README.md): twelve short files, one per decision. |

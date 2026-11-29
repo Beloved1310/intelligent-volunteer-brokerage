@@ -163,7 +163,7 @@ def _story_rec(r: Recommendation) -> Dict[str, Any]:
 def format_only_reason(e: MatchEvaluation) -> str:
     """Why a role that matches only format or audience is not recommended (the minimum bar)."""
     how = " and ".join(label(c) for c in e.bridges)
-    return f"it matches how the volunteer wants to help ({how}), but none of the activities they asked for"
+    return f"it matches how the volunteer wants to help ({how}), not what they asked to do"
 
 
 def _why_not_recommended(e: MatchEvaluation) -> str:
@@ -310,11 +310,11 @@ def design_examples(result: BrokerageResult) -> Dict[str, List[str]]:
                       f"possible ({e.failures[0].detail})" for e in result.excluded]
     rel_uncertain = [f"{e.opportunity.title}: {FIT_LABELS[e.relevance.level].lower()}, but needs confirmation "
                      f"({e.unknowns[0].detail})" for e in cands if e.match_level == RELEVANT_UNCERTAIN]
-    inferred = [f"Volunteer side: {FIELD_LABELS[k].lower()} = {value_text(k, r.value)}, inferred from "
-                f"\"{r.evidence[0].quote}\" (not stated)" for k, r in vol.requirements.items()
+    inferred = [f"Volunteer: {FIELD_LABELS[k].lower()} ({value_text(k, r.value)}) was inferred from "
+                f"\"{r.evidence[0].quote}\", not said" for k, r in vol.requirements.items()
                 if r.source == INFERRED]
-    derived = [f"Listing side: {e.opportunity.title} mode = in person, derived from "
-               f"\"{e.opportunity.attr('mode').quote}\" (the record never says 'in person')"
+    derived = [f"Listing: {e.opportunity.title} is assumed in person from "
+               f"\"{e.opportunity.attr('mode').quote}\"; the record never says so"
                for e in evs if e.opportunity.attr("mode").provenance == DERIVED][:2]
     confirm = [f"{r.evaluation.opportunity.title}: before referral, confirm {c}"
                for r in result.recommendations for c in r.brief.confirm_before_referral]

@@ -101,7 +101,7 @@ def check_mode(opp: Opportunity, vol: VolunteerNeeds) -> ConstraintCheck:
     mode_word = "online" if opp.mode == "online" else "in person"
     text = f"It is {mode_word}"
     if opp.attr("mode").provenance == DERIVED:   # NFR2: never state a derived fact as the provider's
-        text = f"It is in person (derived from \"{opp.attr('mode').quote}\"; the listing doesn't say)"
+        text = f"It is in person (derived from \"{opp.attr('mode').quote}\")"
 
     def result(status, detail, action="", confirm=""):
         return ConstraintCheck("mode", status, detail, (opp.mode,), ("mode",), action, confirm)
@@ -185,8 +185,8 @@ def _credential_check(code: str, vol: VolunteerNeeds) -> ConstraintCheck:
                       f"Ask the volunteer whether they hold {plain}, then verify it before referral.",
                       f"whether the volunteer holds {plain}")
     if status == CRED_UNKNOWN:
-        return result(UNKNOWN, "the volunteer does not know whether theirs is valid for this role. "
-                               "This needs confirmation; it does not mean they lack valid clearance.",
+        return result(UNKNOWN, "the volunteer is not sure theirs covers this role. That does not mean "
+                               "they lack it.",
                       "Check whether the volunteer's existing clearance covers this role, or start "
                       "a new check, before referral.",
                       f"the volunteer's {plain} is valid for this role")
@@ -199,8 +199,8 @@ def check_eligibility(opp: Opportunity, vol: VolunteerNeeds) -> List[ConstraintC
     ou = ("requirements",)
     if not opp.requirements:
         return [ConstraintCheck("eligibility", PASS,
-                                "None listed: the listing states no additional requirement. This is "
-                                "not proof that the organisation has no other checks.", (), ou,
+                                "None listed. This is not proof the organisation has no other checks.",
+                                (), ou,
                                 basis=BASIS_NOT_LISTED)]
     checks = []
     for code in opp.requirements:

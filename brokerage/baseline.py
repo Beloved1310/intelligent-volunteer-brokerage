@@ -85,8 +85,7 @@ def compare_with_brokerage(result: BrokerageResult, catalogue: List[Opportunity]
         findings.append(f"Keyword search misses {len(missed)} of the brokerage's recommendations: "
                         + "; ".join(f"{m['title']} ({m['why_keyword_missed_it']})" for m in missed))
     if not findings:
-        findings.append("Here the keyword search and the brokerage agree on every listing it "
-                        "returns; the brokerage still adds the checks and reasons.")
+        findings.append("Here both find the same roles. Only the broker checks them and says why.")
     return {"query_words": query, "keyword_results": rows, "missed_by_keyword": missed,
             "brokerage_results": [{"id": a.opportunity.id, "title": a.opportunity.title,
                                    "rank": a.rank, "match_level": MATCH_LABELS[a.match_level],
@@ -121,10 +120,9 @@ def lessons(result: BrokerageResult, rows: List[Dict], missed: List[Dict]) -> Di
                        f"first: {FIT_LABELS[top.relevance.level].lower()}, "
                        f"{STATUS_LABELS[top.feasibility.status].lower()}.")
     if not rel_feas:
-        rel_feas.append("Here every keyword result happens to be possible, but keyword search never "
-                        "looked: it checks no availability, mode, distance or eligibility, so it "
-                        "cannot say which results are confirmed.")
+        rel_feas.append("Here every keyword result is possible, but keyword search never checked. "
+                        "It cannot say which results are confirmed.")
     if not kw_brok:
-        kw_brok.append("Here the words happen to overlap, so keyword search finds the same roles. "
-                       "Change the wording (try the 'different words' demonstration) and it does not.")
+        kw_brok.append("Here the words overlap, so keyword search finds the same roles. "
+                       "With other words, it does not.")
     return {"relevance_is_not_feasibility": rel_feas, "keyword_is_not_brokerage": kw_brok}

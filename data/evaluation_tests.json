@@ -1,6 +1,6 @@
 {
   "_about": "The evaluation panel. Each test states its input, the behaviour the brokerage model is designed to produce, and the observable claims that must hold. brokerage/evaluation.py replays the steps, checks every claim, and writes the actual behaviour from the system's own output. 'expected' is written by a person; 'actual' never is.",
-  "disclaimer": "These tests show only that the prototype behaves according to its designed brokerage model, on seven fictional opportunities. They do not show that it is accurate or effective in the real world: that would need real TeamKinetic records, real volunteers and coordinators, and outcome data.",
+  "disclaimer": "These tests show the prototype follows its rules on seven fictional roles. They do not show it works in the real world. That needs real records, volunteers and outcome data.",
   "tests": [
     {
       "id": "semantic_wording",
