@@ -14,6 +14,7 @@ export interface Guide {
   idea: { personal: string; caveat: string; principle: string; two_sides: string };
   sections: GuideSection[];
   understanding_limits: string;
+  rephrasing: { title: string; caption: string; missed: string; misread: string };
   policy_tradeoff: string;
   design_decisions: DesignDecision[];
   limitations: Limitation[];
@@ -35,6 +36,23 @@ export interface Meta {
   guide: Guide;
   facts: Record<string, string | number>;
   cases: Record<"A" | "B", { title: string; statement: string }>;
+  /** Case A read in its own words and in other words, each compared with the case file. */
+  rephrasing: Rephrasing;
+}
+
+export type Wording = "original" | "rephrased";
+export type ReadingVerdict = "understood" | "missed" | "misread";
+export interface Reading { text: string; quote: string; how: string; verdict: ReadingVerdict; verdict_label: string }
+export interface RephrasingRow extends Record<Wording, Reading> { field: string; label: string; case_file: string }
+export interface Rephrasing {
+  case: string;
+  rows: RephrasingRow[];
+  wordings: Record<Wording, {
+    statement: string;
+    not_understood: string[];
+    outcome: { recommended: { title: string; status: string }[]; excluded: string[] };
+  }>;
+  counts: Record<Wording, Record<ReadingVerdict, number>>;
 }
 
 // ---- journey actions (what the page sends) -------------------------------------------
@@ -210,4 +228,27 @@ export interface Views {
 export interface Evaluation {
   disclaimer: string; passed: number; total: number; ok: boolean;
   tests: { number: number; title: string; input: { volunteer: string }; expected: string; actual: string[]; result: string; reason: string }[];
+}
+
+// ---- /api/heldout: concept map versus a language model on held-out text (decision 01) ----------
+
+export interface HeldoutProposal {
+  title: string; relevant: boolean; similarity: number | null;
+  outcome: "recommended" | "ranked_lower" | "failed_check" | "no_evidence";
+  outcome_text: string; detail: string; evidence: string[];
+  /** Set only for a wrong role that was still recommended: why the rules let it through. */
+  why_wrong: string;
+}
+export interface HeldoutMethodRun { proposed: HeldoutProposal[]; recommended: string[]; missed: string[] }
+export interface HeldoutSummary {
+  label: string; recall: number | null; precision: number | null; recommendation_precision: number | null;
+  relevant: number; proposed: number; proposed_relevant: number; recommended: number;
+  failed_check: number; no_evidence: number; wrong_recommended: number;
+  causes: Record<string, number>;
+}
+export interface HeldoutComparison {
+  model: string; top_k: number; volunteers: number; listings: number; about: string; finding: string;
+  summary: Record<"concept" | "embedding", HeldoutSummary>;
+  rows: { id: string; text: string; relevant: string[]; model_only: string[];
+          methods: Record<"concept" | "embedding", HeldoutMethodRun> }[];
 }

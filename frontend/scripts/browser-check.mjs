@@ -148,6 +148,11 @@ check("still-unknown list comes from the engine", /Form-filling volunteer: .*dis
 await clickButton("Start over");
 check("Start over returns to an empty journey", await until("location.pathname.startsWith('/input') && !!document.querySelector('.request-cue')"));
 
+// Models suggest, rules decide (decision 01): the held-out comparison needs no request.
+await send("Page.navigate", { url: `${BASE}/inspect/models` });
+check("the model comparison shows both methods", await until("document.querySelector('main').textContent.includes('Language model') && document.querySelector('main').textContent.includes('Concept map')"));
+check("it states what the rules held back", /held back all \d+/.test(await text()));
+
 // 4. A failed run keeps the person on the form and says why.
 await send("Fetch.enable", { patterns: [{ urlPattern: "*/api/run*" }] });
 handlers.push((msg) => {

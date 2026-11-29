@@ -26,6 +26,7 @@ API_GET = {
     "/api/meta": SERVICE.meta,
     "/api/evaluate": SERVICE.evaluate,
     "/api/evaluation": SERVICE.evaluation_panel,
+    "/api/heldout": SERVICE.heldout_comparison,
 }
 
 

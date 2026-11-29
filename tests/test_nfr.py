@@ -192,6 +192,7 @@ class NFR5_SeparationOfConcerns(unittest.TestCase):
         "interpret": {"domain", "concepts"},
         "corrections": {"domain", "concepts"},   # nobody's words; independent of interpret
         "retrieval": {"domain", "concepts"},
+        "embeddings": {"domain", "concepts", "paths"},   # a retriever over stored vectors (decision 01)
         "feasibility": {"domain", "concepts"},
         "relevance": {"domain", "concepts"},
         "uncertainty": {"domain"},
@@ -207,9 +208,11 @@ class NFR5_SeparationOfConcerns(unittest.TestCase):
         "simulation": {"domain", "concepts", "catalogue", "interpret", "corrections", "retrieval",
                        "pipeline", "ranking", "views", "story", "baseline"},
         "claims": {"domain", "concepts", "paths", "simulation", "views"},
+        "heldout": {"domain", "concepts", "paths", "catalogue", "interpret", "pipeline", "retrieval",
+                    "embeddings"},   # concept map vs model on held-out text (decision 01)
         "evaluation": {"domain", "concepts", "catalogue", "paths", "simulation", "views", "claims"},
         "service": {"domain", "paths", "concepts", "catalogue", "cases", "ranking", "simulation",
-                    "views", "claims", "evaluation"},
+                    "views", "claims", "evaluation", "heldout"},
     }
 
     def test_relevance_feasibility_and_ranking_are_independent(self):
@@ -274,7 +277,7 @@ class NFR5_SeparationOfConcerns(unittest.TestCase):
             if rel != "lib/api.ts":
                 self.assertNotIn("fetch(", src, f"{rel} calls fetch; use lib/api.ts")
         api = (self.FRONTEND / "lib" / "api.ts").read_text(encoding="utf-8")
-        self.assertEqual(set(re.findall(r'"(/[^"]*)"', api)), {"/api/meta", "/api/evaluation", "/api/run"})
+        self.assertEqual(set(re.findall(r'"(/[^"]*)"', api)), {"/api/meta", "/api/evaluation", "/api/run", "/api/heldout"})
 
     def test_next_frontend_layers(self):
         """lib/ knows nothing of React state or components; route pages stay thin."""

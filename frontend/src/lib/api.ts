@@ -1,5 +1,5 @@
 // Network calls go through app.py to BrokerageService; no matching happens here.
-import type { Action, Evaluation, Meta, Views } from "./types";
+import type { Action, Evaluation, HeldoutComparison, Meta, Views } from "./types";
 
 /** Maximum time to wait for an engine response. */
 const TIMEOUT_MS = 20_000;
@@ -45,7 +45,7 @@ async function request<T>(path: string, body?: unknown): Promise<T> {
 }
 
 /** The payload shape this page was built for; must equal API_VERSION in brokerage/service.py. */
-export const API_VERSION = 3;
+export const API_VERSION = 4;
 
 /** Load the reference data, and refuse a server whose payloads don't match this page. */
 export async function getMeta(): Promise<Meta> {
@@ -59,6 +59,9 @@ export async function getMeta(): Promise<Meta> {
 }
 
 export const getEvaluation = () => request<Evaluation>("/api/evaluation");
+
+/** Concept map versus a language model on held-out text (decision 01). Static: computed from stored vectors. */
+export const getHeldout = () => request<HeldoutComparison>("/api/heldout");
 
 /** Replay the whole journey once; the server shapes each audience's payload separately, and each
  *  screen reads only its own: the volunteer's, the coordinator's, or the panel's (D-89). */

@@ -293,6 +293,28 @@
           }
         }
       }
+    },
+    "/api/heldout": {
+      "get": {
+        "tags": [
+          "Evaluation"
+        ],
+        "operationId": "getHeldoutComparison",
+        "summary": "Concept map versus a language model on held-out text",
+        "description": "Fifteen held-out volunteer statements and eight held-out listings, written without the concept map's wording. Each retriever proposes roles; the same rules then decide. For every proposal it reports what the rules did with it. The model's vectors were computed offline; no model runs on the server.",
+        "responses": {
+          "200": {
+            "description": "The comparison.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HeldoutComparison"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -662,7 +684,8 @@
           "guide",
           "facts",
           "cases",
-          "scenarios"
+          "scenarios",
+          "rephrasing"
         ],
         "properties": {
           "api_version": {
@@ -827,6 +850,240 @@
                 "steps"
               ]
             }
+          },
+          "rephrasing": {
+            "type": "object",
+            "required": [
+              "case",
+              "rows",
+              "wordings",
+              "counts"
+            ],
+            "description": "Case A read in its own words and in other words (data/case_a.json → rephrased), each reading compared with the case file field by field: how far the rules reach and where they stop. Computed by the engine on every call.",
+            "properties": {
+              "case": {
+                "type": "string"
+              },
+              "rows": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "required": [
+                    "field",
+                    "label",
+                    "case_file",
+                    "original",
+                    "rephrased"
+                  ],
+                  "properties": {
+                    "field": {
+                      "type": "string"
+                    },
+                    "label": {
+                      "type": "string"
+                    },
+                    "case_file": {
+                      "type": "string"
+                    },
+                    "original": {
+                      "type": "object",
+                      "required": [
+                        "text",
+                        "quote",
+                        "how",
+                        "verdict",
+                        "verdict_label"
+                      ],
+                      "properties": {
+                        "text": {
+                          "type": "string",
+                          "description": "The value in words, or \"not heard\"."
+                        },
+                        "quote": {
+                          "type": "string",
+                          "description": "The words the value was read from; empty if not heard."
+                        },
+                        "how": {
+                          "type": "string",
+                          "description": "stated, inferred or not_stated."
+                        },
+                        "verdict": {
+                          "type": "string",
+                          "enum": [
+                            "understood",
+                            "missed",
+                            "misread"
+                          ]
+                        },
+                        "verdict_label": {
+                          "type": "string"
+                        }
+                      }
+                    },
+                    "rephrased": {
+                      "type": "object",
+                      "required": [
+                        "text",
+                        "quote",
+                        "how",
+                        "verdict",
+                        "verdict_label"
+                      ],
+                      "properties": {
+                        "text": {
+                          "type": "string",
+                          "description": "The value in words, or \"not heard\"."
+                        },
+                        "quote": {
+                          "type": "string",
+                          "description": "The words the value was read from; empty if not heard."
+                        },
+                        "how": {
+                          "type": "string",
+                          "description": "stated, inferred or not_stated."
+                        },
+                        "verdict": {
+                          "type": "string",
+                          "enum": [
+                            "understood",
+                            "missed",
+                            "misread"
+                          ]
+                        },
+                        "verdict_label": {
+                          "type": "string"
+                        }
+                      }
+                    }
+                  }
+                }
+              },
+              "wordings": {
+                "type": "object",
+                "required": [
+                  "original",
+                  "rephrased"
+                ],
+                "properties": {
+                  "original": {
+                    "type": "object",
+                    "required": [
+                      "statement",
+                      "not_understood",
+                      "outcome"
+                    ],
+                    "properties": {
+                      "statement": {
+                        "type": "string"
+                      },
+                      "not_understood": {
+                        "type": "array",
+                        "items": {
+                          "type": "string"
+                        },
+                        "description": "Sentences the rules could not use."
+                      },
+                      "outcome": {
+                        "type": "object",
+                        "required": [
+                          "recommended",
+                          "excluded"
+                        ],
+                        "properties": {
+                          "recommended": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "required": [
+                                "title",
+                                "status"
+                              ],
+                              "properties": {
+                                "title": {
+                                  "type": "string"
+                                },
+                                "status": {
+                                  "type": "string"
+                                }
+                              }
+                            }
+                          },
+                          "excluded": {
+                            "type": "array",
+                            "items": {
+                              "type": "string"
+                            }
+                          }
+                        }
+                      }
+                    }
+                  },
+                  "rephrased": {
+                    "type": "object",
+                    "required": [
+                      "statement",
+                      "not_understood",
+                      "outcome"
+                    ],
+                    "properties": {
+                      "statement": {
+                        "type": "string"
+                      },
+                      "not_understood": {
+                        "type": "array",
+                        "items": {
+                          "type": "string"
+                        },
+                        "description": "Sentences the rules could not use."
+                      },
+                      "outcome": {
+                        "type": "object",
+                        "required": [
+                          "recommended",
+                          "excluded"
+                        ],
+                        "properties": {
+                          "recommended": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "required": [
+                                "title",
+                                "status"
+                              ],
+                              "properties": {
+                                "title": {
+                                  "type": "string"
+                                },
+                                "status": {
+                                  "type": "string"
+                                }
+                              }
+                            }
+                          },
+                          "excluded": {
+                            "type": "array",
+                            "items": {
+                              "type": "string"
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              },
+              "counts": {
+                "type": "object",
+                "additionalProperties": {
+                  "type": "object",
+                  "additionalProperties": {
+                    "type": "integer",
+                    "minimum": 0
+                  }
+                }
+              }
+            }
           }
         }
       },
@@ -915,6 +1172,67 @@
                 "ok"
               ]
             }
+          }
+        }
+      },
+      "HeldoutComparison": {
+        "type": "object",
+        "required": [
+          "model",
+          "top_k",
+          "volunteers",
+          "listings",
+          "summary",
+          "rows",
+          "finding",
+          "about"
+        ],
+        "properties": {
+          "model": {
+            "type": "string",
+            "description": "The sentence-embedding model the vectors came from."
+          },
+          "top_k": {
+            "type": "integer",
+            "description": "How many roles the model proposes, fixed before any result was seen."
+          },
+          "volunteers": {
+            "type": "integer"
+          },
+          "listings": {
+            "type": "integer"
+          },
+          "summary": {
+            "type": "object",
+            "description": "Per retriever: recall, precision, and what happened to wrong proposals.",
+            "additionalProperties": {
+              "type": "object",
+              "required": [
+                "label",
+                "recall",
+                "precision",
+                "wrong_recommended"
+              ]
+            }
+          },
+          "rows": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "id",
+                "text",
+                "relevant",
+                "methods",
+                "model_only"
+              ]
+            }
+          },
+          "finding": {
+            "type": "string"
+          },
+          "about": {
+            "type": "string"
           }
         }
       }
