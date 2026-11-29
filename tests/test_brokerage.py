@@ -14,23 +14,15 @@ from brokerage.domain import (CONFIRMED, DERIVED, INFERRED, NEEDS_CHECKING, NOT_
                              RELEVANT_INFEASIBLE, RELEVANT_UNCERTAIN, STRONG_AND_FEASIBLE,
                              UNKNOWN, WEAK_AND_FEASIBLE)
 from brokerage.retrieval import retrieve
+from fixtures import CASE_A, WITH_ENGLISH
 
 DATA = Path(__file__).resolve().parent.parent / "data"
 CATALOGUE = load_catalogue(DATA / "opportunities.json")
 SCENARIOS = {s["id"]: s for s in json.loads((DATA / "scenarios.json").read_text())["scenarios"]}
-CASE_A = ("I'd like to help people one to one, ideally using the digital support skills I already "
-          "have. I can only volunteer on weekday evenings. Online is fine, but I can't travel more "
-          "than three miles. I don't know if my safeguarding clearance is valid for a new role.")
 FR1_EXAMPLE = ("I would like to help people one to one, ideally using my digital skills. I can only "
                "volunteer weekday evenings. Online is fine, but I cannot travel more than three "
                "miles.")
 CASE_B_UPDATE = "I can no longer volunteer online. Everything else stays the same."
-# Case A plus a genuine wish for language practice, so Conversation partner is really relevant.
-WITH_ENGLISH = CASE_A + " I'd also enjoy helping someone practise their English."
-# A volunteer who asks for reading with young people and is unsure about their clearance.
-READING_UNSURE = ("I'd like to help a young person with their reading, one to one. I can only volunteer on "
-                  "weekday evenings, in person, and I can't travel more than three miles. I don't know if my "
-                  "safeguarding clearance is valid for a new role.")
 
 
 def rec_ids(result):

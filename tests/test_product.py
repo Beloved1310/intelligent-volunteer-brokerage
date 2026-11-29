@@ -11,12 +11,10 @@ from brokerage.ranking import TIE_BREAK_ORDER, rank
 from brokerage.pipeline import evaluate
 from brokerage.retrieval import ConceptRetriever
 from brokerage.simulation import policy_alternative
+from fixtures import READING_UNSURE
 
 CATALOGUE = load_catalogue()
 A, B = load_case("A"), load_case("B")
-READING_UNSURE = ("I'd like to help a young person with their reading, one to one. I can only volunteer on "
-                  "weekday evenings, in person, and I can't travel more than three miles. I don't know if my "
-                  "safeguarding clearance is valid for a new role.")
 
 
 def case_result(case, policy="confirmed_first"):

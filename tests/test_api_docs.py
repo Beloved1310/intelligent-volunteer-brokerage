@@ -5,12 +5,9 @@ Run with:
     python -m unittest discover tests -v
 """
 import hashlib
-import http.client
 import json
 import re
-import threading
 import unittest
-from http.server import ThreadingHTTPServer
 from pathlib import Path
 
 import app
@@ -20,6 +17,7 @@ from brokerage.ranking import POLICIES
 from brokerage.schema import _validate
 from brokerage.simulation import ACTIONS
 from brokerage.views import AUDIENCES
+from fixtures import LocalServer
 
 ROOT = Path(__file__).resolve().parent.parent
 DOCS = ROOT / "docs" / "api"
@@ -113,24 +111,10 @@ class ExamplesAreReal(unittest.TestCase):
             self.assertEqual(schema_problems(app.API_GET[path](), schema), [], path)
 
 
-class DocsAreServedLocally(unittest.TestCase):
-    @classmethod
-    def setUpClass(cls):
-        cls.server = ThreadingHTTPServer(("127.0.0.1", 0), app.Handler)
-        threading.Thread(target=cls.server.serve_forever, daemon=True).start()
-
-    @classmethod
-    def tearDownClass(cls):
-        cls.server.shutdown()
-        cls.server.server_close()
-
+class DocsAreServedLocally(LocalServer, unittest.TestCase):
     def get(self, path):
-        conn = http.client.HTTPConnection("127.0.0.1", self.server.server_address[1], timeout=10)
-        conn.request("GET", path)
-        resp = conn.getresponse()
-        body = resp.read()
-        conn.close()
-        return resp.status, resp.getheader("Content-Type", ""), body
+        status, headers, body = self.send("GET", path)
+        return status, headers.get("Content-Type", ""), body
 
     def test_the_spec_is_served(self):
         status, ctype, body = self.get("/api/openapi.json")
