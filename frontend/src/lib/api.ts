@@ -1,4 +1,4 @@
-// Network calls go through app.py to BrokerageService; no matching happens here.
+// Network calls go through app.py to BrokerageService. No matching happens here.
 import type { Action, Evaluation, HeldoutComparison, Meta, Views } from "./types";
 
 /** Maximum time to wait for an engine response. */

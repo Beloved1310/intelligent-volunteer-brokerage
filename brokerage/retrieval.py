@@ -1,4 +1,4 @@
-"""Find roles to check; feasibility and ranking decide what can be recommended."""
+"""Find roles to check. Feasibility and ranking decide what can be recommended."""
 from __future__ import annotations
 
 from typing import List, Optional, Protocol

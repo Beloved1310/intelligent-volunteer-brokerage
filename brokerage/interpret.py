@@ -253,7 +253,7 @@ def _read_credentials(sentences: List[str], profile: VolunteerNeeds, used: Set[i
             elif CRED_EXPIRED.search(s) or CRED_NONE.search(s[:m.start()]):
                 status, note = CRED_NOT_HELD, "The volunteer says they do not currently hold it."
             elif CRED_HAVE.search(s):
-                status, note = CRED_CLAIMED, "The volunteer says they hold it; not yet verified."
+                status, note = CRED_CLAIMED, "The volunteer says they hold it. It is not yet verified."
             else:
                 status, note = CRED_UNKNOWN, "Mentioned, but its status is unclear."
             ev = Evidence(m.group(0), "credential", s)
@@ -339,7 +339,7 @@ def interpret(statement: str, prior: Optional[VolunteerNeeds] = None,
                 True, INFERRED,
                 [Evidence(distance.quote, "travel limit implies in person",
                           distance.evidence[0].context)],
-                note="Assumed from their travel limit; they didn't say it.")
+                note="Assumed from their travel limit. They didn't say it.")
     for key, reading in (("online", online), ("in_person", in_person)):
         if isinstance(reading, Requirement):   # said both
             profile.requirements[key] = reading

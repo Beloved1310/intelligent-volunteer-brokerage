@@ -5,7 +5,7 @@
     "personal": "After moving to the UK, I wanted to use my technology and teaching skills as a volunteer. It took time to find a role that fit. I wanted to make that search easier for others.",
     "caveat": "This is one person's experience, not a claim that every volunteer feels the same. The roles and volunteer cases come from the KTP exercise brief.",
     "principle": "Don't just recommend what sounds relevant. Recommend what is worth pursuing, and say clearly what remains uncertain.",
-    "two_sides": "The broker considers what volunteers want and can do, and what each role needs. It checks the fit and explains the result."
+    "two_sides": "We look at what the volunteer wants, what they can do, and what each role involves. We check the fit and explain the result."
   },
   "sections": [
     {
@@ -22,7 +22,7 @@
     {
       "id": "understood",
       "number": 2,
-      "title": "What the broker heard",
+      "title": "What I understood",
       "caption": "See what the broker understood and what it still needs to confirm. Edit a value to update the results."
     },
     {
@@ -35,7 +35,7 @@
       "id": "recommendations",
       "number": 4,
       "title": "Best matches",
-      "caption": "See up to three matches. Fit and feasibility are shown separately."
+      "caption": "We show how well each role fits and what still needs checking."
     },
     {
       "id": "change",
@@ -132,7 +132,7 @@
       "id": "incomplete_information",
       "title": "Missing details",
       "detail": "Roles often leave facts out. Each gap becomes something to check.",
-      "fact": "{attributes_not_recorded} of {attributes_total} attributes not recorded; {attributes_derived} derived rather than stated",
+      "fact": "{attributes_not_recorded} of {attributes_total} attributes not recorded, and {attributes_derived} derived rather than stated",
       "next": "Measure how complete real records are, and prompt providers to fill gaps."
     },
     {
@@ -147,13 +147,13 @@
       "title": "Not connected",
       "detail": "No live data, sign-in or saved information. The demo shows all views in one app.",
       "fact": "Catalogue source: {catalogue_source} (a local file)",
-      "next": "Connect to TeamKinetic data and give each view its own sign-in. The data model could also feed a knowledge graph or open data in OpenActive."
+      "next": "Connect to TeamKinetic data and give each view its own sign-in. The data model could also feed a knowledge graph, or publish roles as open data in the ODI volunteering data standard."
     },
     {
       "id": "no_effectiveness",
       "title": "Not proven yet",
       "detail": "The tests show it behaves as designed, not that it matches people well.",
-      "fact": "{evaluation_tests} designed-behaviour tests; no outcome data",
+      "fact": "{evaluation_tests} designed-behaviour tests, and no outcome data",
       "next": "Pilot with coordinators and compare outcomes with today."
     }
   ],
@@ -193,6 +193,6 @@
     "Which checks must always stay with a coordinator?",
     "Do coordinators trust the reasons?",
     "Which ranking rule do coordinators prefer?",
-    "Would TeamKinetic publish roles as open data, and would OpenActive need a volunteering extension?"
+    "Would TeamKinetic publish these roles in the ODI volunteering data standard, and does its DBS check term match the safeguarding clearance here?"
   ]
 }

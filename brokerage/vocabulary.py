@@ -54,7 +54,7 @@ VERIFIED = "verified"        # a coordinator confirmed it (credentials only)
 NOT_STATED = "not_stated"    # nothing said: UNKNOWN
 
 # How an opportunity attribute was reached
-RECORD = "record"                  # the record states it; the attribute only transcribes it
+RECORD = "record"                  # the record states it. The attribute only transcribes it
 DERIVED = "derived"                # the system derived it from the record's wording
 NOT_RECORDED = "not_recorded"      # the record does not say: UNKNOWN
 NOT_APPLICABLE = "not_applicable"  # e.g. travel distance for an online role
@@ -79,14 +79,14 @@ def evidence_kind(source: str) -> str:
 # What the volunteer holds. None means nothing has been said about it.
 CRED_VERIFIED, CRED_CLAIMED, CRED_NOT_HELD, CRED_UNKNOWN = "verified", "claimed", "not_held", "unknown"
 CREDENTIAL_STATUSES = (CRED_VERIFIED, CRED_CLAIMED, CRED_NOT_HELD, CRED_UNKNOWN)
-UNCONFIRMED_CREDENTIALS = (CRED_UNKNOWN, CRED_CLAIMED)   # the volunteer spoke; the fact is still missing
+UNCONFIRMED_CREDENTIALS = (CRED_UNKNOWN, CRED_CLAIMED)   # the volunteer spoke. The fact is still missing
 
 # The weight of a hedged wish ("ideally", "if possible"); a plain wish weighs 1.0
 HEDGED_WEIGHT = 0.5
 
 # Uncertainty.kind
 MISSING_FACT = "missing_fact"   # a hard check came out UNKNOWN; blocks referral
-ASSUMPTION = "assumption"       # a check passed on something nobody stated; worth confirming
+ASSUMPTION = "assumption"       # a check passed on something nobody stated. Worth confirming
 
 # Uncertainty.side: who can resolve it
 SIDE_VOLUNTEER, SIDE_LISTING = "volunteer", "listing"

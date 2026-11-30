@@ -45,7 +45,7 @@ class Step:
             return f"Coordinator recorded {label(d['credential']).lower()} as {d['status']}"
         if self.action == "set_availability":
             return ("Your availability changed" if audience == "volunteer"
-                    else f"Availability set to {', '.join(d['days'])}; {', '.join(d['periods'])}")
+                    else f"Availability set to {', '.join(d['days'])} · {', '.join(d['periods'])}")
         if self.action == "set_policy":
             return ("The coordinator reviewed the options" if audience == "volunteer"
                     else f"Ranking policy: {POLICIES[d['policy']]['label']}")
@@ -73,7 +73,7 @@ class Step:
 
 def check_audience(audience: str) -> str:
     if audience not in AUDIENCES:
-        raise ValueError(f"Unknown audience {audience!r}; choose from {list(AUDIENCES)}")
+        raise ValueError(f"Unknown audience {audience!r}. Choose from {list(AUDIENCES)}")
     return audience
 
 
@@ -100,7 +100,7 @@ def policy_alternative(result: BrokerageResult) -> Dict[str, Any]:
                         "description": POLICIES[result.policy]["description"], "order": current},
             "alternatives": others,
             "note": "Ranking is a design choice, not an objective truth. Both policies use the same "
-                    "checks; only the order changes."}
+                    "checks. Only the order changes."}
 
 
 def compare(before: BrokerageResult, after: BrokerageResult) -> Dict[str, Any]:
@@ -229,7 +229,7 @@ def apply_action(session: Session, step: Dict[str, Any]) -> Step:
         raise ValueError(f"Each step must be an object, not {type(step).__name__}")
     action = step.get("action")
     if action not in ACTIONS:
-        raise ValueError(f"Unknown scenario action {action!r}; choose from {list(ACTIONS)}")
+        raise ValueError(f"Unknown scenario action {action!r}. Choose from {list(ACTIONS)}")
     needed, apply = ACTIONS[action]
     missing = [k for k in needed if k not in step]
     if missing:

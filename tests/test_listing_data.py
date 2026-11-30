@@ -71,7 +71,7 @@ class OnlineOrInPersonIsAChoice(unittest.TestCase):
 
 
 class EveryListedDayIsKept(unittest.TestCase):
-    """A record with several days keeps them all; it is never cut to the first one."""
+    """A record with several days keeps them all. It is never cut to the first one."""
     o = listing("Wednesday and Thursday evenings · in person, 1 mile")
 
     def test_all_days_are_read(self):

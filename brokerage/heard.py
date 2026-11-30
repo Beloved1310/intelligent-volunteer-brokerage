@@ -34,7 +34,7 @@ def controls_state(vol: VolunteerNeeds) -> Dict[str, Any]:
     return {"online": vol.requirement("online").value,
             "max_distance_miles": vol.requirement("max_distance_miles").value,
             "availability": preset or ("custom" if days or periods else None),
-            "availability_text": (f"{value_text('days', days)}; {value_text('periods', periods)}"
+            "availability_text": (f"{value_text('days', days)} · {value_text('periods', periods)}"
                                   if days is not None or periods is not None else "not stated"),
             "safeguarding_clearance": vol.credential("safeguarding_clearance").value}
 
@@ -139,9 +139,9 @@ def volunteer_summary(vol: VolunteerNeeds) -> Dict[str, List[str]]:
         elif f.value == CRED_NOT_HELD:
             understood.append(f"You don't currently hold a {thing}.")
         elif f.value == CRED_CLAIMED:
-            unsure.append(f"You said you have a {thing}; a coordinator will check it.")
+            unsure.append(f"You said you have a {thing}. A coordinator will check it.")
         else:
-            unsure.append(f"You weren't sure whether your {thing} is still valid; a coordinator "
+            unsure.append(f"You weren't sure whether your {thing} is still valid. A coordinator "
                           f"will check it.")
     unsure += [f"We didn't use this part: \"{s}\"" for s in vol.unused]
     return {"understood": understood, "unsure": unsure}
@@ -218,7 +218,7 @@ def heard_view(vol: VolunteerNeeds) -> Dict[str, List[Dict[str, str]]]:
                 (["a skill they report having"] if any("skill" in e.context.lower()
                                                        for e in p.evidence) else [])
         prefs.append({"label": kind_label, "value": label(k), "kind": "derived", "quote": p.quote,
-                      "note": "; ".join(notes), "concept": k, "weight": p.weight,
+                      "note": " ".join(notes), "concept": k, "weight": p.weight,
                       "source": source_text([p])})
     raw = {"days": list(days.value) if days.known else None,
            "periods": list(periods.value) if periods.known else None,

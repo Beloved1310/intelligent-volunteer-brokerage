@@ -37,7 +37,7 @@ def _verdict(row: Dict, heard: bool) -> str:
         return "understood"
     if not heard:
         return "missed"
-    # A wish heard at another strength is still heard; the strength shows in the text.
+    # A wish heard at another strength is still heard. The strength shows in the text.
     if row["field"].startswith("preference.") and row["case_file"] is not None:
         return "understood"
     return "misread"

@@ -5,7 +5,7 @@ import { AppShell } from "@/components/layout/AppShell";
 import { BrokerProvider } from "@/state/BrokerProvider";
 import "./globals.css";
 
-// Download the font at build time; the app makes no font request at runtime.
+// Download the font at build time. The app makes no font request at runtime.
 const commissioner = Commissioner({ subsets: ["latin"], variable: "--font-sans", display: "swap" });
 
 export const metadata: Metadata = {

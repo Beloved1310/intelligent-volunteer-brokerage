@@ -62,7 +62,7 @@ class Guide(unittest.TestCase):
                             f"IdeaView no longer renders idea.{field}")
 
     def test_weaker_framing_is_caught(self):
-        """Each of these was once proposed or shipped; every one must fail."""
+        """Each of these was once proposed or shipped. Every one must fail."""
         weaker = {
             "caveat without the 'not every volunteer' claim":
                 {"caveat": "This is one person's experience. The roles and volunteer cases come from the "
@@ -121,14 +121,14 @@ class Guide(unittest.TestCase):
         limits = " ".join(l["detail"] + " " + l["next"] for l in GUIDE["limitations"])
         self.assertIn("knowledge graph", limits)
         self.assertIn("open data", limits)
-        self.assertIn("OpenActive", limits)
+        self.assertIn("ODI volunteering data standard", limits)
         decision = (DECISIONS / "12-data-and-deployment.md").read_text(encoding="utf-8")
-        for needed in ("## Knowledge graph and open data", "SKOS", "PROV-O", "OpenActive",
-                       "eventAttendanceMode", "safeguarding", "never part of an open feed"):
+        for needed in ("## Knowledge graph and open data", "SKOS", "PROV-O", "volunteeringdata.io",
+                       "allowsRemoteParticipation", "DBSCheck", "never part of an open feed"):
             self.assertIn(needed, decision)
 
     def test_every_limit_sits_in_exactly_one_theme(self):
-        """The Limits page groups the limits into themes; none may be lost or shown twice."""
+        """The Limits page groups the limits into themes. None may be lost or shown twice."""
         placed = [i for theme in GUIDE["limit_themes"] for i in theme["limits"]]
         self.assertEqual(sorted(placed), sorted(l["id"] for l in GUIDE["limitations"]))
         self.assertEqual(len(placed), len(set(placed)))

@@ -13,7 +13,7 @@ ROOT = Path(__file__).resolve().parent
 NEXT_BUILD = ROOT / "frontend" / "out"
 API_DOCS = ROOT / "docs" / "api"          # the OpenAPI spec and a pinned, local Swagger UI (decision 12)
 DOCS_PREFIX = "/api/docs"
-MAX_BODY = 200_000   # bytes; a journey is a few kilobytes
+MAX_BODY = 200_000   # bytes. A journey is a few kilobytes
 SERVICE = BrokerageService()
 STATIC_TYPES = {".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8",
                 ".css": "text/css; charset=utf-8", ".txt": "text/plain; charset=utf-8",
@@ -41,7 +41,7 @@ def interface_built() -> bool:
 
 
 def resolve_static(root: Path, url_path: str):
-    """Resolve a URL to an allowed file under root; reject paths outside it."""
+    """Resolve a URL to an allowed file under root. Reject paths outside it."""
     name = urlsplit(url_path).path.strip("/") or "index.html"
     base = root.resolve()
     for candidate in (name, f"{name}.html", f"{name}/index.html"):
@@ -89,7 +89,7 @@ class Handler(BaseHTTPRequestHandler):
         return self._json(HTTPStatus.NOT_FOUND, {"error": "not found"})
 
     def _send_docs(self, rest: str):
-        """Swagger UI and its files, from docs/api/ only; nothing outside it is reachable."""
+        """Swagger UI and its files, from docs/api/ only, and nothing outside it is reachable."""
         target = resolve_static(API_DOCS, rest)
         if target is None:
             return self._json(HTTPStatus.NOT_FOUND, {"error": "not found"})
@@ -103,7 +103,7 @@ class Handler(BaseHTTPRequestHandler):
         except BadRequest as e:
             return self._json(e.status, {"error": str(e)})
         except (ValueError, KeyError, TypeError, RuntimeError) as e:
-            # A malformed journey or record. The message names what was wrong; no traceback.
+            # A malformed journey or record. The message names what was wrong. No traceback.
             return self._json(HTTPStatus.BAD_REQUEST, {"error": str(e)})
 
     def _read_json(self):

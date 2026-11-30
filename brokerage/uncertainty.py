@@ -10,7 +10,7 @@ from .wording import FIELD_LABELS, value_text
 
 
 def _who_resolves(c: ConstraintCheck, vol: VolunteerNeeds) -> str:
-    """The volunteer, if the gap is in what they said or a credential they hold; else the listing."""
+    """The volunteer, if the gap is in what they said or a credential they hold, or else the listing."""
     volunteer_gap = any(not vol.requirement(u).known for u in c.uses if is_requirement_field(u))
     holds_credential = any(u.startswith(CREDENTIAL_PREFIX) for u in c.uses)
     return VOLUNTEER if volunteer_gap or holds_credential else LISTING

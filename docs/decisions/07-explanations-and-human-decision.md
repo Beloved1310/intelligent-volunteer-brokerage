@@ -8,7 +8,7 @@ Volunteers need to know why a role fits. Coordinators need to know what to check
 
 - Explanations use check results, concept matches and stated listing details. Concept matches quote the words from both sides. The system does not invent explanations.
 - The coordinator's brief shows confirmed details, open checks and who to ask. It also shows preference conflicts and ranking reasons.
-- **The system suggests; the coordinator decides.** Only a coordinator can verify a credential or make a referral.
+- **The system suggests. The coordinator decides.** Only a coordinator can verify a credential or make a referral.
 - The keyword comparison draws its conclusions from the current run: keyword matching is not the same as brokerage, and relevance is not feasibility.
 - A test protects the home page's framing: this starts from one person's experience and uses exercise data.
 

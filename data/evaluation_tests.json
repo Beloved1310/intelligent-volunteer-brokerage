@@ -1,5 +1,5 @@
 {
-  "_about": "The evaluation panel. Each test states its input, the behaviour the brokerage model is designed to produce, and the observable claims that must hold. brokerage/evaluation.py replays the steps, checks every claim, and writes the actual behaviour from the system's own output. 'expected' is written by a person; 'actual' never is.",
+  "_about": "The evaluation panel. Each test states its input, the behaviour the brokerage model is designed to produce, and the observable claims that must hold. brokerage/evaluation.py replays the steps, checks every claim, and writes the actual behaviour from the system's own output. 'expected' is written by a person, but 'actual' never is.",
   "disclaimer": "These tests show the prototype follows its rules on seven fictional roles. They do not show it works in the real world. That needs real records, volunteers and outcome data.",
   "tests": [
     {
@@ -152,7 +152,7 @@
     },
     {
       "id": "evidence_integrity",
-      "checks": "A listing with facts missing gets every one marked unknown; nothing is made up.",
+      "checks": "A listing with facts missing gets every one marked unknown, and nothing is made up.",
       "number": 8,
       "title": "Evidence integrity",
       "input": {"volunteer": "The Case A statement.",

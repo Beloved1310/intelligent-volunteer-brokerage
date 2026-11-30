@@ -19,25 +19,25 @@ Read these in order (about 20 minutes):
 1. [brokerage/pipeline.py](brokerage/pipeline.py): the whole matching flow on one screen. It shows each stage and what it hands to the next.
 2. [brokerage/feasibility.py](brokerage/feasibility.py): the hard checks. Missing information is never a pass: every check is PASS, FAIL or UNKNOWN, and every UNKNOWN says who must confirm it.
 3. [brokerage/relevance.py](brokerage/relevance.py) and [brokerage/ranking.py](brokerage/ranking.py), with [data/ranking_policy.json](data/ranking_policy.json): whether a role fits is assessed separately from whether it's possible. Ranking is a written policy, not a hidden score, and the other policy's order is shown too.
-4. [tests/test_product.py](tests/test_product.py), class `BriefSection8`: the brief's required behaviours, one short test each, run against the supplied cases. Different wording reaches the same concept; a missing distance is not confirmed; unknown clearance is "needs confirmation", not "not held"; one to one vs group is a conflict, not an exclusion; Case B excludes the online role; never more than three.
+4. [tests/test_product.py](tests/test_product.py), class `BriefSection8`: the brief's required behaviours, one short test each, run against the supplied cases. Different wording reaches the same concept. A missing distance is not confirmed. Unknown clearance is "needs confirmation", not "not held". One to one vs group is a conflict, not an exclusion. Case B excludes the online role. There are never more than three.
 
 **Why it's built this way:** [docs/decisions/](docs/decisions/README.md) has 12 decisions, one short page each. Decisions 01–05 are the brokerage idea itself.
 
 **The hard calls:** [ARCHITECTURE.md → The hard calls](ARCHITECTURE.md#the-hard-calls) lists each judgement call on one screen: what the system does, what it costs, and the decision behind it. Known failure modes follow.
 
-**Where AI fits:** models suggest, rules decide. A language model is compared with the hand-written concept map on 15 held-out statements the map wasn't built from. I wrote the statements; the AI assistant drafted the answer key, and I reviewed it row by row. It finds roles the map misses, and the rules still decide every recommendation ([decision 01](docs/decisions/01-rules-not-ai.md); in the app, **Behind the scenes → AI comparison**).
+**Where AI fits:** models suggest, rules decide. A language model is compared with the hand-written concept map on 15 held-out statements the map wasn't built from. I wrote the statements. The AI assistant drafted the answer key, and I reviewed it row by row. It finds roles the map misses, and the rules still decide every recommendation ([decision 01](docs/decisions/01-rules-not-ai.md). In the app, see **Behind the scenes → AI comparison**).
 
 To try it without installing anything, open the [live demo](https://intelligent-volunteer-brokerage-fro.vercel.app/), choose **Volunteer request**, then **Find matches**. Open step 5, **When circumstances change**, to see Case B.
 
-**Safe to skip:** `frontend/`, `api/`, `vercel.json`, `scripts/`, `.husky/` and `docs/api/`. None of them contain matching logic. The interface only displays what the engine returns. `data/heldout/` is test data for the AI comparison; there's no need to read it.
+**Safe to skip:** `frontend/`, `api/`, `vercel.json`, `scripts/`, `.husky/` and `docs/api/`. None of them contain matching logic. The interface only displays what the engine returns. `data/heldout/` is test data for the AI comparison, so there's no need to read it.
 
 ## Limits
 
 - It uses seven fictional opportunities and two supplied volunteer cases.
-- **Different wording is the known weak spot.** The hand-written phrase map finds about half the relevant roles on new text (49%). "Cooking and chatting over a cuppa" does not find Community café host, and "benefits paperwork online" does not find Form-filling volunteer; the app says it recognised nothing, rather than guessing. The AI comparison shows a sentence model would find more (57%). The first release would add it as a suggester for coordinators only, with the rules still deciding ([decision 01](docs/decisions/01-rules-not-ai.md)).
+- **Different wording is the known weak spot.** The hand-written phrase map finds about half the relevant roles on new text (49%). "Cooking and chatting over a cuppa" does not find Community café host, and "benefits paperwork online" does not find Form-filling volunteer. The app says it recognised nothing, rather than guessing. The AI comparison shows a sentence model would find more (57%). The first release would add it as a suggester for coordinators only, with the rules still deciding ([decision 01](docs/decisions/01-rules-not-ai.md)).
 - Its ranking policies and weights are design choices, not learned from real outcomes.
 - It does not connect to TeamKinetic, store user data, or authenticate volunteers and coordinators.
-- It has no knowledge graph or open-data feed. The data model could support both: the concept map could use SKOS, and roles could use the ODI's OpenActive format. OpenActive would need a volunteering extension. See [decision 12](docs/decisions/12-data-and-deployment.md).
+- It has no knowledge graph or open-data feed. The data model could support both: the concept map could use SKOS, and roles could be published in the ODI volunteering data standard. See [decision 12](docs/decisions/12-data-and-deployment.md).
 - It cannot make a referral decision. A coordinator must resolve unknown facts and decide what to do.
 
 [docs/NEXT-STEPS.md](docs/NEXT-STEPS.md) sets out what comes next: from prototype to a coordinator pilot, then from pilot to production.
@@ -78,7 +78,7 @@ The home page is the **dashboard**: why the prototype exists, then a link into e
 **Journey** follows the volunteer's request in five steps on two pages. Results appear only after the volunteer submits it (decision 09). Before then, the results page links back to the request. After it, one page shows one step at a time, with Back and Next, and shows a short checklist of what the broker did, with this run's counts.
 
 1. **What the volunteer wants to contribute:** the supplied Case A statement, which you can edit.
-2. **What the broker understood:** hard requirements, preferences and uncertain information, with the source of each value and controls to correct it. The volunteer can say whether they hold safeguarding clearance; only a coordinator can verify it.
+2. **What the broker understood:** hard requirements, preferences and uncertain information, with the source of each value and controls to correct it. The volunteer can say whether they hold safeguarding clearance, but only a coordinator can verify it.
 3. **How it found and checked opportunities:** roles found from what they involve, with availability, mode, distance and eligibility checked.
 4. **Recommendations:** up to three matches, built from the volunteer's payload only (plain language, no scores or ids).
 5. **When circumstances change:** Case B applied to the same journey, with the before-and-after results.
@@ -96,7 +96,7 @@ python -m unittest discover tests -v
 python evaluate.py -v
 ```
 
-The first command runs the Python tests. The second checks the behaviours and claims in the sample scenarios. Passing checks show the prototype follows its rules; they do not prove real-world accuracy.
+The first command runs the Python tests. The second checks the behaviours and claims in the sample scenarios. Passing checks show the prototype follows its rules. They do not prove real-world accuracy.
 
 For frontend checks:
 

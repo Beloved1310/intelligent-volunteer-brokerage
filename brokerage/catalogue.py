@@ -38,7 +38,7 @@ def _when_attributes(ww: str) -> Dict[str, Attribute]:
     if len(days) == 1:
         attrs["day"] = Attribute(days[0], RECORD, quote)
     elif days:   # several days: kept, never cut to the first (decision 03)
-        attrs["day"] = Attribute(None, RECORD, quote, "The record gives more than one day; it does not "
+        attrs["day"] = Attribute(None, RECORD, quote, "The record gives more than one day. It does not "
                                  "say whether the role needs all of them.")
     else:
         attrs["day"] = Attribute(None, NOT_RECORDED, note="The record gives no day.")
@@ -108,8 +108,8 @@ def parse_opportunity(d: dict, cmap: Optional[ConceptMap] = None) -> Opportunity
 class CatalogueSource(Protocol):
     """Anything that can supply opportunities. Replace JsonCatalogue to change the data source.
 
-    This is where a TeamKinetic API, a knowledge-graph store or an OpenActive open-data feed
-    would plug in. Each would return the same Opportunity objects, so no check, ranking or
+    This is where a TeamKinetic API, a knowledge-graph store or an open-data feed in the ODI
+    volunteering data standard would plug in. Each would return the same Opportunity objects, so no check, ranking or
     explanation changes. The mapping is in docs/decisions/12-data-and-deployment.md.
     """
 
@@ -133,7 +133,7 @@ class JsonCatalogue:
         ids = [d["id"] for d in data["opportunities"]]
         repeated = sorted({i for i in ids if ids.count(i) > 1})
         if repeated:
-            raise SchemaError(str(self.path), [f"opportunity ids must be unique; repeated: {repeated}"])
+            raise SchemaError(str(self.path), [f"opportunity ids must be unique. Repeated: {repeated}"])
         return data["opportunities"]
 
 

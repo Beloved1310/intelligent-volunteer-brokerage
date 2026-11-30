@@ -58,8 +58,8 @@ The aim is a **shortlist for coordinators, used alongside TeamKinetic's existing
 ### 8. Run the pilot and measure it
 
 - **Do:** Give the shortlist to a few coordinators alongside current search. Track:
-  - how many flagged checks are resolved before the volunteer is contacted, and how long that takes;
-  - referrals that later fail on a fact, split by whether the system had flagged it;
+  - how many flagged checks are resolved before the volunteer is contacted, and how long that takes
+  - referrals that later fail on a fact, split by whether the system had flagged it
   - how many new listings are missing key fields.
 - **Why:** A flag only helps if someone acts on it. These numbers show whether unknowns are being resolved, not just raised.
 - **Done when:** You have numbers to compare against today's process.
@@ -137,5 +137,5 @@ The aim is a service TeamKinetic can run, maintain and improve after the KTP end
 - **Recommendations sent to volunteers**, once coordinators trust the shortlist.
 - **Conversational assistant** that calls the matching service as a tool. The conversation is not the matching logic, and it hands decisions back to a person.
 - **Knowledge graph:** the phrase map already fits a SKOS concept scheme (decision 12).
-- **Open data:** listings published in the ODI's OpenActive format. It needs an extension for volunteer roles and safeguarding checks, and volunteers' own data is never included.
+- **Open data:** listings published in the ODI volunteering data standard, which TeamKinetic helped build (decision 12). Volunteers' own data is never included.
 - **Learned ranking**, only once there are real outcome data to learn from.

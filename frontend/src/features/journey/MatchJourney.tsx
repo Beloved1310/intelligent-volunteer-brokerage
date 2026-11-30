@@ -1,6 +1,6 @@
 "use client";
 // The volunteer's journey after the request: one step at a time, with Back and Next (decision 09).
-// Steps 2-5 of the journey; the request page is step 1. Every step reads the same run.
+// Steps 2-5 of the journey. The request page is step 1. Every step reads the same run.
 import Link from "next/link";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { CommunityIllustration } from "@/components/ui/CommunityIllustration";
@@ -157,7 +157,7 @@ export function MatchJourney() {
               Next: {STEPS[active + 1].next}
             </button>
           )
-          : <Link className="btn primary" href="/coordinator">Next: the coordinator&apos;s view</Link>}
+          : null}
       </nav>
     </section>
   );

@@ -1,4 +1,4 @@
-"""How roles were found, checked and recommended, as plain-language rows; and why, when nothing could be."""
+"""How roles were found, checked and recommended, as plain-language rows, and why, when nothing could be."""
 from __future__ import annotations
 
 from typing import Any, Dict, List
@@ -27,7 +27,7 @@ def _quoted_evidence(e: MatchEvaluation) -> List[str]:
 # ---- how roles were found, checked and recommended ----------------------------------
 
 def story_view(result: BrokerageResult) -> Dict[str, Any]:
-    """Steps 2-6 of the story. Plain words; no concept ids, stems or retriever internals."""
+    """Steps 2-6 of the story. Plain words, with no concept ids, stems or retriever internals."""
     cands = [e for e in result.evaluations if e.candidate]
     considered = [{"title": e.opportunity.title,
                    "because": [{"need": label(c), "you_said": e.bridges[c].volunteer_said,

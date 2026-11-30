@@ -35,28 +35,28 @@ def actual_behaviour(step: Step, focus: List[str]) -> List[str]:
         if not e.candidate:
             out.append(f"{title}: not proposed by retrieval ({e.retrieval.reason})")
             continue
-        links = "; ".join(f"\"{b.volunteer_said}\" matches \"{b.listing_says}\" ({label(b.concept)})"
+        links = " · ".join(f"\"{b.volunteer_said}\" matches \"{b.listing_says}\" ({label(b.concept)})"
                           for b in e.bridges.values())
         checks = ", ".join(f"{c.name} {c.status.upper()}" for c in e.checks if c.name != "exclusions"
                            or c.status != PASS)
         placed = (f"recommended, ranked {ordinal(e.rank)}" if e.rank and e.rank <= len(r.recommendations)
                   else f"viable, ranked {ordinal(e.rank)}" if e.rank else "not recommended")
-        line = (f"{title}: proposed; linked {links or 'nothing'}; relevance {e.relevance.level}; "
-                f"checks: {checks}; {FEASIBILITY_LABELS[e.feasibility.status]}; "
-                f"{MATCH_LABELS[e.match_level].lower()}; {placed}.")
+        line = (f"{title}: proposed. Linked: {links or 'nothing'}. Relevance: {e.relevance.level}. "
+                f"Checks: {checks}. {FEASIBILITY_LABELS[e.feasibility.status]}, "
+                f"{MATCH_LABELS[e.match_level].lower()}, {placed}.")
         if e.conflicts:
-            line += " Conflict: " + "; ".join(f"wants {label(c.preferred)}, role involves "
+            line += " Conflict: " + " · ".join(f"wants {label(c.preferred)}, role involves "
                                               f"{label(c.found)} (\"{c.listing_says}\")"
                                               for c in e.conflicts) + "."
         rec = recommendation_for(step, i)
         if rec and rec.brief.confirm_before_referral:
-            line += " Before referral, confirm " + "; ".join(rec.brief.confirm_before_referral) + "."
+            line += " Before referral, confirm " + " · ".join(rec.brief.confirm_before_referral) + "."
         out.append(line)
     if step.changes:
         ch = step.changes
         name = {e.opportunity.id: e.opportunity.title for e in r.evaluations}
         out.append(f"Changed input: {', '.join(ch['fields_changed']) or 'none'}. Left the top three: "
-                   f"{', '.join(name[i] for i in ch['recommendations']['left']) or 'none'}; entered: "
+                   f"{', '.join(name[i] for i in ch['recommendations']['left']) or 'none'}. Entered: "
                    f"{', '.join(name[i] for i in ch['recommendations']['entered']) or 'none'}.")
         for role in ch["roles"]:
             if role["checks_flipped"]:
@@ -144,7 +144,7 @@ def output_view(step: Step, focus: List[str]) -> Dict[str, Any]:
             "checks": [{"name": CHECK_NAMES.get(c.name, c.name), "status": c.status, "detail": c.detail}
                        for c in e.checks if c.name != "exclusions" or c.status != PASS],
             "placed": placed,
-            "conflicts": [f"Wants {label(c.preferred)}; the role involves {label(c.found)} (\"{c.listing_says}\")"
+            "conflicts": [f"Wants {label(c.preferred)}, but the role involves {label(c.found)} (\"{c.listing_says}\")"
                           for c in e.conflicts],
             "confirm": list(rec.brief.confirm_before_referral) if rec else [],
         })
@@ -175,9 +175,9 @@ def run_test(test: Dict[str, Any], catalogue=None) -> Dict[str, Any]:
             last = step
     passed = bool(claims) and all(c["ok"] for c in claims)
     failed = [c for c in claims if not c["ok"]]
-    reason = (f"All {len(claims)} claims held: " + "; ".join(c["claim"] for c in claims) + "."
+    reason = (f"All {len(claims)} claims held: " + " · ".join(c["claim"] for c in claims) + "."
               if passed else
-              "Failed: " + "; ".join(f"{c['claim']} (got {c['actual']})" for c in failed) + ".")
+              "Failed: " + " · ".join(f"{c['claim']} (got {c['actual']})" for c in failed) + ".")
     titles = {o.id: o.title for o in cat}
     return {"id": test["id"], "number": test["number"], "title": test["title"],
             "checks": test["checks"], "checked": readable_checks(claims, titles),
