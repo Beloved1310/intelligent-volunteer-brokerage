@@ -41,7 +41,13 @@ export interface Meta {
   /** Case A read in its own words and in other words, each compared with the case file. */
   rephrasing: Rephrasing;
   /** Words shown beside server data (check names, credential wording) and each badge label's tone. */
-  labels: { checks: Record<CheckName, string>; credentials: Record<string, string>; tones: Record<string, string> };
+  labels: {
+    checks: Record<CheckName, string>; credentials: Record<string, string>; tones: Record<string, string>;
+    /** What each kind of concept is called (activity, format, audience). */
+    concept_kinds: Record<ConceptKind, string>;
+    /** What each field of a listing's record is called. */
+    record_fields: Record<string, string>;
+  };
 }
 
 export type Wording = "original" | "rephrased";
@@ -91,6 +97,9 @@ export interface Heard {
 }
 
 export interface ShownCheck { status: string; shown: string; detail: string }
+/** A concept's kind in data/concepts.json. */
+export type ConceptKind = "activity" | "format" | "audience";
+
 export type FeasibilityStatus = "confirmed" | "needs_checking" | "excluded";
 export interface FeasibilityRow {
   title: string; checks: Partial<Record<CheckName, ShownCheck>>;
@@ -158,13 +167,15 @@ export interface Layers {
   said: { statements: string[] };
   interpreted: {
     hard: { label: string; text: string; kind: string }[];
-    preferences: { label: string; kind: string }[];
+    preferences: { label: string; kind: string; concept_kind: ConceptKind }[];
   };
   record: { title: string; record: Record<string, string> }[];
   derived: {
     title: string;
     attributes: Record<string, { value: string; from: string }>;
     concepts: Record<string, string[]>;
+    /** Each derived concept's kind, by label. */
+    concept_kinds: Record<string, ConceptKind>;
   }[];
 }
 

@@ -205,6 +205,11 @@ def is_activity(concept: str, cmap: Optional[ConceptMap] = None) -> bool:
     return (cmap or DEFAULT_MAP).is_activity(concept)
 
 
+def concept_kind(concept: str, cmap: Optional[ConceptMap] = None) -> str:
+    """Activity, format or audience (data/concepts.json "kind")."""
+    return (cmap or DEFAULT_MAP).kinds.get(concept, ACTIVITY)
+
+
 def label(concept: str) -> str:
     """Human label for a concept from any loaded map (labels are not secret or map-specific)."""
     return DEFAULT_MAP.label(concept)
