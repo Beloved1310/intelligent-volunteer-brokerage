@@ -55,7 +55,9 @@ def interpretation_view(vol: VolunteerNeeds, include_statements: bool = True) ->
               "kind": "supplied" if p.source in (CORRECTED, VERIFIED) else "derived",
               "quote": evid(p), "note": p.note, "carried": p.carried}
              for k, p in vol.preferences.items()]
-    unknown = [{"field": k, "label": FIELD_LABELS[k], "kind": "missing", "text": "Not stated"}
+    # A fact can be unknown for a reason ("they said both", "a travel time, not miles"): say it.
+    unknown = [{"field": k, "label": FIELD_LABELS[k], "kind": "missing",
+                "text": vol.requirement(k).note or "Not stated"}
                for k in REQUIREMENT_FIELDS if not vol.requirement(k).known]
     unknown += [{"field": k, "label": FIELD_LABELS[k], "kind": "inferred",
                  "text": vol.requirement(k).note}

@@ -30,11 +30,6 @@ function Metric({
   summary: Record<Method, HeldoutSummary>;
   field: "recall" | "precision" | "recommendation_precision";
 }) {
-  const getCount = (item: HeldoutSummary) => {
-    if (field === "recall") return `${item.proposed_relevant} of ${item.relevant} relevant roles found`;
-    if (field === "precision") return `${item.proposed_relevant} of ${item.proposed} suggestions were relevant`;
-    return `${item.recommended - item.wrong_recommended} of ${item.recommended} recommendations matched`;
-  };
   const getValue = (item: HeldoutSummary) => item[field] === null ? 0 : Math.round((item[field] ?? 0) * 100);
   return (
     <section className="model-metric" aria-label={label}>
@@ -46,7 +41,6 @@ function Metric({
         {METHODS.map((m) => (
           <div className="model-metric-row" key={m}>
             <span>{summary[m].label}</span><div className="model-meter"><i className={`${m}-meter`} style={{ width: `${getValue(summary[m])}%` }} /></div><strong>{pct(summary[m][field])}</strong>
-            <small>{getCount(summary[m])}</small>
           </div>
         ))}
       </div>
@@ -115,6 +109,10 @@ export function ModelsView() {
 
   return (
     <div className="models-page">
+      <div className="models-finding">
+        <strong>What the results show</strong>
+        <p>{data.finding}</p>
+      </div>
       <Card title="Comparison at a glance" note={`${data.volunteers} statements · ${data.listings} role listings`}>
         <div className="model-metrics">
           <Metric label="Coverage" help="How many relevant roles each method found." summary={summary} field="recall" />
@@ -123,11 +121,6 @@ export function ModelsView() {
         </div>
         <p className="model-legend">{METHODS.map((m) => <span key={m}><i className={`legend-${m}`} /> {summary[m].label}</span>)}</p>
       </Card>
-      <div className="models-finding">
-        <strong>What the results show</strong>
-        {/* Written by the server from the counts (brokerage/heldout.py), so the page and the API say the same. */}
-        <p>{data.finding}</p>
-      </div>
       {/* Who wrote what: visible, because a panellist will ask. A warning if the key is unreviewed. */}
       <p className={data.provenance.reviewed ? "hint" : "callout warn"} role="note" title={data.provenance.limitation}>
         <strong>Who wrote what:</strong> {data.provenance.short}

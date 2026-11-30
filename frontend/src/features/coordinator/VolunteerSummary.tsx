@@ -11,8 +11,10 @@ type Needs = CoordinatorStep["output"]["needs"];
 export function VolunteerSummary({ needs }: { needs: Needs }) {
   const { push, busy } = useBroker();
   return (
-    <Card title="The volunteer" note="What the broker understood">
-      <dl className="facts-list">
+    <Card className="volunteer-summary">
+      <details>
+        <summary><strong>Volunteer summary</strong><span>{needs.hard.length + (needs.preferences.length ? 1 : 0)} details · Show</span></summary>
+        <dl className="facts-list">
         {needs.hard.map((r) => (
           <div key={r.field}>
             <dt>{r.label}</dt>
@@ -28,7 +30,8 @@ export function VolunteerSummary({ needs }: { needs: Needs }) {
         {needs.preferences.length > 0 && (
           <div><dt>Would like</dt><dd>{needs.preferences.map((p) => p.label).join(", ")}</dd></div>
         )}
-      </dl>
+        </dl>
+      </details>
     </Card>
   );
 }
