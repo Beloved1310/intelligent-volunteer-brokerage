@@ -4,7 +4,7 @@ from __future__ import annotations
 from typing import Any, Dict, List
 
 from .decision_support import DECISION_NOTE
-from .domain import (ordinal, BASIS_NOT_LISTED, BASIS_VERIFIED, CRED_CLAIMED, CRED_NOT_HELD, CRED_UNKNOWN,
+from .domain import (CONFIRMED, NEEDS_CHECKING, INFEASIBLE, ordinal, BASIS_NOT_LISTED, BASIS_VERIFIED, CRED_CLAIMED, CRED_NOT_HELD, CRED_UNKNOWN,
                      CRED_VERIFIED, CREDENTIAL_PREFIX, DERIVED, FAIL, FIT_LABELS, INFERRED, MATCH_LABELS,
                      FORMAT_ONLY_REL, NO_REL, PASS, PREFERENCE_PREFIX, AVOID_PREFIX, RELEVANT_UNCERTAIN, STATUS_LABELS, UNCONFIRMED_CREDENTIALS,
                      UNKNOWN, BrokerageResult, MatchEvaluation, Recommendation, VolunteerNeeds, format_miles)
@@ -140,7 +140,7 @@ def story_view(result: BrokerageResult) -> Dict[str, Any]:
                 "confirm": r.brief.confirm_before_referral}
                for r in result.recommendations if r.brief.confirm_before_referral]
     return {"considered": considered, "not_considered": not_considered,
-            "feasibility": feasibility, "reasoning": reasoning, "recommendations": recs,
+            "feasibility": feasibility, "checks_outcome": checks_outcome(feasibility), "reasoning": reasoning, "recommendations": recs,
             "coordinator_actions": actions, "excluded": excluded, "feasible_not_recommended": feasible_rest}
 
 
@@ -192,6 +192,24 @@ def not_recommended_rows(result: BrokerageResult) -> List[Dict[str, Any]]:
             for e in result.feasible_not_recommended]
 
 
+# The outcome of the checks, counted, in the order a reader wants it: what can go ahead first.
+CHECK_OUTCOMES = ((CONFIRMED, "confirmed", "confirmed"), (NEEDS_CHECKING, "needs checking", "need checking"),
+                  (INFEASIBLE, "ruled out", "ruled out"))
+
+
+def checks_outcome(feasibility: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
+    """"3 confirmed · 2 need checking · 2 ruled out": each status, how many roles have it, and those
+    roles (title, result, and only what failed or is unknown), already in the order to show them."""
+    out = []
+    for code, one, many in CHECK_OUTCOMES:
+        rows = [r for r in feasibility if r["status"] == code]
+        if rows:
+            out.append({"status": code, "count": len(rows), "label": one if len(rows) == 1 else many,
+                        "roles": [{"title": r["title"], "result": r["result"], "problems": r["problems"]}
+                                  for r in rows]})
+    return out
+
+
 def _feasibility_row(e: MatchEvaluation, show_exclusions: bool) -> Dict[str, Any]:
     """One role's row in "How each role was checked": the four checks, worst result shown."""
     cells: Dict[str, Any] = {n: None for n in STORY_CHECKS}
@@ -201,8 +219,13 @@ def _feasibility_row(e: MatchEvaluation, show_exclusions: bool) -> Dict[str, Any
             cells[c.name] = {"status": c.status.upper(), "shown": shown, "detail": c.detail}
     extra = [{"check": c.name, "status": c.status.upper(), "detail": c.detail}
              for c in e.checks if c.name not in STORY_CHECKS and (c.status != PASS or show_exclusions)]
-    return {"title": e.opportunity.title, "checks": cells, "extra": extra,
-            "result": STATUS_LABELS[e.feasibility.status],
+    # Only what stopped or held up the role: a failed or unknown check, with its reason.
+    problems = [{"check": n, "status": c["status"].lower(), "detail": c["detail"]}
+                for n, c in cells.items() if c and c["status"] != PASS.upper()]
+    problems += [{"check": x["check"], "status": x["status"].lower(), "detail": x["detail"]}
+                 for x in extra if x["status"] != PASS.upper()]
+    return {"title": e.opportunity.title, "checks": cells, "extra": extra, "problems": problems,
+            "status": e.feasibility.status, "result": STATUS_LABELS[e.feasibility.status],
             "fit": FIT_LABELS[e.relevance.level], "considered": e.candidate}
 
 

@@ -196,5 +196,29 @@ class CompareWithSimpleSearch(unittest.TestCase):
         self.assertTrue(any("Digital skills facilitator first" in x for x in after["keyword_is_not_brokerage"]))
 
 
+class ChecksLeadWithTheOutcome(unittest.TestCase):
+    """Step 3 opens with the outcome and one line per role naming only what stopped or held it up."""
+
+    def setUp(self):
+        _, first = opening()
+        self.story = first.to_dict("panel")["output"]["story"]
+
+    def test_the_outcome_is_counted_in_reading_order(self):
+        got = [(o["status"], o["count"], o["label"]) for o in self.story["checks_outcome"]]
+        self.assertEqual(got, [("confirmed", 3, "confirmed"), ("needs_checking", 2, "need checking"),
+                               ("excluded", 2, "ruled out")])
+        self.assertEqual(sum(o["count"] for o in self.story["checks_outcome"]), len(self.story["feasibility"]))
+
+    def test_each_role_names_only_its_failed_or_unknown_checks(self):
+        roles = {r["title"]: r for o in self.story["checks_outcome"] for r in o["roles"]}
+        self.assertEqual(roles["Digital access buddy"]["problems"], [])          # all passed: nothing to say
+        self.assertEqual([(p["check"], p["status"]) for p in roles["Community café host"]["problems"]],
+                         [("availability", "fail")])
+        self.assertEqual([(p["check"], p["status"]) for p in roles["Form-filling volunteer"]["problems"]],
+                         [("distance", "unknown")])
+        for r in roles.values():
+            self.assertNotIn("pass", [p["status"] for p in r["problems"]], r["title"])   # "None listed" is a pass
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -18,6 +18,8 @@ export interface Guide {
   policy_tradeoff: string;
   design_decisions: DesignDecision[];
   limitations: Limitation[];
+  /** The limitations in three themes, each with a one-line summary. `shows` names extra detail to fold in. */
+  limit_themes: { title: string; summary: string; limits: string[]; shows?: "rephrasing" | "research_before_pilot" }[];
   research_before_pilot: string[];
 }
 
@@ -89,9 +91,13 @@ export interface Heard {
 }
 
 export interface ShownCheck { status: string; shown: string; detail: string }
+export type FeasibilityStatus = "confirmed" | "needs_checking" | "excluded";
 export interface FeasibilityRow {
   title: string; checks: Partial<Record<CheckName, ShownCheck>>;
-  result: string; fit: string; considered: boolean;
+  /** The result as a code (to group and count by) and as a label (to show). */
+  status: FeasibilityStatus; result: string; fit: string; considered: boolean;
+  /** Only the checks that failed or are unknown, each with its reason. Empty when every check passed. */
+  problems: { check: string; status: string; detail: string }[];
 }
 export interface Considered {
   title: string;
@@ -114,6 +120,9 @@ export interface Story {
   reasoning: Reasoning[];
   not_considered: { title: string; about: string[] }[];
   feasibility: FeasibilityRow[];
+  /** How many roles are confirmed, need checking, or are ruled out, in that order. */
+  checks_outcome: { status: FeasibilityStatus; count: number; label: string;
+    roles: Pick<FeasibilityRow, "title" | "result" | "problems">[] }[];
   recommendations: Recommendation[];
   excluded: { title: string; fit: string; status: string; reason: string; would_match: string[] }[];
   feasible_not_recommended: { title: string; fit: string; status: string; why_not: string; open: string[] }[];

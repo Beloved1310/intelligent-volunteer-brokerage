@@ -1,6 +1,6 @@
 "use client";
 import { useState } from "react";
-import type { CheckName, Story } from "@/lib/types";
+import type { CheckName, FeasibilityStatus, Story } from "@/lib/types";
 import { Badge } from "@/components/ui/Badge";
 import { Card } from "@/components/ui/Card";
 import { More } from "@/components/ui/More";
@@ -28,6 +28,34 @@ function Considered({ story }: { story: Story }) {
         <p className="hint">Not considered, as they don't offer what was asked for: {story.not_considered.map((n) => n.title).join(", ")}</p>
       )}
     </Card>
+  );
+}
+
+const TONE: Record<FeasibilityStatus, string> = { confirmed: "pass", needs_checking: "unknown", excluded: "fail" };
+
+/** The outcome first, then one line per role naming only what stopped or held it up. */
+function Outcome({ story }: { story: Story }) {
+  const names = useMeta().labels.checks as Record<string, string>;
+  return (
+    <>
+      <p className="checks-outcome" aria-label="Outcome of the checks">
+        {story.checks_outcome.map((o) => (
+          <span key={o.status} className={`badge ${TONE[o.status]}`}>{o.count} {o.label}</span>
+        ))}
+      </p>
+      <ul className="role-outcomes">
+        {story.checks_outcome.flatMap((o) => o.roles).map((r) => (
+          <li key={r.title}>
+            <div className="role-outcome-head"><strong>{r.title}</strong><Badge label={r.result} /></div>
+            {r.problems.length
+              ? r.problems.map((p) => (
+                  <p key={p.check} className={`role-outcome-why ${p.status}`}><span>{names[p.check] ?? p.check}:</span> {p.detail}</p>
+                ))
+              : <p className="role-outcome-why pass">Every check passed.</p>}
+          </li>
+        ))}
+      </ul>
+    </>
   );
 }
 
@@ -59,12 +87,13 @@ function Checks({ story }: { story: Story }) {
   );
 }
 
-/** The checks first: they decide what is possible. How the roles were found is one click away. */
+/** The outcome first. The full grid and how the roles were found are one click away. */
 export function CheckedView() {
   const story = useLatestStep().output.story;
   return (
     <>
-      <Checks story={story} />
+      <Outcome story={story} />
+      <More label="See every check"><Checks story={story} /></More>
       <More label="How these roles were found"><Considered story={story} /></More>
     </>
   );
