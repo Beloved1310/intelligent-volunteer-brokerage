@@ -1,4 +1,4 @@
-# 11 · One Python engine; the interface holds no matching logic
+# 11 · One Python engine, and no matching logic in the interface
 
 ## Context
 

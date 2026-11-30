@@ -1,6 +1,6 @@
 // The opportunities a coordinator can pick from, in the order the engine gave them:
 // matched first (by rank), then possible but outside the top three, then ruled out.
-// Grouping only; every status and reason comes from the coordinator payload.
+// Grouping only. Every status and reason comes from the coordinator payload.
 import type { CoordinatorRec, CoordinatorStep } from "@/lib/types";
 
 type Output = CoordinatorStep["output"];

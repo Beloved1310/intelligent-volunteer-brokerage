@@ -69,12 +69,12 @@ def explain(e: MatchEvaluation) -> Explanation:
     why = []
     for b in e.bridges.values():
         if not b.from_words:
-            why.append(f"You asked for {label(b.concept)}; the listing says \"{b.listing_says}\".")
+            why.append(f"You asked for {label(b.concept)}, and the listing says \"{b.listing_says}\".")
         elif b.volunteer_said.lower() == b.listing_says.lower():
             why.append(f"You asked for {label(b.concept)} (\"{b.volunteer_said}\"), and the "
                        f"listing says the same.")
         else:
-            why.append(f"You said \"{b.volunteer_said}\"; the listing says \"{b.listing_says}\". "
+            why.append(f"You said \"{b.volunteer_said}\", and the listing says \"{b.listing_says}\". "
                        f"Both mean {label(b.concept)}.")
     if e.missed:
         why.append("It does not offer " + " or ".join(label(m) for m in e.missed) + ".")

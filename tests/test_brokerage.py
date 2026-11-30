@@ -172,7 +172,7 @@ class FR1_FR2_Interpretation(unittest.TestCase):
         self.assertTrue(f.conflict)
 
     def test_a_later_statement_still_updates_an_earlier_one(self):
-        """Only one statement contradicting itself is a conflict; a later step is a change (Case B)."""
+        """Only one statement contradicting itself is a conflict. A later step is a change (Case B)."""
         p = interpret(CASE_B_UPDATE, prior=interpret("Online is fine."))
         self.assertIs(p.requirement("online").value, False)
         self.assertFalse(p.requirement("online").conflict)

@@ -40,13 +40,13 @@ def check_availability(opp: Opportunity, vol: VolunteerNeeds) -> ConstraintCheck
     both = [(n, f) for n, f in (("days", days), ("times of day", periods)) if f.conflict]
     if both:
         what, f = both[0]
-        return result(UNKNOWN, f"{_when(opp)}; {said_both(f, 'coordinator')}",
-                      f"Ask the volunteer which {what} they are free; they said both.",
+        return result(UNKNOWN, f"{_when(opp)}, but {said_both(f, 'coordinator')}",
+                      f"Ask the volunteer which {what} they are free. They said both.",
                       f"which {what} the volunteer is free")
     missing = [n for n, f in (("days", days), ("times of day", periods)) if not f.known]
     if missing:
         what = " or ".join(missing)
-        return result(UNKNOWN, f"{_when(opp)}; the volunteer has not said which {what} they are free.",
+        return result(UNKNOWN, f"{_when(opp)}, but the volunteer has not said which {what} they are free.",
                       f"Ask the volunteer which {what} they are free.",
                       f"which {what} the volunteer is free")
     free = [d for d in opp.days if d in days.value]
@@ -106,7 +106,7 @@ def check_mode(opp: Opportunity, vol: VolunteerNeeds) -> ConstraintCheck:
     said = vol.requirement(opp.mode)
     if said.conflict:
         return result(UNKNOWN, f"{text}. Unclear: {said_both(said, 'coordinator')}",
-                      f"Ask the volunteer whether they can volunteer {mode_word}; they said both.",
+                      f"Ask the volunteer whether they can volunteer {mode_word}. They said both.",
                       f"that the volunteer can volunteer {mode_word}")
     can = said.value
     if can is True:
@@ -137,7 +137,7 @@ def check_distance(opp: Opportunity, vol: VolunteerNeeds) -> ConstraintCheck:
         said = f"\"{limit.quote}\""
         where = (f"{miles(opp.distance_miles)} away" if opp.distance_miles is not None
                  else "The listing does not record the distance")
-        return result(UNKNOWN, f"{where}; the volunteer gave a travel time ({said}), not miles.",
+        return result(UNKNOWN, f"{where}, but the volunteer gave a travel time ({said}), not miles.",
                       f"Check with the volunteer whether the venue is within {said}.",
                       f"the venue is within {said} for the volunteer")
     if opp.distance_miles is None:
@@ -150,7 +150,7 @@ def check_distance(opp: Opportunity, vol: VolunteerNeeds) -> ConstraintCheck:
                       "the venue's distance and how far the volunteer can travel")
     if not limit.known:
         return result(UNKNOWN,
-                      f"{miles(opp.distance_miles)} away; the volunteer has not given a travel limit.",
+                      f"{miles(opp.distance_miles)} away, but the volunteer has not given a travel limit.",
                       "Ask the volunteer how far they can travel.", "how far the volunteer can travel")
     if opp.distance_miles <= limit.value:
         return result(PASS, f"{miles(opp.distance_miles)}, within the {limit.value:g}-mile limit.")
@@ -165,7 +165,7 @@ def _credential_check(code: str, vol: VolunteerNeeds) -> ConstraintCheck:
     plain = text.replace("verified ", "")
 
     def result(status, detail, action="", confirm="", basis=""):
-        return ConstraintCheck("eligibility", status, f"Role requires {text}; {detail}",
+        return ConstraintCheck("eligibility", status, f"Role requires {text}. {detail[:1].upper()}{detail[1:]}",
                                (CREDENTIAL_PREFIX + cred,), ("requirements",), action, confirm, basis)
 
     status = vol.credential(cred).value
@@ -221,7 +221,7 @@ def check_exclusions(vol: VolunteerNeeds, concepts: Dict[str, List[str]]) -> Con
         if concept in concepts:
             return ConstraintCheck("exclusions", FAIL,
                                    f"The volunteer ruled out {label(concept)} "
-                                   f"(\"{pref.quote}\"); the listing says "
+                                   f"(\"{pref.quote}\"), and the listing says "
                                    f"\"{concepts[concept][0]}\".", uses)
     if not vol.avoid:
         return ConstraintCheck("exclusions", PASS,
@@ -238,7 +238,7 @@ def run_checks(opp: Opportunity, vol: VolunteerNeeds,
 
 
 def feasibility(checks: List[ConstraintCheck]) -> str:
-    """Any FAIL excludes; otherwise any UNKNOWN needs confirmation; otherwise confirmed."""
+    """Any FAIL excludes. Otherwise any UNKNOWN needs confirmation. Otherwise confirmed."""
     statuses = {c.status for c in checks}
     if FAIL in statuses:
         return INFEASIBLE
@@ -247,6 +247,6 @@ def feasibility(checks: List[ConstraintCheck]) -> str:
 
 def check_feasibility(opp: Opportunity, vol: VolunteerNeeds,
                       concepts: Dict[str, List[str]]) -> Feasibility:
-    """Stage: feasibility. Deterministic; knows nothing about relevance or ranking."""
+    """Stage: feasibility. Deterministic, and knows nothing about relevance or ranking."""
     checks = run_checks(opp, vol, concepts)
     return Feasibility(feasibility(checks), checks)

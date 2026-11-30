@@ -187,7 +187,7 @@ class NFR5_SeparationOfConcerns(unittest.TestCase):
     ALLOWED = {
         "vocabulary": set(),
         "domain": {"vocabulary"},
-        "paths": set(),                       # where data/ is; nothing else
+        "paths": set(),                       # where data/ is. Nothing else
         "schema": set(),
         "validation": set(),                  # cleans free text before any rule reads it
         "concepts": {"domain", "paths"},      # the concept map: wording -> concepts
@@ -195,7 +195,7 @@ class NFR5_SeparationOfConcerns(unittest.TestCase):
         "cases": {"domain", "paths", "schema"},
         # The stages see the concept map, never the catalogue: they are given opportunities.
         "interpret": {"domain", "concepts"},
-        "corrections": {"domain", "concepts"},   # nobody's words; independent of interpret
+        "corrections": {"domain", "concepts"},   # nobody's words. Independent of interpret
         "retrieval": {"domain", "concepts"},
         "embeddings": {"domain", "concepts", "paths"},   # a retriever over stored vectors (decision 01)
         "feasibility": {"domain", "concepts"},
@@ -205,7 +205,7 @@ class NFR5_SeparationOfConcerns(unittest.TestCase):
         "explanation": {"domain", "concepts"},
         "decision_support": {"domain", "concepts"},
         "wording": {"vocabulary", "domain"},   # domain only for type hints
-        # What each audience reads, one concern per module; views only assembles them.
+        # What each audience reads, one concern per module. Views only assembles them.
         "heard": {"domain", "concepts", "wording"},          # what the broker heard and understood
         "story": {"domain", "concepts"},                     # how roles were found, checked, recommended
         "changes": {"domain", "concepts", "ranking", "story", "wording"},   # what changed between steps
@@ -228,7 +228,7 @@ class NFR5_SeparationOfConcerns(unittest.TestCase):
     }
 
     def test_relevance_feasibility_and_ranking_are_independent(self):
-        """None of the three can see the others; only the pipeline composes them."""
+        """None of the three can see the others. Only the pipeline composes them."""
         for mod, others in (("relevance", {"feasibility", "ranking"}),
                             ("feasibility", {"relevance", "ranking"}),
                             ("ranking", {"relevance", "feasibility"})):
@@ -305,7 +305,7 @@ class NFR5_SeparationOfConcerns(unittest.TestCase):
                          {"/api/meta", "/api/evaluation", "/api/run", "/api/heldout"})
 
     def test_next_frontend_layers(self):
-        """lib/ knows nothing of React state or components; route pages stay thin."""
+        """lib/ knows nothing of React state or components. Route pages stay thin."""
         for path, src in self.frontend_sources().items():
             rel = path.relative_to(self.FRONTEND).as_posix()
             if rel.startswith("lib/"):

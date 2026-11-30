@@ -54,7 +54,7 @@ def role_texts(step: Step, opp_id: str) -> List[str]:
 
 
 # ---- one checker per expectation key ---------------------------------------------------
-# Each checker validates one expectation key; registration order sets report order.
+# Each checker validates one expectation key. Registration order sets report order.
 
 Checker = Callable[[Step, Any], List[Dict[str, Any]]]
 CHECKERS: Dict[str, Checker] = {}

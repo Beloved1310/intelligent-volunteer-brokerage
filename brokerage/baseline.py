@@ -69,7 +69,7 @@ def compare_with_brokerage(result: BrokerageResult, catalogue: List[Opportunity]
                    for b in a.bridges.values()
                    if b.from_words and b.volunteer_said.lower() != b.listing_says.lower()]
         offers = " and ".join(label(c) for c in a.bridges)
-        why = ("The wording differs: " + "; ".join(bridges) + ".") if bridges else \
+        why = ("The wording differs: " + " · ".join(bridges) + ".") if bridges else \
               (f"It shares fewer of the volunteer's exact words, although it offers {offers}, "
                f"which the volunteer asked for.")
         missed.append({"id": a.opportunity.id, "title": a.opportunity.title, "rank": a.rank,
@@ -79,11 +79,11 @@ def compare_with_brokerage(result: BrokerageResult, catalogue: List[Opportunity]
     findings = []
     if infeasible:
         findings.append(f"{len(infeasible)} of the keyword search's {len(rows)} results cannot be "
-                        f"recommended: " + "; ".join(f"{r['title']} ({r['brokerage']})"
+                        f"recommended: " + " · ".join(f"{r['title']} ({r['brokerage']})"
                                                      for r in infeasible))
     if missed:
         findings.append(f"Keyword search misses {len(missed)} of the brokerage's recommendations: "
-                        + "; ".join(f"{m['title']} ({m['why_keyword_missed_it']})" for m in missed))
+                        + " · ".join(f"{m['title']} ({m['why_keyword_missed_it']})" for m in missed))
     if not findings:
         findings.append("Here both find the same roles. Only the broker checks them and says why.")
     return {"query_words": query, "keyword_results": rows, "missed_by_keyword": missed,

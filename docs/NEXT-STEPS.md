@@ -58,8 +58,8 @@ The aim is a **shortlist for coordinators, used alongside TeamKinetic's existing
 ### 8. Run the pilot and measure it
 
 - **Do:** Give the shortlist to a few coordinators alongside current search. Track:
-  - how many flagged checks are resolved before the volunteer is contacted, and how long that takes;
-  - referrals that later fail on a fact, split by whether the system had flagged it;
+  - how many flagged checks are resolved before the volunteer is contacted, and how long that takes
+  - referrals that later fail on a fact, split by whether the system had flagged it
   - how many new listings are missing key fields.
 - **Why:** A flag only helps if someone acts on it. These numbers show whether unknowns are being resolved, not just raised.
 - **Done when:** You have numbers to compare against today's process.

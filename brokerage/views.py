@@ -109,7 +109,7 @@ def _not_relevant(e: MatchEvaluation) -> Dict:
 
 def present(result: BrokerageResult, audience: str = "panel") -> Dict:
     if audience not in AUDIENCES:
-        raise ValueError(f"Unknown audience {audience!r}; choose from {list(AUDIENCES)}")
+        raise ValueError(f"Unknown audience {audience!r}. Choose from {list(AUDIENCES)}")
     if audience == "volunteer":
         recs = [_volunteer_rec(r) for r in result.recommendations]
         nr = no_result_view(result)

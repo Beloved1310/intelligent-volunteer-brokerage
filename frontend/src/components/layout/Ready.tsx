@@ -27,7 +27,7 @@ export function Ready({ children }: { children: ReactNode }) {
   const hasRun = !!views?.panel.steps.length;
   if (meta && (!needsRun || hasRun)) return <>{children}</>;
   if (error && !busy) {
-    // The shell shows the message; here the page offers the way back.
+    // The shell shows the message. Here the page offers the way back.
     return (
       <p className="muted loading">
         Could not load the results.{" "}

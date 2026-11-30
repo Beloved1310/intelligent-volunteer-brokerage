@@ -150,7 +150,7 @@ def _validate(value: Any, schema: Any, root: Dict[str, Any], path: str, out: Lis
                 extra = schema["additionalProperties"]
                 if extra is False:
                     choices = sorted(props)
-                    out.append(f"{_at(path, key)}: unknown field; expected one of {choices}")
+                    out.append(f"{_at(path, key)}: unknown field. Expected one of {choices}")
                 else:
                     _validate(item, extra, root, _at(path, key), out)
 
@@ -165,7 +165,7 @@ def problems(data: Any, name: str, definition: Optional[str] = None) -> List[str
 
 
 def check(data: Any, name: str, definition: Optional[str] = None, source: Optional[str] = None) -> Any:
-    """Return `data` unchanged if it matches the schema; otherwise raise SchemaError."""
+    """Return `data` unchanged if it matches the schema. Otherwise raise SchemaError."""
     found = problems(data, name, definition)
     if found:
         raise SchemaError(source or definition or name, found)

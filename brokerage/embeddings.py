@@ -64,7 +64,7 @@ class StoredEmbeddings:
     def vector(self, text: str) -> List[float]:
         key = text_key(text)
         if key not in self.vectors:
-            raise KeyError("No stored embedding for this text. Embeddings are computed offline; run "
+            raise KeyError("No stored embedding for this text. Embeddings are computed offline. Run "
                            "scripts/embed_heldout.py after changing data/heldout/.")
         return self.vectors[key]
 

@@ -34,9 +34,9 @@ The app keeps **relevance**, **feasibility** and **ranking** separate:
 - **Feasibility** checks hard requirements. Each check is `PASS`, `FAIL` or `UNKNOWN`.
 - **Ranking** orders opportunities that have evidence of fit and are not excluded. It cannot turn a failed check into a pass.
 
-A missing fact stays `UNKNOWN`; it is never treated as a pass. The app can keep an uncertain opportunity visible, but it tells the coordinator what to confirm. Only a coordinator can verify eligibility or make a referral decision.
+A missing fact stays `UNKNOWN`. It is never treated as a pass. The app can keep an uncertain opportunity visible, but it tells the coordinator what to confirm. Only a coordinator can verify eligibility or make a referral decision.
 
-The ranking policy in [`data/ranking_policy.json`](data/ranking_policy.json) shows the trade-off between confirmed requirements and preference fit. Concepts are in [`data/concepts.json`](data/concepts.json); role listings are in [`data/opportunities.json`](data/opportunities.json).
+The ranking policy in [`data/ranking_policy.json`](data/ranking_policy.json) shows the trade-off between confirmed requirements and preference fit. Concepts are in [`data/concepts.json`](data/concepts.json), and role listings are in [`data/opportunities.json`](data/opportunities.json).
 
 ## Keep evidence separate
 
@@ -61,7 +61,7 @@ These are the judgement calls the design makes. Each one could reasonably go the
 |---|---|---|---|
 | A confirmed role or a closer fit? (Case B) | *Confirmed first*: the facilitator, confirmed but a group session, ranks above form-filling, a strong fit with no recorded distance. | A closer fit ranks lower. *Fit first*, one line in `data/ranking_policy.json`, reverses it, and the app shows both orders. | [06](docs/decisions/06-explicit-ranking-policy.md) |
 | How much does "ideally" count? | A hedged wish counts for half (`HEDGED_WEIGHT = 0.5`). | The weight is a design choice, not learned from outcomes. | [02](docs/decisions/02-requirements-vs-preferences.md) |
-| Is a match on format enough? | No. A role must offer the *work* asked for; one to one or "young people" alone is not a match. | A role that fits only on format or audience is not recommended. | [04](docs/decisions/04-relevance-and-feasibility.md) |
+| Is a match on format enough? | No. A role must offer the *work* asked for. One to one or "young people" alone is not a match. | A role that fits only on format or audience is not recommended. | [04](docs/decisions/04-relevance-and-feasibility.md) |
 | What can be inferred? | One thing: a travel limit means the volunteer can attend in person. "Can't travel" does not mean online is fine. | The inference is shown as an assumption for the volunteer to confirm. | [05](docs/decisions/05-evidence-layers.md) |
 | "Not sure" about clearance | Unknown, not "not held". Only a coordinator can mark it verified. | More checks for the coordinator, but no one is excluded for being unsure. | [03](docs/decisions/03-missing-is-never-a-pass.md) |
 | A fact is missing | UNKNOWN: the role stays visible as *needs confirmation* and the check names who must answer. | Shortlists hold roles that need a call before referral. | [03](docs/decisions/03-missing-is-never-a-pass.md) |
@@ -85,7 +85,7 @@ Each behaviour check in [`data/evaluation_tests.json`](data/evaluation_tests.jso
 
 The Next.js interface is in [`frontend/`](frontend/). Its pages display server results using shared components. Only [`frontend/src/lib/api.ts`](frontend/src/lib/api.ts) sends network requests. `BrokerProvider` holds the journey, which the server replays after each change.
 
-[`app.py`](app.py) serves the built interface and Python API. If the Next.js app is not built, page requests show how to build it; the API still runs. API details are in [`docs/api/openapi.json`](docs/api/openapi.json) and the local Swagger UI at `/api/docs`.
+[`app.py`](app.py) serves the built interface and Python API. If the Next.js app is not built, page requests show how to build it, and the API still runs. API details are in [`docs/api/openapi.json`](docs/api/openapi.json) and the local Swagger UI at `/api/docs`.
 
 The main API routes are:
 
@@ -96,11 +96,11 @@ The main API routes are:
 | `GET /api/evaluation` | Run the designed-behaviour checks. |
 | `GET /api/evaluate` | Check the claims made by the demonstration scenarios. |
 
-The app also deploys as one Vercel project (decision 12). Its static pages come from `frontend/out`; each Python route in [`api/`](api/) uses the same `Handler` and matching engine as `app.py`.
+The app also deploys as one Vercel project (decision 12). Its static pages come from `frontend/out`, and each Python route in [`api/`](api/) uses the same `Handler` and matching engine as `app.py`.
 
 ## Tests and known limits
 
-The tests cover matching rules, evidence handling, API responses and separation between the engine and interface. Scenario expectations live in `data/scenarios.json`; the evaluation panel's expectations live in `data/evaluation_tests.json`.
+The tests cover matching rules, evidence handling, API responses and separation between the engine and interface. Scenario expectations live in `data/scenarios.json`, and the evaluation panel's expectations live in `data/evaluation_tests.json`.
 
 Run the checks from the project root:
 

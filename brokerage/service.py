@@ -31,7 +31,7 @@ class BrokerageService:
     # ---- what the interface needs to draw itself ---------------------------------
 
     def meta(self) -> Dict[str, Any]:
-        """Everything the interface needs to draw its controls; nothing it needs to compute."""
+        """Everything the interface needs to draw its controls, but nothing it needs to compute."""
         return {
             "audiences": list(AUDIENCES),
             "scenarios": [{"id": s["id"], "title": s["title"],
@@ -48,7 +48,7 @@ class BrokerageService:
                            "credential_statuses": list(CREDENTIAL_STATUSES),
                            "hedged_weight": HEDGED_WEIGHT,
                            "max_statement_chars": MAX_STATEMENT_CHARS,
-                           # A volunteer may say they hold a credential; only a coordinator verifies it.
+                           # A volunteer may say they hold a credential. Only a coordinator verifies it.
                            "self_reported_credential_statuses": [
                                c for c in CREDENTIAL_STATUSES if c != CRED_VERIFIED]},
             "controls": {"availability": AVAILABILITY_PRESETS, "distance": DISTANCE_PRESETS},

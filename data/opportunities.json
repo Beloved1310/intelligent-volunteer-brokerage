@@ -1,6 +1,6 @@
 {
   "$schema": "./schemas/opportunities.schema.json",
-  "_about": "The seven fictional records from the candidate pack. 'record' is copied verbatim from the pack. 'structured' is a direct transcription of the same facts into fields the code can check; it adds nothing the record does not say. Concept tags (one to one, digital support, and so on) are NOT stored here: they are derived at runtime by broker/concepts.py, which reports the phrase each tag came from. 'restricted' holds organisational details only a coordinator sees; the one example is made up for this prototype, not from the pack.",
+  "_about": "The seven fictional records from the candidate pack. 'record' is copied verbatim from the pack. 'structured' is a direct transcription of the same facts into fields the code can check. It adds nothing the record does not say. Concept tags (one to one, digital support, and so on) are NOT stored here: they are derived at runtime by broker/concepts.py, which reports the phrase each tag came from. 'restricted' holds organisational details only a coordinator sees. The one example is made up for this prototype, not from the pack.",
   "opportunities": [
     {
       "id": "digital_access_buddy",

@@ -147,7 +147,7 @@
       "title": "Not connected",
       "detail": "No live data, sign-in or saved information. The demo shows all views in one app.",
       "fact": "Catalogue source: {catalogue_source} (a local file)",
-      "next": "Connect to TeamKinetic data and give each view its own sign-in. The data model could also feed a knowledge graph or open data in OpenActive."
+      "next": "Connect to TeamKinetic data and give each view its own sign-in. The data model could also feed a knowledge graph, or publish roles as open data in the ODI volunteering data standard."
     },
     {
       "id": "no_effectiveness",
@@ -193,6 +193,6 @@
     "Which checks must always stay with a coordinator?",
     "Do coordinators trust the reasons?",
     "Which ranking rule do coordinators prefer?",
-    "Would TeamKinetic publish roles as open data, and would OpenActive need a volunteering extension?"
+    "Would TeamKinetic publish these roles in the ODI volunteering data standard, and does its DBS check term match the safeguarding clearance here?"
   ]
 }

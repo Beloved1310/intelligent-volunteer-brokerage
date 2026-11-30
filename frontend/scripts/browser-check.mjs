@@ -9,7 +9,7 @@
 //      their own clearance (decision 08)
 //   2. the coordinator page lets them pick an opportunity, and only it can verify (decision 08)
 //   3. the journey page shows one step at a time, with Back and Next, and says the result was just worked
-//      out; applying Case B explains the change; Start over empties the journey
+//      out. Applying Case B explains the change; Start over empties the journey
 //   4. a failed run keeps the form in place and says why
 //   5. an unreachable broker offers Try again, which recovers
 // Needs Node 20+ and a local Chrome or Chromium.
@@ -189,7 +189,7 @@ check("a coordinator can verify the clearance",
 
 // 3. One step at a time (decision 09): Next replaces the step, Back returns to the one before.
 await goTo("/match");
-// The checklist of what the broker did stays up for a moment after each run; a person waits for it.
+// The checklist of what the broker did stays up for a moment after each run. A person waits for it.
 await until("!!document.querySelector('#understood') && !document.querySelector('.working')");
 const steps = [["Next: Check the roles", "checked"], ["Next: Show the best matches", "recommendations"],
   ["Next: Try a change", "change"]];
@@ -217,7 +217,7 @@ check("change page sends coordinators to their page",
 check("still-unknown list comes from the engine", /Form-filling volunteer: .*distance/i.test(changeText));
 
 
-// A different change: an empty box is stopped on the page; words the broker doesn't recognise are
+// A different change: an empty box is stopped on the page. Words the broker doesn't recognise are
 // accepted, change nothing, and say what it can read (brokerage/story.py, HEARD_NO_CHANGE).
 /** Type into a React-controlled textarea, as a person would. */
 const typeInto = (sel, value) => evaluate(`(() => {

@@ -50,7 +50,7 @@ def why_considered(e: MatchEvaluation, vol: VolunteerNeeds) -> str:
     for c in e.retrieval.shared:
         b = e.bridges.get(c)
         if b:
-            parts.append(f"{label(c)} ({b.volunteer_side()}; the activity "
+            parts.append(f"{label(c)} ({b.volunteer_side()}, and the activity "
                          f"description says \"{b.listing_says}\")")
     if not parts:
         return e.retrieval.reason

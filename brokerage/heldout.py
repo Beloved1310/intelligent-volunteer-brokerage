@@ -74,7 +74,7 @@ def _provenance(written: Dict[str, str], key: Dict[str, Any]) -> Dict[str, Any]:
                        + (f"reviewed row by row by {key['reviewed_by']} on {key['reviewed_on']} "
                           f"({key['changes_at_review']})." if reviewed else "has NOT been reviewed yet.")),
         "reviewed": reviewed,
-        # One line for the page; the two sentences above stay in the payload for anyone who asks.
+        # One line for the page. The two sentences above stay in the payload for anyone who asks.
         "short": ("I wrote the statements. The AI assistant drafted the answer key, "
                   + ("and I reviewed every row." if reviewed else "which is NOT yet reviewed.")),
         "limitation": key.get("limitation", ""),
@@ -168,7 +168,7 @@ def compare() -> Dict[str, Any]:
         if not wrong:
             return opening + ", so no wrong role was recommended."
         return (opening + f". Across both methods, {wrong} wrong "
-                f"{'role was' if wrong == 1 else 'roles were'} still recommended: " + "; ".join(parts)
+                f"{'role was' if wrong == 1 else 'roles were'} still recommended: " + " · ".join(parts)
                 + ". Each comes from how the rules read the "
                 f"evidence, not from the model, so that is what to improve next.")
 
@@ -185,6 +185,6 @@ def compare() -> Dict[str, Any]:
             "finding": _finding(summary),
             "provenance": _provenance(volunteers["provenance"], answer_key["provenance"]),
             "about": ("Fifteen volunteer statements and eight listings written without the concept map's "
-                      "wording, stored apart from the original records. Each retriever proposes roles; the same "
+                      "wording, stored apart from the original records. Each retriever proposes roles, and the same "
                       "rules then decide. Relevance is judged on the kind of activity only. The model proposes "
                       f"its closest {TOP_K}, fixed before any result was seen.")}

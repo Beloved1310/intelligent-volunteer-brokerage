@@ -1,5 +1,5 @@
 "use client";
-// Each control edits one field and reruns the engine; controls lock while a run is in flight.
+// Each control edits one field and reruns the engine. Controls lock while a run is in flight.
 import { useEffect, useState, type FormEvent } from "react";
 import { setAvailability, setClearance, setDistance, setMode } from "@/lib/actions";
 import { capitalise } from "@/lib/format";

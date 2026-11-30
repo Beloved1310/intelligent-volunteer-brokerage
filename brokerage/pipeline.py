@@ -23,7 +23,7 @@ def evaluate(r: Retrieval, needs: VolunteerNeeds,
              cmap: Optional[ConceptMap] = None) -> MatchEvaluation:
     """Feasibility, fit and uncertainty for one retrieved opportunity, kept separate."""
     opp = r.opportunity
-    # Check every role for clear exclusion reasons; rank only retrieved candidates.
+    # Check every role for clear exclusion reasons. Rank only retrieved candidates.
     feas = check_feasibility(opp, needs, r.concepts)
     rel = assess_relevance(opp, r.concepts, needs, cmap)
     unc = assess_uncertainty(opp, feas, needs) if r.candidate else []
@@ -49,5 +49,5 @@ def broker(needs: VolunteerNeeds, catalogue: Optional[List[Opportunity]] = None,
 
 
 def ranking_under(result: BrokerageResult, policy: str) -> List[str]:
-    """Rank the same evaluations with another policy; no checks are rerun."""
+    """Rank the same evaluations with another policy. No checks are rerun."""
     return [e.opportunity.title for e in order(result.evaluations, policy)][:MAX_RECOMMENDATIONS]

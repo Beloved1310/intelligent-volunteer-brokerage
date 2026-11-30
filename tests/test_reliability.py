@@ -229,7 +229,7 @@ class ServerRobustness(LocalServer, unittest.TestCase):
         self.assertIn("policies", json.loads(data))
 
     def test_without_a_build_pages_say_how_to_build_and_the_api_still_runs(self):
-        """There is one interface; with no build there is no fallback page, only instructions."""
+        """There is one interface. With no build there is no fallback page, only instructions."""
         import tempfile
         from unittest import mock
         with tempfile.TemporaryDirectory() as empty, mock.patch.object(app, "NEXT_BUILD", Path(empty)):

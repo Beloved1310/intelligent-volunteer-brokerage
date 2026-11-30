@@ -147,4 +147,4 @@ def source_text(items: Iterable) -> str:
         txt = SOURCE_TEXT.get(src, src)
         if txt not in srcs:
             srcs.append(txt)
-    return "; ".join(srcs) or "not stated"
+    return " · ".join(srcs) or "not stated"

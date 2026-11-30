@@ -18,7 +18,7 @@ def too_long(length: int) -> str:
 
 
 def _visible(ch: str) -> str:
-    """Invisible control and formatting characters become spaces; line breaks are kept, because a
+    """Invisible control and formatting characters become spaces. Line breaks are kept, because a
     new line can end a sentence."""
     if ch == "\n":
         return ch

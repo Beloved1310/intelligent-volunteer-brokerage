@@ -84,7 +84,7 @@ def _reason(a: MatchEvaluation, ka: Tuple, below: Optional[MatchEvaluation], kb:
 def check_policy(policy: str) -> str:
     """Return the policy name, or fail with the choices if it is not one."""
     if policy not in POLICIES:
-        raise ValueError(f"Unknown ranking policy {policy!r}; choose from {list(POLICIES)}")
+        raise ValueError(f"Unknown ranking policy {policy!r}. Choose from {list(POLICIES)}")
     return policy
 
 

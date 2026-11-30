@@ -1,7 +1,7 @@
 "use client";
 // The coordinator's page (decision 08): the volunteer's needs, every opportunity to choose from, and what
 // to do about the chosen one. Before any request, <Ready> shows the shared empty state (decision 09).
-// It reads only the coordinator's payload (decision 08). Everything shown is the engine's; the page only
+// It reads only the coordinator's payload (decision 08). Everything shown is the engine's. The page only
 // groups it and remembers which one is open.
 import { useState } from "react";
 import { useCoordinatorStep, useMeta } from "@/state/BrokerProvider";
@@ -21,7 +21,7 @@ function Review() {
   const rule = useMeta().guide.design_decisions.find((d) => d.id === "human_confirmation")?.rule;
   const items = opportunitiesOf(step.output);
   const [chosen, setChosen] = useState<string>();
-  // Keep the choice while it still exists; after a change, fall back to the top match.
+  // Keep the choice while it still exists. After a change, fall back to the top match.
   const selected = items.find((o) => o.title === chosen) ?? items[0];
   return (
     <>

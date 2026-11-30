@@ -62,7 +62,7 @@ class Guide(unittest.TestCase):
                             f"IdeaView no longer renders idea.{field}")
 
     def test_weaker_framing_is_caught(self):
-        """Each of these was once proposed or shipped; every one must fail."""
+        """Each of these was once proposed or shipped. Every one must fail."""
         weaker = {
             "caveat without the 'not every volunteer' claim":
                 {"caveat": "This is one person's experience. The roles and volunteer cases come from the "
@@ -128,7 +128,7 @@ class Guide(unittest.TestCase):
             self.assertIn(needed, decision)
 
     def test_every_limit_sits_in_exactly_one_theme(self):
-        """The Limits page groups the limits into themes; none may be lost or shown twice."""
+        """The Limits page groups the limits into themes. None may be lost or shown twice."""
         placed = [i for theme in GUIDE["limit_themes"] for i in theme["limits"]]
         self.assertEqual(sorted(placed), sorted(l["id"] for l in GUIDE["limitations"]))
         self.assertEqual(len(placed), len(set(placed)))

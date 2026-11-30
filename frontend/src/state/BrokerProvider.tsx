@@ -1,7 +1,7 @@
 "use client";
-// The server replays this action list after each change. Navigation keeps it; reloads start at Case A.
+// The server replays this action list after each change. Navigation keeps it. Reloads start at Case A.
 // `confirmed` is the latest successful run; `intended` also includes actions still in flight.
-// New actions extend `intended`. Only the newest response wins; failures restore `confirmed`.
+// New actions extend `intended`. Only the newest response wins. Failures restore `confirmed`.
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { getEvaluation, getMeta, runJourney } from "@/lib/api";
 import type { Action, CoordinatorStep, Evaluation, Meta, PanelStep, VolunteerStep, Views } from "@/lib/types";

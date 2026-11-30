@@ -112,13 +112,13 @@ def design_examples(result: BrokerageResult) -> Dict[str, List[str]]:
                 f"\"{r.quote}\", not said" for k, r in vol.requirements.items()
                 if r.source == INFERRED]
     derived = [f"Listing: {e.opportunity.title} is assumed in person from "
-               f"\"{e.opportunity.attr('mode').quote}\"; the record never says so"
+               f"\"{e.opportunity.attr('mode').quote}\". The record never says so."
                for e in evs if e.opportunity.attr("mode").provenance == DERIVED][:2]
     confirm = [f"{r.evaluation.opportunity.title}: before referral, confirm {c}"
                for r in result.recommendations for c in r.brief.confirm_before_referral]
     return {
-        "hard_vs_preferences": [f"Requirements (decide what is possible): {'; '.join(hard)}",
-                                f"Preferences (decide what fits best): {'; '.join(soft) or 'none stated'}"],
+        "hard_vs_preferences": [f"Requirements (decide what is possible): {' · '.join(hard)}",
+                                f"Preferences (decide what fits best): {' · '.join(soft) or 'none stated'}"],
         "pass_fail_unknown": [f"Across {len(cands)} candidates: {counts[PASS]} PASS, {counts[FAIL]} FAIL, "
                               f"{counts[UNKNOWN]} UNKNOWN checks."]
                              + [f"Example {s.upper()}: {first[s]}" for s in (FAIL, UNKNOWN) if first[s]],

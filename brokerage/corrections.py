@@ -25,7 +25,7 @@ def _in_universe(field_name: str, value, universe: Tuple[str, ...]) -> Tuple[str
         raise ValueError(f"{field_name} must be a list, for example {list(universe[:2])}")
     unknown = [v for v in value if v not in universe]
     if unknown:
-        raise ValueError(f"Unknown {field_name} {unknown}; choose from {list(universe)}")
+        raise ValueError(f"Unknown {field_name} {unknown}. Choose from {list(universe)}")
     return in_order(value, universe)
 
 
@@ -46,7 +46,7 @@ def _weight(concept: str, value) -> float:
 def _known_concept(concept: str, cmap: ConceptMap, activities_only: bool = False) -> str:
     known = cmap.concepts if activities_only else {**cmap.concepts, **cmap.mode_preferences}
     if concept not in known:
-        raise ValueError(f"Unknown concept {concept!r}; choose from {sorted(known)}")
+        raise ValueError(f"Unknown concept {concept!r}. Choose from {sorted(known)}")
     return concept
 
 
@@ -60,7 +60,7 @@ def apply_correction(profile: VolunteerNeeds, field_name: str, value,
     if field_name.startswith(CREDENTIAL_PREFIX):
         name = field_name[len(CREDENTIAL_PREFIX):]
         if value is not None and value not in CREDENTIAL_STATUSES:
-            raise ValueError(f"Unknown credential status {value!r}; choose from "
+            raise ValueError(f"Unknown credential status {value!r}. Choose from "
                              f"{list(CREDENTIAL_STATUSES)} or null")
         source = VERIFIED if value == CRED_VERIFIED else CORRECTED
         note = "Confirmed by a coordinator." if value == CRED_VERIFIED else EDITED

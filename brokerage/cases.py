@@ -27,7 +27,7 @@ def load_case(key_or_path) -> Dict[str, Any]:
 
 
 def validate_case(case: Dict[str, Any], source: str = "case") -> Dict[str, Any]:
-    """Return the case unchanged if it matches the case schema; otherwise raise SchemaError."""
+    """Return the case unchanged if it matches the case schema. Otherwise raise SchemaError."""
     return check(case, "case", source=source)
 
 

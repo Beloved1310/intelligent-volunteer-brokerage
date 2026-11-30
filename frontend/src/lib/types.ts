@@ -234,7 +234,7 @@ export interface PanelStep {
   case_check: CaseCheck | null;
 }
 
-// ---- /api/run: the volunteer audience (plain language; no ids, scores or field names) ----------
+// ---- /api/run: the volunteer audience (plain language, with no ids, scores or field names) ----------
 
 export interface VolunteerRec {
   rank: number; title: string; fit: string; status: string; match_level: string;

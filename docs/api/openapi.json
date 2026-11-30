@@ -187,25 +187,25 @@
                   "unknownPolicy": {
                     "summary": "An unknown ranking policy",
                     "value": {
-                      "error": "Unknown ranking policy 'newest'; choose from ['confirmed_first', 'fit_first']"
+                      "error": "Unknown ranking policy 'newest'. Choose from ['confirmed_first', 'fit_first']"
                     }
                   },
                   "unknownDay": {
                     "summary": "A correction with a day the engine does not know",
                     "value": {
-                      "error": "Unknown days ['Monday']; choose from ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']"
+                      "error": "Unknown days ['Monday']. Choose from ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']"
                     }
                   },
                   "unknownAudience": {
                     "summary": "An unknown audience",
                     "value": {
-                      "error": "Unknown audience 'public'; choose from ['volunteer', 'coordinator', 'panel']"
+                      "error": "Unknown audience 'public'. Choose from ['volunteer', 'coordinator', 'panel']"
                     }
                   },
                   "unknownAction": {
                     "summary": "An unknown action",
                     "value": {
-                      "error": "Unknown scenario action 'shout'; choose from ['describe', 'correct', 'verify_credential', 'set_availability', 'set_policy']"
+                      "error": "Unknown scenario action 'shout'. Choose from ['describe', 'correct', 'verify_credential', 'set_availability', 'set_policy']"
                     }
                   },
                   "emptyStatement": {

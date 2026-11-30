@@ -111,7 +111,7 @@ _LABELS: Dict[str, str] = {}   # every loaded map registers its labels, for expl
 
 
 class ConceptMap:
-    """A concept map loaded from data. Matching rules live here; vocabulary lives in the file.
+    """A concept map loaded from data. Matching rules live here. Vocabulary lives in the file.
 
     The file is a small controlled vocabulary, so it maps directly onto a SKOS concept scheme:
     concepts to skos:Concept, phrases to skos:altLabel. A shared vocabulary, such as a taxonomy
@@ -124,7 +124,7 @@ class ConceptMap:
         self.kinds: Dict[str, str] = {c: spec.get("kind", ACTIVITY) for c, spec in self.concepts.items()}
         unknown = {c: k for c, k in self.kinds.items() if k not in CONCEPT_KINDS}
         if unknown:
-            raise ValueError(f"Unknown concept kind {unknown}; choose from {list(CONCEPT_KINDS)}")
+            raise ValueError(f"Unknown concept kind {unknown}. Choose from {list(CONCEPT_KINDS)}")
         self.mode_preferences: Dict[str, dict] = _strip_notes(data.get("mode_preferences", {}))
         self.conflicts: Dict[str, str] = _strip_notes(data.get("conflicts", {}))
         self.requirement_terms: Dict[str, str] = _strip_notes(data.get("requirement_terms", {}))

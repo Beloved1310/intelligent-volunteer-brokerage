@@ -9,6 +9,7 @@ import { useLatestStep, useMeta } from "@/state/BrokerProvider";
 import { PreferencesTable } from "./PreferencesTable";
 import { RequirementsTable } from "./RequirementsTable";
 import { LabelledList } from "@/components/ui/LabelledList";
+import { RequestSummary } from "@/components/ui/RequestSummary";
 
 function AfterCorrection({ step }: { step: PanelStep }) {
   if (!CORRECTIONS.includes(step.action) || !step.transition) return null;
@@ -58,16 +59,23 @@ export function UnderstoodView() {
     <>
       <AfterCorrection step={step} />
       {heard.nothing_heard && <p className="callout warn" role="status">{heard.nothing_heard}</p>}
-      <div className="grid3">
-        <Card title="Must-haves" note="Decide what is possible"><RequirementsTable heard={heard} /></Card>
-        <Card title="Preferences" note="Affect ranking only"><PreferencesTable preferences={heard.preferences} /></Card>
-        <Card title="Needs checking" note="Not yet confirmed">
-          <BulletList items={unknown} empty="Nothing open." />
-          <LabelledList label="Not understood" items={heard.not_understood} />
-        </Card>
-      </div>
-      <p className="hint">{meta.guide.understanding_limits}</p>
-      <CaseFileNote check={step.case_check} />
+      <RequestSummary statement={step.output.layers.said.statements.at(-1) ?? ""}
+        understood={heard.requirements.length + heard.preferences.length}
+        checks={unknown.length + heard.not_understood.length} />
+      <More label="Review or correct what I understood">
+        <div className="grid3">
+          <Card title="Must-haves" note="Decide what is possible"><RequirementsTable heard={heard} /></Card>
+          <Card title="Preferences" note="Affect ranking only">
+            <PreferencesTable preferences={heard.preferences} />
+          </Card>
+          <Card title="Needs checking" note="Not yet confirmed">
+            <BulletList items={unknown} empty="Nothing open." />
+            <LabelledList label="Not understood" items={heard.not_understood} />
+          </Card>
+        </div>
+        <p className="hint">{meta.guide.understanding_limits}</p>
+        <CaseFileNote check={step.case_check} />
+      </More>
     </>
   );
 }

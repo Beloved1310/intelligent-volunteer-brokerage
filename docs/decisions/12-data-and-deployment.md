@@ -9,7 +9,7 @@ The prototype needs simple data files and a clear deployment path. A misspelled 
 - **Store data in JSON**, separate from rules. Phrases and policies can change without code changes.
 - **Validate cases and listings** against JSON Schemas. Invalid fields fail at load time with a clear error.
 - **Use `CatalogueSource`** as the connection point for real TeamKinetic data.
-- **Skip database, cache and queue.** The prototype is small; a run takes about a millisecond.
+- **Skip database, cache and queue.** The prototype is small, and a run takes about a millisecond.
 - **Document the API** with OpenAPI and Swagger UI at `/api/docs`. Tests compare the docs with the running server.
 - **Deploy one Vercel project** for the pages, API and docs. Each Python route uses the same request handler.
 
@@ -17,15 +17,15 @@ The prototype needs simple data files and a clear deployment path. A misspelled 
 
 The brief mentions both, but seven fictional listings do not need them (see 01). The data model could support either without changing the checks.
 
-- **Knowledge graph:** Volunteers, roles and concepts can be nodes; matches can link them with evidence. The concept map could use SKOS (`skos:Concept`, `skos:altLabel`); attribute sources could use PROV-O (`prov:wasDerivedFrom`). A graph store could connect through `CatalogueSource` and the concept-map loader.
-- **Open data (ODI).** The ODI, Do IT and TeamKinetic published a volunteering data standard for DCMS in 2026: the Volunteering and Social Action Ontology (standard.volunteeringdata.io). It describes opportunities as linked data, published as JSON-LD: an Organisation runs Activities; an Activity has Roles and Sessions; a Session has a Location and a Time. The listings here map onto it:
+- **Knowledge graph:** Volunteers, roles and concepts can be nodes, and matches can link them with evidence. The concept map could use SKOS (`skos:Concept`, `skos:altLabel`), and attribute sources could use PROV-O (`prov:wasDerivedFrom`). A graph store could connect through `CatalogueSource` and the concept-map loader.
+- **Open data (ODI).** The ODI, Do IT and TeamKinetic published a volunteering data standard for DCMS in 2026: the Volunteering and Social Action Ontology (standard.volunteeringdata.io). It describes opportunities as linked data, published as JSON-LD: an Organisation runs Activities, an Activity has Roles and Sessions, and a Session has a Location and a Time. The listings here map onto it:
 
   | Current data | Volunteering data standard |
   |---|---|
   | title and activity text | Activity and Role `title`, `description` |
   | days and time of day | Session `time`, using its day-and-time slots such as `MondayAfternoon` |
   | online or in person | Role `allowsRemoteParticipation` |
-  | venue | Session `location` (address, latitude, longitude); the distance is computed for each volunteer and never published |
+  | venue | Session `location` (address, latitude, longitude). The distance is computed for each volunteer and never published |
   | requirements | Role `requirement`, from its Requirement taxonomy, which includes `DBSCheck` |
 
   To agree with TeamKinetic before mapping, not to assume:
@@ -37,7 +37,7 @@ The brief mentions both, but seven fictional listings do not need them (see 01).
 
 ## Alternatives
 
-- **YAML, CSV or SQLite.** YAML needs a third-party parser and can turn `no` into `false`; CSV can't hold the nested records; a database isn't needed for seven records.
+- **YAML, CSV or SQLite.** YAML needs a third-party parser and can turn `no` into `false`. CSV can't hold the nested records. A database isn't needed for seven records.
 
 ## Consequences
 
