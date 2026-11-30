@@ -6,8 +6,10 @@ import re
 from typing import Dict, List, Optional, Set, Tuple
 
 from .concepts import AVOID, DEFAULT_MAP, ConceptMap, phrase_polarity
-from .domain import (said_both, CRED_CLAIMED, CRED_NOT_HELD, CRED_UNKNOWN, HEDGED_WEIGHT, INFERRED, PERIODS,
-                     STATED, WEEK, Evidence, Preference, Requirement, VolunteerNeeds, in_order)
+from .domain import Evidence, Preference, Requirement, VolunteerNeeds
+from .vocabulary import (CRED_CLAIMED, CRED_NOT_HELD, CRED_UNKNOWN, HEDGED_WEIGHT, INFERRED, PERIODS, STATED, WEEK,
+                         in_order)
+from .wording import said_both
 
 # ---- vocabulary ----------------------------------------------------------
 

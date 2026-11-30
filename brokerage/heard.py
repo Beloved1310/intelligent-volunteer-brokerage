@@ -4,10 +4,11 @@ from __future__ import annotations
 from typing import Any, Dict, List
 
 from .concepts import concept_kind, is_activity, label
-from .domain import (CORRECTED, CRED_CLAIMED, CRED_NOT_HELD, CRED_UNKNOWN, CRED_VERIFIED, INFERRED, PERIODS,
-                     REQUIREMENT_FIELDS, UNCONFIRMED_CREDENTIALS, VERIFIED, WEEK, evidence_kind,
-                     format_miles, lower_first, said_both, VolunteerNeeds)
-from .wording import FIELD_LABELS, availability_phrase, days_text, source_text, value_text
+from .domain import VolunteerNeeds
+from .vocabulary import (CORRECTED, CRED_CLAIMED, CRED_NOT_HELD, CRED_UNKNOWN, CRED_VERIFIED, INFERRED, PERIODS,
+                         REQUIREMENT_FIELDS, UNCONFIRMED_CREDENTIALS, VERIFIED, WEEK, evidence_kind)
+from .wording import (FIELD_LABELS, availability_phrase, days_text, format_miles, lower_first, said_both, source_text,
+                      value_text)
 
 
 # ---- the correction controls --------------------------------------------------------

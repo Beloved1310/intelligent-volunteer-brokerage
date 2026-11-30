@@ -17,7 +17,9 @@ from typing import Any, Dict, List, Set
 
 from .catalogue import JsonCatalogue
 from .concepts import label
-from .domain import ordinal, INFEASIBLE, NOT_RELEVANT, MatchEvaluation
+from .domain import MatchEvaluation
+from .vocabulary import INFEASIBLE, NOT_RELEVANT
+from .wording import ordinal
 from .embeddings import TOP_K, EmbeddingRetriever, StoredEmbeddings, listing_text
 from .interpret import interpret
 from .paths import DATA

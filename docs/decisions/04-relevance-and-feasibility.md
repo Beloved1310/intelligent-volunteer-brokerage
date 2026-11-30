@@ -22,4 +22,4 @@
 
 ## In the code
 
-`brokerage/domain.py` (`MatchEvaluation`, `match_level_of`), `brokerage/retrieval.py`, `brokerage/pipeline.py`.
+`brokerage/domain.py` (`MatchEvaluation`), `brokerage/vocabulary.py` (`match_level_of`), `brokerage/retrieval.py`, `brokerage/pipeline.py`.

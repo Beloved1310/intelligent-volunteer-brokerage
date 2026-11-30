@@ -4,11 +4,11 @@ from __future__ import annotations
 from typing import Any, Dict
 
 from .concepts import label
-from .domain import (AVOID_PREFIX, CRED_VERIFIED, CREDENTIAL_PREFIX, FORMAT_ONLY_REL, NO_REL,
-                     PREFERENCE_PREFIX, BrokerageResult, fit_text, format_miles, ordinal, status_text)
+from .domain import BrokerageResult
+from .vocabulary import AVOID_PREFIX, CREDENTIAL_PREFIX, CRED_VERIFIED, FORMAT_ONLY_REL, NO_REL, PREFERENCE_PREFIX
 from .ranking import MAX_RECOMMENDATIONS, POLICIES
 from .story import format_only_reason
-from .wording import value_text
+from .wording import fit_text, format_miles, ordinal, status_text, value_text
 
 
 def _change_sentence(field: str, before, after, policy_labels, you: bool = True) -> str:

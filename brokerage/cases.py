@@ -5,7 +5,8 @@ import json
 from functools import lru_cache
 from typing import Any, Dict, List, Optional
 
-from .domain import PERIODS, REQUIREMENT_FIELDS, WEEK, VolunteerNeeds
+from .domain import VolunteerNeeds
+from .vocabulary import PERIODS, REQUIREMENT_FIELDS, WEEK
 from .paths import DATA
 from .schema import check
 

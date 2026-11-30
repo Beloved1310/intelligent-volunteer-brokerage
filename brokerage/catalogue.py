@@ -12,8 +12,8 @@ from pathlib import Path
 from typing import Dict, List, Optional, Protocol
 
 from .concepts import DEFAULT_MAP, ConceptMap
-from .domain import (DERIVED, NOT_APPLICABLE, NOT_RECORDED, PERIODS, RECORD, UNRECOGNISED, WEEK,
-                     Attribute, Opportunity)
+from .domain import Attribute, Opportunity
+from .vocabulary import DERIVED, NOT_APPLICABLE, NOT_RECORDED, PERIODS, RECORD, UNRECOGNISED, WEEK
 from .paths import DATA
 from .schema import SchemaError, check
 

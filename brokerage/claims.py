@@ -17,7 +17,7 @@ import json
 from typing import Any, Callable, Dict, List, Optional
 
 from .concepts import label
-from .domain import NOT_RELEVANT, RELEVANT_INFEASIBLE
+from .vocabulary import NOT_RELEVANT, RELEVANT_INFEASIBLE
 from .paths import DATA
 from .simulation import Session, Step, run_scenario
 from .story import NO_RESULT

@@ -5,15 +5,14 @@ from typing import Any, Dict
 
 from .concepts import ACTIVITY, AUDIENCE, FORMAT, label
 from .decision_support import DECISION_NOTE
-from .domain import (CONFIRMED, FAIL, FEASIBILITY_LABELS, FIT_LABELS, FORMAT_ONLY_REL, INFEASIBLE,
-                     MATCH_LABELS, NEEDS_CHECKING, NO_REL, NOT_RELEVANT, PASS, RELEVANT_UNCERTAIN,
-                     STATUS_LABELS, STRONG_REL, UNKNOWN, WEAK_AND_FEASIBLE, WEAK_REL, BrokerageResult,
-                     MatchEvaluation, Recommendation, to_jsonable)
+from .domain import BrokerageResult, MatchEvaluation, Recommendation, to_jsonable
+from .vocabulary import (CONFIRMED, FAIL, FORMAT_ONLY_REL, INFEASIBLE, NEEDS_CHECKING, NOT_RELEVANT, NO_REL, PASS,
+                         RELEVANT_UNCERTAIN, STRONG_REL, UNKNOWN, WEAK_AND_FEASIBLE, WEAK_REL)
 from .heard import controls_state, heard_view, interpretation_view, volunteer_summary
 from .inspection import design_examples, layers_view, trace
 from .rephrasing import READING_LABELS
 from .story import CHECK_SHOWN, STORY_CHECKS, no_result_view, not_recommended_rows, ruled_out_rows, story_view
-from .wording import CREDENTIAL_TEXT
+from .wording import CREDENTIAL_TEXT, FEASIBILITY_LABELS, FIT_LABELS, MATCH_LABELS, STATUS_LABELS
 
 
 AUDIENCES = ("volunteer", "coordinator", "panel")

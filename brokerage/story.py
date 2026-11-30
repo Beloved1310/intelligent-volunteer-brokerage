@@ -4,9 +4,9 @@ from __future__ import annotations
 from typing import Any, Dict, List
 
 from .concepts import is_activity, label
-from .domain import (BASIS_NOT_LISTED, BASIS_VERIFIED, CONFIRMED, FIT_LABELS, FORMAT_ONLY_REL, INFEASIBLE,
-                     MATCH_LABELS, NEEDS_CHECKING, PASS, STATUS_LABELS, BrokerageResult, MatchEvaluation,
-                     ordinal, Recommendation)
+from .domain import BrokerageResult, MatchEvaluation, Recommendation
+from .vocabulary import BASIS_NOT_LISTED, BASIS_VERIFIED, CONFIRMED, FORMAT_ONLY_REL, INFEASIBLE, NEEDS_CHECKING, PASS
+from .wording import FIT_LABELS, MATCH_LABELS, STATUS_LABELS, ordinal
 
 
 STORY_CHECKS = ("availability", "mode", "distance", "eligibility")

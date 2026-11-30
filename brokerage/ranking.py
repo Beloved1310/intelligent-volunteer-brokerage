@@ -4,8 +4,9 @@ from __future__ import annotations
 import json
 from typing import Any, Callable, Dict, List, Optional, Tuple
 
-from .domain import (FEASIBILITY_LABELS, NOT_RELEVANT, RELEVANT_INFEASIBLE, UNKNOWN,
-                     MatchEvaluation, RankingDecision)
+from .domain import MatchEvaluation, RankingDecision
+from .vocabulary import NOT_RELEVANT, RELEVANT_INFEASIBLE, UNKNOWN
+from .wording import FEASIBILITY_LABELS
 from .paths import DATA
 
 DEFAULT_POLICY_FILE = DATA / "ranking_policy.json"

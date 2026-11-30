@@ -10,9 +10,9 @@ from brokerage import Session, broker, interpret, load_catalogue, present, run_s
 from brokerage.baseline import compare_with_brokerage, keyword_search
 from brokerage.catalogue import load_raw_catalogue
 from brokerage.concepts import find_concepts
-from brokerage.domain import (CONFIRMED, DERIVED, INFERRED, NEEDS_CHECKING, NOT_RELEVANT, RECORD,
-                             RELEVANT_INFEASIBLE, RELEVANT_UNCERTAIN, STRONG_AND_FEASIBLE,
-                             UNKNOWN, WEAK_AND_FEASIBLE)
+from brokerage.vocabulary import (CONFIRMED, DERIVED, INFERRED, NEEDS_CHECKING, NOT_RELEVANT, RECORD,
+                                  RELEVANT_INFEASIBLE, RELEVANT_UNCERTAIN, STRONG_AND_FEASIBLE, UNKNOWN,
+                                  WEAK_AND_FEASIBLE)
 from brokerage.retrieval import retrieve
 from fixtures import CASE_A, WITH_ENGLISH
 
@@ -306,7 +306,7 @@ class FR6_FR7_FitAndRanking(unittest.TestCase):
         self.assertIn("matches only how the volunteer wants to help", a.retrieval.reason)
 
     def test_match_level_is_relevance_times_feasibility(self):
-        from brokerage.domain import match_level_of
+        from brokerage.vocabulary import match_level_of
         table = {("strong", "excluded"): RELEVANT_INFEASIBLE,      # relevant but infeasible
                  ("strong", "needs_checking"): RELEVANT_UNCERTAIN,  # relevant but uncertain
                  ("weak", "confirmed"): WEAK_AND_FEASIBLE,         # feasible but weakly relevant

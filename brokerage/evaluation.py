@@ -11,8 +11,8 @@ from typing import Any, Dict, List
 from .catalogue import load_catalogue, parse_opportunity
 from .claims import check_step, recommendation_for
 from .concepts import label
-from .domain import (status_text, ordinal, FEASIBILITY_LABELS, FIT_LABELS, MATCH_LABELS,
-                     NEEDS_CHECKING, PASS, STATUS_LABELS)
+from .vocabulary import NEEDS_CHECKING, PASS
+from .wording import FEASIBILITY_LABELS, FIT_LABELS, MATCH_LABELS, STATUS_LABELS, ordinal, status_text
 from .paths import DATA
 from .simulation import Step, run_scenario
 from .views import CHECK_NAMES, present

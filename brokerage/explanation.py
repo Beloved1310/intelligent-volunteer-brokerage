@@ -1,10 +1,9 @@
 """Build evidence-based explanations for volunteers and coordinators."""
 from __future__ import annotations
 
-from .domain import (DERIVED, FEASIBILITY_LABELS, FIT_LABELS, MATCH_LABELS,
-                     STATUS_LABELS, RELEVANT_UNCERTAIN,
-                     STRONG_AND_FEASIBLE, WEAK_AND_FEASIBLE, Explanation, MatchEvaluation,
-                     Opportunity, format_miles, lower_first)
+from .domain import Explanation, MatchEvaluation, Opportunity
+from .vocabulary import DERIVED, RELEVANT_UNCERTAIN, STRONG_AND_FEASIBLE, WEAK_AND_FEASIBLE
+from .wording import FEASIBILITY_LABELS, FIT_LABELS, MATCH_LABELS, STATUS_LABELS, format_miles, lower_first
 from .concepts import label
 
 VOLUNTEER_HEADINGS = {STRONG_AND_FEASIBLE: "A strong match for you",

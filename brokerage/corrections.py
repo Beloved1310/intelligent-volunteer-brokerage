@@ -11,9 +11,9 @@ import math
 from typing import Optional, Tuple
 
 from .concepts import DEFAULT_MAP, ConceptMap, label
-from .domain import (AVOID_PREFIX, CORRECTED, CRED_VERIFIED, CREDENTIAL_PREFIX,
-                     CREDENTIAL_STATUSES, PERIODS, PREFERENCE_PREFIX, SCENARIO_CONTROL, VERIFIED,
-                     WEEK, Evidence, Preference, Requirement, VolunteerNeeds, in_order)
+from .domain import Evidence, Preference, Requirement, VolunteerNeeds
+from .vocabulary import (AVOID_PREFIX, CORRECTED, CREDENTIAL_PREFIX, CREDENTIAL_STATUSES, CRED_VERIFIED, PERIODS,
+                         PREFERENCE_PREFIX, SCENARIO_CONTROL, VERIFIED, WEEK, in_order)
 
 
 EDITED = "Set in the scenario controls, not said by the volunteer."
