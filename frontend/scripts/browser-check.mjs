@@ -84,6 +84,8 @@ const hasButton = (text) =>
   `[...document.querySelectorAll('button')].some(b => b.innerText.includes(${JSON.stringify(text)}))`;
 /** The text of the first element matching this selector, or "" if there is none. */
 const textOf = (selector) => `(document.querySelector(${JSON.stringify(selector)})?.innerText ?? '')`;
+/** All the text under the first match, including folded (closed) sections, or "" if there is none. */
+const allTextOf = (selector) => `(document.querySelector(${JSON.stringify(selector)})?.textContent ?? '')`;
 /** An element matching this selector is on the page. */
 const exists = (selector) => `!!document.querySelector(${JSON.stringify(selector)})`;
 const check = (name, ok, extra = "") => {
@@ -107,12 +109,18 @@ const areas = ["/input", "/coordinator", "/compare", "/limits"];
 check("the dashboard links to each area", areas.every((h) => (tiles ?? "").split(" ").includes(h)), tiles);
 
 let sawWork = false;   // did the broker show its work before the result?
+/** Submit the request form, then confirm it on the review step: matching starts only then. */
+async function submitAndConfirm() {
+  await evaluate("document.querySelector('form').requestSubmit()");
+  await until(hasButton("Looks right, find matches"));
+  await clickButton("Looks right, find matches");
+}
 /** Send the volunteer's request from the request page, as a person would, and wait for the result. */
 async function sendRequest() {
   await send("Page.navigate", { url: `${BASE}/input` });
   await until(exists("#statement"));
   await sleep(500);
-  await evaluate("document.querySelector('form').requestSubmit()");
+  await submitAndConfirm();
   sawWork = sawWork || await until(exists(".working"), 5000);
   return until("location.pathname.startsWith('/match') && !!document.querySelector('.heard')");
 }
@@ -165,12 +173,13 @@ check("the volunteer cannot mark their clearance verified", !!options && !/verif
 // 2. For coordinators (decision 08), reached through the top bar after the request.
 await goTo("/coordinator");
 check("coordinator page fills in after the request",
-  await until(`${exists(".review-detail")} && ${inMain("What the broker understood")}`));
+  await until(`${exists(".review-detail")} && ${inMain("Volunteer summary")}`));
 check("the top match is selected first",
   await until(`${textOf('.review-list button[aria-pressed="true"]')}.includes('Digital access buddy')`));
 const ruledOut = await evaluate(`(() => {
-  const b = [...document.querySelectorAll('.review-list section')]
-    .find(s => s.textContent.startsWith('Ruled out'))?.querySelector('button');
+  const fold = document.querySelector('.review-list .review-fold');   // ruled-out roles are folded away
+  if (fold) fold.open = true;
+  const b = fold?.querySelector('button');
   if (!b) return '';
   b.click();
   return b.innerText.split('\\n')[0];
@@ -185,7 +194,7 @@ check("next steps are complete instructions",
   !!detail && /Confirm the venue is within/.test(detail) && !/ask the (organisation|volunteer) Confirm/i.test(detail));
 await clickButton("Record as verified");
 check("a coordinator can verify the clearance",
-  await until(`${textOf(".facts-list")}.includes('verified') && !${hasButton("Record as verified")}`));
+  await until(`${allTextOf(".facts-list")}.includes('verified') && !${hasButton("Record as verified")}`));
 
 // 3. One step at a time (decision 09): Next replaces the step, Back returns to the one before.
 await goTo("/match");
@@ -245,7 +254,7 @@ await until(inMain("Why it changed"));
 await goTo("/coordinator");
 check("the coordinator sees what changed, in one line", await until(
   `/^Updated request: The volunteer can no longer volunteer online\\.$/.test(${textOf(".change-notice")}.trim())`));
-check("moved roles say where they were", /was 1st/.test(await evaluate(textOf(".review-list"))));
+check("moved roles say where they were", /was 1st/.test(await evaluate(allTextOf(".review-list"))));
 
 // Start over empties the journey and returns to the request page.
 await clickButton("Start over");
@@ -272,7 +281,7 @@ handlers.push((msg) => {
 await send("Page.navigate", { url: `${BASE}/input` });
 await until(exists("#statement"));
 await sleep(500);
-await evaluate("document.querySelector('form').requestSubmit()");
+await submitAndConfirm();
 check("error shown after failed run", await until("document.body.innerText.includes('Simulated engine failure')"));
 await sleep(500);
 check("stayed on /input after failure", (await evaluate("location.pathname")).startsWith("/input"));
