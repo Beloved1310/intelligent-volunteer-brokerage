@@ -85,7 +85,7 @@ The home page is the **dashboard**: why the prototype exists, then a link into e
 
 **For coordinators** shows the same run without the volunteer's original words. It lists matched, possible and ruled-out roles. Select a role to see the verdict, follow-up questions and ranking reason. Only this page can mark a clearance as verified. The journey stays in this browser and is not shared (decision 08).
 
-The **Behind the scenes** menu links to the keyword comparison, evidence sources (where each fact came from), behaviour checks, the **AI comparison** and, last, **Limits**: what it cannot do and what to research before a pilot. **Models suggest, rules decide** compares the concept map with sentence embeddings on 15 held-out statements. It shows each method's suggestions and how the rules handle them ([decision 01](docs/decisions/01-rules-not-ai.md)). See [docs/DEMO.md](docs/DEMO.md) for the presentation guide.
+The **Behind the scenes** menu links to the keyword comparison, evidence sources (where each fact came from), behaviour checks, the **AI comparison** and, last, **Limits**: what it cannot do and what to research before a pilot. **Models suggest, rules decide** compares the concept map with sentence embeddings on 15 held-out statements. It shows each method's suggestions and how the rules handle them ([decision 01](docs/decisions/01-rules-not-ai.md)).
 
 ## Run the checks
 
@@ -119,7 +119,7 @@ To check key browser flows, keep `python app.py` running and run `npm run check:
 | `app.py` | Local HTTP server for the interface and API. |
 | `frontend/` | The Next.js pages and shared interface components. |
 
-Read [ARCHITECTURE.md](ARCHITECTURE.md) for how the engine and interface fit together. [docs/decisions/](docs/decisions/README.md) explains the 12 design decisions. Use the [demo runbook](docs/DEMO.md) to present the app.
+Read [ARCHITECTURE.md](ARCHITECTURE.md) for how the engine and interface fit together. [docs/decisions/](docs/decisions/README.md) explains the 12 design decisions.
 
 ## API
 
@@ -134,6 +134,6 @@ With the server running, open [API docs](http://127.0.0.1:8000/api/docs), or use
 
 ## Deployment and tooling
 
-The app deploys as one Vercel project, configured in [vercel.json](vercel.json). [docs/DEPLOY.md](docs/DEPLOY.md) has the steps and what to check before sharing the link.
+The app deploys as one Vercel project, configured in [vercel.json](vercel.json). It builds with `scripts/vercel-build.sh`, and `tests/test_deploy.py` checks the build.
 
 To install the repository's Git hooks, run `npm install` from the project root. The hooks run checks before commits and pushes.
