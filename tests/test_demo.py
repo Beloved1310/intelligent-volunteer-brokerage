@@ -125,6 +125,15 @@ class Guide(unittest.TestCase):
                        "eventAttendanceMode", "safeguarding", "never part of an open feed"):
             self.assertIn(needed, decision)
 
+    def test_every_limit_sits_in_exactly_one_theme(self):
+        """The Limits page groups the limits into themes; none may be lost or shown twice."""
+        placed = [i for theme in GUIDE["limit_themes"] for i in theme["limits"]]
+        self.assertEqual(sorted(placed), sorted(l["id"] for l in GUIDE["limitations"]))
+        self.assertEqual(len(placed), len(set(placed)))
+        for theme in GUIDE["limit_themes"]:
+            self.assertTrue(theme["title"] and theme["summary"].endswith("."), theme["title"])
+            self.assertIn(theme.get("shows", "research_before_pilot"), ("rephrasing", "research_before_pilot"))
+
     def test_limitations_are_all_there_and_measured(self):
         ids = {l["id"] for l in GUIDE["limitations"]}
         for required in ("fictional_dataset", "small_vocabulary", "manual_policy",
