@@ -33,7 +33,7 @@ class ConceptRetriever:
             how_only = [c for c in wanted if c in concepts] if work and not shared else []
             if shared:
                 reason = "Shares " + ", ".join(
-                    f"{label(c)} (\"{vol.preferences[c].evidence[0].quote}\" ~ "
+                    f"{label(c)} (\"{vol.preferences[c].evidence[0].quote}\" matches "
                     f"\"{concepts[c][0]}\")" for c in shared) + "."
             elif not wanted:
                 reason = "The volunteer has not yet said what kind of activity they would like."

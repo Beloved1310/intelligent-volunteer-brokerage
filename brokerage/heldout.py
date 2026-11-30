@@ -140,7 +140,7 @@ def compare() -> Dict[str, Any]:
                         cause = _cause(e, s["text"])
                         t["causes"][cause] += 1
                 # The evidence the rules relied on: the concept-map links between the two texts.
-                evidence = [f"{label(b.concept)}: \"{b.volunteer_said}\" ~ \"{b.listing_says}\""
+                evidence = [f"{label(b.concept)}: \"{b.volunteer_said}\" matches \"{b.listing_says}\""
                             for b in e.bridges.values()]
                 items.append({"title": e.opportunity.title, "relevant": is_relevant, "evidence": evidence,
                               "why_wrong": CAUSE_TEXT[cause] if cause else "",

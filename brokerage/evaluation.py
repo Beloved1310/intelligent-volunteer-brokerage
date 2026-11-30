@@ -34,7 +34,7 @@ def actual_behaviour(step: Step, focus: List[str]) -> List[str]:
         if not e.candidate:
             out.append(f"{title}: not proposed by retrieval ({e.retrieval.reason})")
             continue
-        links = "; ".join(f"\"{b.volunteer_said}\" ~ \"{b.listing_says}\" ({label(b.concept)})"
+        links = "; ".join(f"\"{b.volunteer_said}\" matches \"{b.listing_says}\" ({label(b.concept)})"
                           for b in e.bridges.values())
         checks = ", ".join(f"{c.name} {c.status.upper()}" for c in e.checks if c.name != "exclusions"
                            or c.status != PASS)
