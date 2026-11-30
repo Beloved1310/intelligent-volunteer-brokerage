@@ -4,8 +4,9 @@ from __future__ import annotations
 from typing import Dict, Optional
 
 from .concepts import label
-from .domain import FEASIBILITY_LABELS, NOT_STATED, REQUIREMENT_FIELDS, BrokerageResult, VolunteerNeeds
-from .wording import CREDENTIAL_TEXT, FIELD_LABELS, value_text
+from .domain import BrokerageResult, VolunteerNeeds
+from .vocabulary import NOT_STATED, REQUIREMENT_FIELDS
+from .wording import CREDENTIAL_TEXT, FEASIBILITY_LABELS, FIELD_LABELS, value_text
 
 
 READING_LABELS = {"understood": "Understood", "missed": "Missed", "misread": "Misread"}

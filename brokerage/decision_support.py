@@ -3,8 +3,8 @@ from __future__ import annotations
 
 from typing import Dict, List
 
-from .domain import (CONFIRMED, CREDENTIAL_PREFIX, DERIVED, FAIL, INFEASIBLE, SIDE_LISTING,
-                     SIDE_VOLUNTEER, UNKNOWN, CoordinatorBrief, MatchEvaluation, VolunteerNeeds)
+from .domain import CoordinatorBrief, MatchEvaluation, VolunteerNeeds
+from .vocabulary import CONFIRMED, CREDENTIAL_PREFIX, DERIVED, FAIL, INFEASIBLE, SIDE_LISTING, SIDE_VOLUNTEER, UNKNOWN
 from .concepts import label
 
 DECISION_NOTE = ("This is decision support. The coordinator decides whether to refer, after "

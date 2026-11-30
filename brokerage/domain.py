@@ -1,171 +1,13 @@
-"""Data models for volunteer needs, roles, checks and recommendations."""
+"""The data types the pipeline passes along: a volunteer's needs, a role, each stage's output and the
+final result. The codes they carry are in vocabulary.py; how those codes read on a page is in wording.py."""
 from __future__ import annotations
 
 from dataclasses import dataclass, field, is_dataclass
-from typing import Any, Dict, Iterable, List, Optional, Tuple
+from typing import Any, Dict, List, Optional, Tuple
 
-# ---- check outcomes and feasibility ----------------------------------------
-
-PASS, FAIL, UNKNOWN = "pass", "fail", "unknown"
-
-CONFIRMED, NEEDS_CHECKING, INFEASIBLE = "confirmed", "needs_checking", "excluded"
-FEASIBILITY_LABELS = {CONFIRMED: "CONFIRMED", NEEDS_CHECKING: "NEEDS CONFIRMATION",
-                      INFEASIBLE: "EXCLUDED"}
-
-# ---- relevance ---------------------------------------------------------------
-
-STRONG_REL, WEAK_REL, NO_REL = "strong", "weak", "none"
-# Links only on how the work is done or who it is for, when the volunteer asked for an activity.
-# Never ranked or recommended: it matches how, not what.
-FORMAT_ONLY_REL = "format_only"
-
-# Plain-language labels for each dimension on its own
-FIT_LABELS = {STRONG_REL: "Strong fit", WEAK_REL: "Partial fit", NO_REL: "No preference match",
-              FORMAT_ONLY_REL: "Matches how, not what"}
-STATUS_LABELS = {CONFIRMED: "Confirmed", NEEDS_CHECKING: "Needs confirmation",
-                 INFEASIBLE: "Excluded"}
-
-
-def fit_text(level: str) -> str:
-    """A fit label as it reads mid-sentence: "strong fit"."""
-    return FIT_LABELS[level].lower()
-
-
-def status_text(status: str) -> str:
-    """A status label as it reads mid-sentence: "needs confirmation"."""
-    return STATUS_LABELS[status].lower()
-
-
-# ---- match levels: relevance x feasibility -------------------------------------
-
-STRONG_AND_FEASIBLE = "strong_and_feasible"
-WEAK_AND_FEASIBLE = "feasible_but_weakly_relevant"
-RELEVANT_UNCERTAIN = "relevant_but_uncertain"
-RELEVANT_INFEASIBLE = "relevant_but_infeasible"
-NOT_RELEVANT = "not_relevant"
-
-MATCH_LABELS = {
-    STRONG_AND_FEASIBLE: "Strong match",
-    WEAK_AND_FEASIBLE: "Feasible, weaker match",
-    RELEVANT_UNCERTAIN: "Relevant, needs confirmation",
-    RELEVANT_INFEASIBLE: "Relevant, but not possible",
-    NOT_RELEVANT: "Not relevant",
-}
-
-
-def match_level_of(candidate: bool, relevance: str, feasibility: Optional[str]) -> str:
-    """The match level, from relevance and feasibility alone. Ranking plays no part."""
-    if not candidate or relevance in (NO_REL, FORMAT_ONLY_REL):
-        return NOT_RELEVANT
-    if feasibility == INFEASIBLE:
-        return RELEVANT_INFEASIBLE
-    if feasibility == NEEDS_CHECKING:
-        return RELEVANT_UNCERTAIN
-    return STRONG_AND_FEASIBLE if relevance == STRONG_REL else WEAK_AND_FEASIBLE
-
-
-# ---- the four information layers -----------------------------------------------
-
-VOLUNTEER_SAID = "volunteer_said"   # Evidence origin: the volunteer's own words
-RECORD_SAYS = "record_says"         # Evidence origin: the provider's record
-SCENARIO_CONTROL = "scenario_control"   # Evidence origin: set by the panel, not said by anyone
-CASE_FILE = "case_file"                 # Evidence origin and source: the supplied structured case file
-
-LAYERS = {
-    "said": "What the volunteer said",
-    "interpreted": "What the system interpreted",
-    "record": "What the opportunity record says",
-    "derived": "What the system derived",
-}
-
-# How an interpreted volunteer value was reached
-STATED = "stated"            # read directly from the volunteer's words
-INFERRED = "inferred"        # concluded from their words (always surfaced as an assumption)
-CORRECTED = "corrected"      # edited in the simulation's scenario controls
-VERIFIED = "verified"        # a coordinator confirmed it (credentials only)
-NOT_STATED = "not_stated"    # nothing said: UNKNOWN
-
-# How an opportunity attribute was reached
-RECORD = "record"                  # the record states it; the attribute only transcribes it
-DERIVED = "derived"                # the system derived it from the record's wording
-NOT_RECORDED = "not_recorded"      # the record does not say: UNKNOWN
-NOT_APPLICABLE = "not_applicable"  # e.g. travel distance for an online role
-
-# NFR2: one evidence vocabulary across both sides
-SUPPLIED, DERIVED_KIND, INFERRED_KIND, MISSING, NOT_APPLICABLE_KIND = (
-    "supplied", "derived", "inferred", "missing", "not applicable")
-EVIDENCE_KIND = {
-    STATED: SUPPLIED, CORRECTED: SUPPLIED, VERIFIED: SUPPLIED, CASE_FILE: SUPPLIED,
-    INFERRED: INFERRED_KIND,
-    NOT_STATED: MISSING, RECORD: SUPPLIED, DERIVED: DERIVED_KIND, NOT_RECORDED: MISSING,
-    NOT_APPLICABLE: NOT_APPLICABLE_KIND,
-}
-
-
-def evidence_kind(source: str) -> str:
-    return EVIDENCE_KIND.get(source, MISSING)
-
-
-# ---- credentials, uncertainty and check bases -------------------------------------
-
-# What the volunteer holds. None means nothing has been said about it.
-CRED_VERIFIED, CRED_CLAIMED, CRED_NOT_HELD, CRED_UNKNOWN = "verified", "claimed", "not_held", "unknown"
-CREDENTIAL_STATUSES = (CRED_VERIFIED, CRED_CLAIMED, CRED_NOT_HELD, CRED_UNKNOWN)
-UNCONFIRMED_CREDENTIALS = (CRED_UNKNOWN, CRED_CLAIMED)   # the volunteer spoke; the fact is still missing
-
-# The weight of a hedged wish ("ideally", "if possible"); a plain wish weighs 1.0
-HEDGED_WEIGHT = 0.5
-
-# Uncertainty.kind
-MISSING_FACT = "missing_fact"   # a hard check came out UNKNOWN; blocks referral
-ASSUMPTION = "assumption"       # a check passed on something nobody stated; worth confirming
-
-# Uncertainty.side: who can resolve it
-SIDE_VOLUNTEER, SIDE_LISTING = "volunteer", "listing"
-
-# ConstraintCheck.basis, for a PASS that must not be read as an ordinary pass
-BASIS_NOT_LISTED = "not_listed"   # the listing states no requirement (not proof that none exists)
-BASIS_VERIFIED = "verified"       # a coordinator verified the credential
-
-# A role requirement the concept map does not recognise is kept, with this prefix
-UNRECOGNISED = "unrecognised:"
-
-# Field names: plain requirements ("days") vs prefixed ones ("credential.x", "preference.x")
-CREDENTIAL_PREFIX, PREFERENCE_PREFIX, AVOID_PREFIX = "credential.", "preference.", "avoid."
-
-
-def is_requirement_field(name: str) -> bool:
-    """True for a plain volunteer requirement such as "days", false for "credential.x"."""
-    return "." not in name
-
-
-# ---- vocabulary ------------------------------------------------------------------
-
-WEEK = ("Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun")
-DAY_NAMES = {"Mon": "Monday", "Tue": "Tuesday", "Wed": "Wednesday", "Thu": "Thursday",
-             "Fri": "Friday", "Sat": "Saturday", "Sun": "Sunday"}
-PERIODS = ("morning", "afternoon", "daytime", "evening")
-REQUIREMENT_FIELDS = ("days", "periods", "online", "in_person", "max_distance_miles")
-
-
-def in_order(values: Iterable[str], universe: Tuple[str, ...]) -> Tuple[str, ...]:
-    """The values that appear in `universe` (such as WEEK or PERIODS), in its order."""
-    chosen = set(values)
-    return tuple(v for v in universe if v in chosen)
-
-
-def format_miles(n: float) -> str:
-    return f"{n:g} mile" + ("" if n == 1 else "s")
-
-
-def ordinal(n: int) -> str:
-    """A place on the shortlist in words people use: 1st, 2nd, 3rd, 4th, 11th, 21st."""
-    suffix = "th" if 10 <= n % 100 <= 20 else {1: "st", 2: "nd", 3: "rd"}.get(n % 10, "th")
-    return f"{n}{suffix}"
-
-
-def lower_first(s: str) -> str:
-    return s[:1].lower() + s[1:]
+from .vocabulary import (ASSUMPTION, AVOID_PREFIX, CASE_FILE, CREDENTIAL_PREFIX, DAY_NAMES, FAIL, INFEASIBLE,
+                         NOT_RECORDED, NOT_STATED, PREFERENCE_PREFIX, RECORD_SAYS, REQUIREMENT_FIELDS, UNKNOWN,
+                         VOLUNTEER_SAID)
 
 
 # ---- volunteer side --------------------------------------------------------------
@@ -197,23 +39,6 @@ class Requirement:
     def quote(self) -> str:
         """The first words this was read from, or "" if it was not read from words."""
         return self.evidence[0].quote if self.evidence else ""
-
-
-# ---- a volunteer who said both ---------------------------------------------------
-
-# Who the sentence is for: a note about the volunteer, the coordinator's check, or the volunteer.
-SAID_BOTH_SUBJECT = {"note": "They", "coordinator": "the volunteer", "volunteer": "You"}
-
-
-def _words(e: Evidence) -> str:
-    return (e.context or e.quote).strip(" .!?;,")
-
-
-def said_both(fact: Requirement, reader: str = "note") -> str:
-    """'They said both "a" and "b".', worded for its reader. The volunteer is also asked which."""
-    yes, no = fact.evidence[0], fact.evidence[1]
-    sentence = f"{SAID_BOTH_SUBJECT[reader]} said both \"{_words(yes)}\" and \"{_words(no)}\"."
-    return sentence + (" Which is right?" if reader == "volunteer" else "")
 
 
 @dataclass

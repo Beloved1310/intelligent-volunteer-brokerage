@@ -1,10 +1,85 @@
 """Shared plain-language labels for volunteer values and where each value came from."""
 from __future__ import annotations
 
-from typing import Iterable
+from typing import TYPE_CHECKING, Iterable
 
-from .domain import (CASE_FILE, CORRECTED, CRED_CLAIMED, CRED_NOT_HELD, CRED_UNKNOWN, CRED_VERIFIED, DAY_NAMES,
-                     INFERRED, NOT_STATED, PERIODS, STATED, VERIFIED, WEEK, format_miles)
+from .vocabulary import (CASE_FILE, CONFIRMED, CORRECTED, CRED_CLAIMED, CRED_NOT_HELD, CRED_UNKNOWN, CRED_VERIFIED,
+                         DAY_NAMES, FORMAT_ONLY_REL, INFEASIBLE, INFERRED, NEEDS_CHECKING, NO_REL, NOT_RELEVANT,
+                         NOT_STATED, PERIODS, RELEVANT_INFEASIBLE, RELEVANT_UNCERTAIN, STATED, STRONG_AND_FEASIBLE,
+                         STRONG_REL, VERIFIED, WEAK_AND_FEASIBLE, WEAK_REL, WEEK)
+
+if TYPE_CHECKING:   # for type hints only: domain.py does not need this module at run time
+    from .domain import Evidence, Requirement
+
+# ---- the engine's codes as they read on a page ----------------------------------
+
+FEASIBILITY_LABELS = {CONFIRMED: "CONFIRMED", NEEDS_CHECKING: "NEEDS CONFIRMATION",
+                      INFEASIBLE: "EXCLUDED"}
+
+# Plain-language labels for each dimension on its own
+FIT_LABELS = {STRONG_REL: "Strong fit", WEAK_REL: "Partial fit", NO_REL: "No preference match",
+              FORMAT_ONLY_REL: "Matches how, not what"}
+STATUS_LABELS = {CONFIRMED: "Confirmed", NEEDS_CHECKING: "Needs confirmation",
+                 INFEASIBLE: "Excluded"}
+
+MATCH_LABELS = {
+    STRONG_AND_FEASIBLE: "Strong match",
+    WEAK_AND_FEASIBLE: "Feasible, weaker match",
+    RELEVANT_UNCERTAIN: "Relevant, needs confirmation",
+    RELEVANT_INFEASIBLE: "Relevant, but not possible",
+    NOT_RELEVANT: "Not relevant",
+}
+
+LAYERS = {
+    "said": "What the volunteer said",
+    "interpreted": "What the system interpreted",
+    "record": "What the opportunity record says",
+    "derived": "What the system derived",
+}
+
+
+def fit_text(level: str) -> str:
+    """A fit label as it reads mid-sentence: "strong fit"."""
+    return FIT_LABELS[level].lower()
+
+
+def status_text(status: str) -> str:
+    """A status label as it reads mid-sentence: "needs confirmation"."""
+    return STATUS_LABELS[status].lower()
+
+
+def format_miles(n: float) -> str:
+    return f"{n:g} mile" + ("" if n == 1 else "s")
+
+
+def ordinal(n: int) -> str:
+    """A place on the shortlist in words people use: 1st, 2nd, 3rd, 4th, 11th, 21st."""
+    suffix = "th" if 10 <= n % 100 <= 20 else {1: "st", 2: "nd", 3: "rd"}.get(n % 10, "th")
+    return f"{n}{suffix}"
+
+
+def lower_first(s: str) -> str:
+    return s[:1].lower() + s[1:]
+
+
+# ---- a volunteer who said both ---------------------------------------------------
+
+# Who the sentence is for: a note about the volunteer, the coordinator's check, or the volunteer.
+SAID_BOTH_SUBJECT = {"note": "They", "coordinator": "the volunteer", "volunteer": "You"}
+
+
+def _words(e: Evidence) -> str:
+    return (e.context or e.quote).strip(" .!?;,")
+
+
+def said_both(fact: Requirement, reader: str = "note") -> str:
+    """'They said both "a" and "b".', worded for its reader. The volunteer is also asked which."""
+    yes, no = fact.evidence[0], fact.evidence[1]
+    sentence = f"{SAID_BOTH_SUBJECT[reader]} said both \"{_words(yes)}\" and \"{_words(no)}\"."
+    return sentence + (" Which is right?" if reader == "volunteer" else "")
+
+
+# ---- volunteer values ------------------------------------------------------------
 
 # How each credential status reads on the page.
 CREDENTIAL_TEXT = {CRED_VERIFIED: "verified", CRED_CLAIMED: "says they hold it",

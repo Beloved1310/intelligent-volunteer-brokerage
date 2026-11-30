@@ -24,7 +24,7 @@ The engine processes each volunteer and opportunity through these stages:
 
 [`pipeline.py`](brokerage/pipeline.py) connects the matching stages. [`simulation.py`](brokerage/simulation.py) replays actions and records changes. [`service.py`](brokerage/service.py) connects the interface to the engine.
 
-The result is turned into words by one module per concern: [`heard.py`](brokerage/heard.py) (what the broker heard and understood), [`story.py`](brokerage/story.py) (how roles were found, checked and recommended), [`changes.py`](brokerage/changes.py) (what changed between steps), [`rephrasing.py`](brokerage/rephrasing.py) (one case in other words) and [`inspection.py`](brokerage/inspection.py) (the panel's behind-the-scenes views). [`views.py`](brokerage/views.py) only assembles them into one payload per audience. Shared labels and helpers live in [`wording.py`](brokerage/wording.py) and [`domain.py`](brokerage/domain.py).
+The result is turned into words by one module per concern: [`heard.py`](brokerage/heard.py) (what the broker heard and understood), [`story.py`](brokerage/story.py) (how roles were found, checked and recommended), [`changes.py`](brokerage/changes.py) (what changed between steps), [`rephrasing.py`](brokerage/rephrasing.py) (one case in other words) and [`inspection.py`](brokerage/inspection.py) (the panel's behind-the-scenes views). [`views.py`](brokerage/views.py) only assembles them into one payload per audience. Shared labels and text helpers live in [`wording.py`](brokerage/wording.py).
 
 ## How a match is decided
 
@@ -51,7 +51,7 @@ The system tracks four kinds of information:
 
 Explanations never present an inference as a quote or provider fact. Values entered through controls are labelled as such and are not given invented quotes.
 
-Shared data types are in [`domain.py`](brokerage/domain.py). [`catalogue.py`](brokerage/catalogue.py) reads role listings and tracks each attribute's source. [`schema.py`](brokerage/schema.py) validates cases and listings against `data/schemas/`.
+Shared data types are in [`domain.py`](brokerage/domain.py), and the codes they carry (statuses, match levels, evidence sources, days) in [`vocabulary.py`](brokerage/vocabulary.py). [`catalogue.py`](brokerage/catalogue.py) reads role listings and tracks each attribute's source. [`schema.py`](brokerage/schema.py) validates cases and listings against `data/schemas/`.
 
 ## The hard calls
 

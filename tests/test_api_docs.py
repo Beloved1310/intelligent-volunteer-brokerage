@@ -12,7 +12,7 @@ from pathlib import Path
 
 import app
 from brokerage import BrokerageService
-from brokerage.domain import CREDENTIAL_STATUSES, PERIODS, WEEK
+from brokerage.vocabulary import CREDENTIAL_STATUSES, PERIODS, WEEK
 from brokerage.ranking import POLICIES
 from brokerage.schema import _validate
 from brokerage.simulation import ACTIONS

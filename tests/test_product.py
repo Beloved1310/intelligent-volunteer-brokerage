@@ -5,7 +5,8 @@ import unittest
 
 from brokerage import BrokerageService, Session, broker, interpret, load_catalogue
 from brokerage.cases import check_against_case, load_case
-from brokerage.domain import Opportunity, Attribute, RECORD
+from brokerage.domain import Attribute, Opportunity
+from brokerage.vocabulary import RECORD
 from brokerage.concepts import find_concepts
 from brokerage.ranking import TIE_BREAK_ORDER, rank
 from brokerage.pipeline import evaluate

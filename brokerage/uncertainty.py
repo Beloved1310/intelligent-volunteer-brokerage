@@ -3,9 +3,9 @@ from __future__ import annotations
 
 from typing import List
 
-from .domain import (ASSUMPTION, CORRECTED, CREDENTIAL_PREFIX, DERIVED, INFERRED, MISSING_FACT, PASS,
-                     SIDE_LISTING as LISTING, SIDE_VOLUNTEER as VOLUNTEER, ConstraintCheck,
-                     Feasibility, Opportunity, Uncertainty, VolunteerNeeds, is_requirement_field)
+from .domain import ConstraintCheck, Feasibility, Opportunity, Uncertainty, VolunteerNeeds
+from .vocabulary import (ASSUMPTION, CORRECTED, CREDENTIAL_PREFIX, DERIVED, INFERRED, MISSING_FACT, PASS,
+                         SIDE_LISTING as LISTING, SIDE_VOLUNTEER as VOLUNTEER, is_requirement_field)
 from .wording import FIELD_LABELS, value_text
 
 

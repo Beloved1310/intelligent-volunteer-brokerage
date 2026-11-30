@@ -6,12 +6,11 @@ from typing import Dict, List
 
 from .concepts import concept_kind, label, opportunity_concepts
 from .decision_support import DECISION_NOTE
-from .domain import (CORRECTED, DERIVED, FAIL, FEASIBILITY_LABELS, INFERRED, LAYERS, MATCH_LABELS, PASS,
-                     RECORD, RELEVANT_UNCERTAIN, UNKNOWN, BrokerageResult, evidence_kind, fit_text,
-                     Opportunity, to_jsonable)
+from .domain import BrokerageResult, Opportunity, to_jsonable
+from .vocabulary import CORRECTED, DERIVED, FAIL, INFERRED, PASS, RECORD, RELEVANT_UNCERTAIN, UNKNOWN, evidence_kind
 from .heard import heard_view, interpretation_view
 from .ranking import POLICIES, TIE_BREAKS
-from .wording import FIELD_LABELS, value_text
+from .wording import FEASIBILITY_LABELS, FIELD_LABELS, LAYERS, MATCH_LABELS, fit_text, value_text
 
 
 def opportunity_view(opp: Opportunity) -> Dict:

@@ -17,8 +17,9 @@ from brokerage.claims import evaluate_all, load_scenarios
 from brokerage.catalogue import load_raw_catalogue, parse_opportunity
 from brokerage.concepts import DEFAULT_MAP
 from brokerage.decision_support import score_breakdown
-from brokerage.domain import (CREDENTIAL_STATUSES, INFEASIBLE, MATCH_LABELS, NOT_RECORDED, NOT_RELEVANT, PASS,
-                             RELEVANT_INFEASIBLE, REQUIREMENT_FIELDS)
+from brokerage.vocabulary import (CREDENTIAL_STATUSES, INFEASIBLE, NOT_RECORDED, NOT_RELEVANT, PASS,
+                                  RELEVANT_INFEASIBLE, REQUIREMENT_FIELDS)
+from brokerage.wording import MATCH_LABELS
 from brokerage.ranking import load_policy
 from fixtures import CASE_A, CASE_B, READING_UNSURE, WITH_ENGLISH
 
@@ -180,8 +181,12 @@ class NFR4_DeterministicFeasibility(unittest.TestCase):
 
 class NFR5_SeparationOfConcerns(unittest.TestCase):
     # Each layer may import only the layers listed (relative imports inside brokerage/).
+    # The shared base: the codes, the data types that carry them, and how the codes read on a page.
+    # Any stage allowed the data types may use all three.
+    BASE = {"vocabulary", "domain", "wording"}
     ALLOWED = {
-        "domain": set(),
+        "vocabulary": set(),
+        "domain": {"vocabulary"},
         "paths": set(),                       # where data/ is; nothing else
         "schema": set(),
         "validation": set(),                  # cleans free text before any rule reads it
@@ -199,7 +204,7 @@ class NFR5_SeparationOfConcerns(unittest.TestCase):
         "ranking": {"domain", "paths"},
         "explanation": {"domain", "concepts"},
         "decision_support": {"domain", "concepts"},
-        "wording": {"domain"},
+        "wording": {"vocabulary", "domain"},   # domain only for type hints
         # What each audience reads, one concern per module; views only assembles them.
         "heard": {"domain", "concepts", "wording"},          # what the broker heard and understood
         "story": {"domain", "concepts"},                     # how roles were found, checked, recommended
@@ -243,6 +248,8 @@ class NFR5_SeparationOfConcerns(unittest.TestCase):
 
     def test_layer_dependencies(self):
         for mod, allowed in self.ALLOWED.items():
+            if "domain" in allowed and mod != "wording":
+                allowed = allowed | self.BASE
             found, tree = self.imports(PKG / f"{mod}.py")
             internal = {n.module for n in ast.walk(tree)
                         if isinstance(n, ast.ImportFrom) and n.level == 1}

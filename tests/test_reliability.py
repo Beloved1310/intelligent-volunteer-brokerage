@@ -10,7 +10,7 @@ import app
 from brokerage import BrokerageService, Session, interpret, load_catalogue
 from brokerage import claims
 from brokerage.cases import load_case
-from brokerage.domain import CREDENTIAL_STATUSES
+from brokerage.vocabulary import CREDENTIAL_STATUSES
 from brokerage.corrections import apply_correction
 from brokerage.pipeline import broker, ranking_under
 from brokerage.simulation import ACTIONS, run_scenario

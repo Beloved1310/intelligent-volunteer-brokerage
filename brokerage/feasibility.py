@@ -4,10 +4,11 @@ from __future__ import annotations
 from typing import Dict, List
 
 from .concepts import label
-from .domain import (said_both, BASIS_NOT_LISTED, BASIS_VERIFIED, CONFIRMED, CRED_CLAIMED, CRED_NOT_HELD,
-                     CRED_UNKNOWN, CRED_VERIFIED, CREDENTIAL_PREFIX, DAY_NAMES, DERIVED, FAIL,
-                     INFEASIBLE, NEEDS_CHECKING, PASS, UNKNOWN, UNRECOGNISED, ConstraintCheck,
-                     Feasibility, Opportunity, VolunteerNeeds, format_miles)
+from .domain import ConstraintCheck, Feasibility, Opportunity, VolunteerNeeds
+from .vocabulary import (BASIS_NOT_LISTED, BASIS_VERIFIED, CONFIRMED, CREDENTIAL_PREFIX, CRED_CLAIMED, CRED_NOT_HELD,
+                         CRED_UNKNOWN, CRED_VERIFIED, DAY_NAMES, DERIVED, FAIL, INFEASIBLE, NEEDS_CHECKING, PASS,
+                         UNKNOWN, UNRECOGNISED)
+from .wording import format_miles, said_both
 
 # Which time-of-day slots a volunteer's stated period covers.
 PERIOD_COVERS = {"daytime": {"morning", "afternoon", "daytime"}, "morning": {"morning"},

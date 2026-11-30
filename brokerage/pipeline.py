@@ -4,8 +4,8 @@ from __future__ import annotations
 from typing import List, Optional
 
 from .decision_support import brief
-from .domain import (NOT_RELEVANT, RELEVANT_INFEASIBLE, BrokerageResult, MatchEvaluation,
-                     Opportunity, Recommendation, Retrieval, VolunteerNeeds, match_level_of)
+from .domain import BrokerageResult, MatchEvaluation, Opportunity, Recommendation, Retrieval, VolunteerNeeds
+from .vocabulary import NOT_RELEVANT, RELEVANT_INFEASIBLE, match_level_of
 from .explanation import explain
 from .feasibility import check_feasibility
 from .catalogue import load_catalogue

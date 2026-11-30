@@ -5,7 +5,7 @@ import json
 from typing import Any, Dict, List, Optional, Sequence
 
 from .cases import check_against_case, load_case
-from .domain import CRED_VERIFIED, CREDENTIAL_STATUSES, HEDGED_WEIGHT, PERIODS, WEEK
+from .vocabulary import CREDENTIAL_STATUSES, CRED_VERIFIED, HEDGED_WEIGHT, PERIODS, WEEK
 from .claims import evaluate_all, load_scenarios
 from .heldout import compare as compare_retrievers
 from .evaluation import load_evaluation_tests, run_tests

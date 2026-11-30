@@ -5,9 +5,9 @@ import re
 from typing import Dict, List
 
 from .concepts import label
-from .domain import (fit_text, status_text, ordinal, FIT_LABELS, MATCH_LABELS, NOT_RELEVANT, RELEVANT_INFEASIBLE,
-                     RELEVANT_UNCERTAIN, STATUS_LABELS, BrokerageResult,
-                    Opportunity)
+from .domain import BrokerageResult, Opportunity
+from .vocabulary import NOT_RELEVANT, RELEVANT_INFEASIBLE, RELEVANT_UNCERTAIN
+from .wording import FIT_LABELS, MATCH_LABELS, STATUS_LABELS, fit_text, ordinal, status_text
 
 STOPWORDS = set("""
 a about after again all already also am an and any are as at be been being but by can can't

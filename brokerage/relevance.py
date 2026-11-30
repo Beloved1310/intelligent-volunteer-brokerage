@@ -4,8 +4,8 @@ from __future__ import annotations
 from typing import Dict, List, Optional
 
 from .concepts import DEFAULT_MAP, ConceptMap
-from .domain import (CASE_FILE, FORMAT_ONLY_REL, NO_REL, STRONG_REL, WEAK_REL, Bridge, Conflict, Opportunity,
-                     Relevance, VolunteerNeeds)
+from .domain import Bridge, Conflict, Opportunity, Relevance, VolunteerNeeds
+from .vocabulary import CASE_FILE, FORMAT_ONLY_REL, NO_REL, STRONG_REL, WEAK_REL
 
 
 def assess_relevance(opp: Opportunity, concepts: Dict[str, List[str]], vol: VolunteerNeeds,

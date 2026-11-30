@@ -8,7 +8,7 @@ import unittest
 
 from brokerage import BrokerageService, interpret
 from brokerage.catalogue import parse_opportunity
-from brokerage.domain import FAIL, PASS, UNKNOWN
+from brokerage.vocabulary import FAIL, PASS, UNKNOWN
 from brokerage.feasibility import check_availability, check_distance, check_mode
 from fixtures import CASE_A, CASE_B
 
