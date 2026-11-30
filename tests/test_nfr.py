@@ -195,7 +195,7 @@ class NFR5_SeparationOfConcerns(unittest.TestCase):
         "embeddings": {"domain", "concepts", "paths"},   # a retriever over stored vectors (decision 01)
         "feasibility": {"domain", "concepts"},
         "relevance": {"domain", "concepts"},
-        "uncertainty": {"domain"},
+        "uncertainty": {"domain", "wording"},
         "ranking": {"domain", "paths"},
         "explanation": {"domain", "concepts"},
         "decision_support": {"domain", "concepts"},

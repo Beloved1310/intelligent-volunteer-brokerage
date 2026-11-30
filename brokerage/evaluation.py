@@ -5,15 +5,16 @@ from the expectation), and pass or fail. The claims themselves are checked by cl
 from __future__ import annotations
 
 import json
+import re
 from typing import Any, Dict, List
 
 from .catalogue import load_catalogue, parse_opportunity
 from .claims import check_step, recommendation_for
 from .concepts import label
-from .domain import FEASIBILITY_LABELS, MATCH_LABELS, PASS
+from .domain import FEASIBILITY_LABELS, FIT_LABELS, MATCH_LABELS, NEEDS_CHECKING, PASS, STATUS_LABELS
 from .paths import DATA
 from .simulation import Step, run_scenario
-from .views import present
+from .views import CHECK_NAMES, present
 
 DEFAULT_TESTS = DATA / "evaluation_tests.json"
 
@@ -70,6 +71,93 @@ def actual_behaviour(step: Step, focus: List[str]) -> List[str]:
     return out
 
 
+# Claims about one role that read better as one line: what it says, never says, and check results.
+_GROUPS = (
+    (re.compile(r'^(.*): never says "(.*)"$'), lambda role, xs: f"{role}: never says " + ", ".join(f'"{x}"' for x in xs)),
+    (re.compile(r'^(.*): says "(.*)"$'), lambda role, xs: f"{role}: says " + ", ".join(f'"{x}"' for x in xs)),
+)
+_CHECK = re.compile(r"^(.*): (\w+) check is (\w+)$")
+
+
+def _and(xs: List[str]) -> str:
+    return xs[0] if len(xs) == 1 else ", ".join(xs[:-1]) + " and " + xs[-1]
+
+
+def readable_checks(claims: List[Dict[str, Any]], titles: Dict[str, str]) -> List[Dict[str, Any]]:
+    """Each claim in plain words, for the page: role titles instead of ids, labels instead of codes,
+    and runs of similar claims about one role (says, never says, check results) merged into one line."""
+    out: List[Dict[str, Any]] = []
+    for c in claims:
+        text = c["claim"]
+        for i, t in sorted(titles.items(), key=lambda kv: -len(kv[0])):
+            text = text.replace(i, t)
+        for code, words in MATCH_LABELS.items():
+            text = text.replace(f"is {code}", f"is {words.lower()}")
+        text = (text.replace(f"feasibility is {NEEDS_CHECKING}", STATUS_LABELS[NEEDS_CHECKING].lower())
+                .replace("feasibility is confirmed", "is confirmed")
+                .replace(" -> ", " → ").replace("ranked first: None", "nothing ranked first")
+                .replace(" check is fail", " check fails").replace(" check is pass", " check passes"))
+        key, item, render = None, None, None
+        for n, (pattern, fmt) in enumerate(_GROUPS):
+            m = pattern.match(text)
+            if m:
+                key, item, render = (n, m.group(1)), m.group(2), (lambda xs, r=m.group(1), f=fmt: f(r, xs))
+                break
+        m = _CHECK.match(text)
+        if m:
+            role, value = m.group(1), m.group(3)
+            key, item = ("check", role, value), m.group(2)
+            render = lambda xs, r=role, v=value: f"{r}: {_and(xs)} {'check is' if len(xs) == 1 else 'checks are'} {v}"
+        if key and out and out[-1].get("key") == key:
+            out[-1]["items"].append(item)
+            out[-1]["ok"] = out[-1]["ok"] and c["ok"]
+            out[-1]["text"] = out[-1]["render"](out[-1]["items"])
+            continue
+        out.append({"text": text, "ok": c["ok"], "key": key, "items": [item], "render": render})
+    return [{"text": x["text"], "ok": x["ok"]} for x in out]
+
+
+def output_view(step: Step, focus: List[str]) -> Dict[str, Any]:
+    """The same facts as actual_behaviour, as fields the page can lay out: one entry per role in
+    focus, the roles recommended, and what changed or why nothing was offered."""
+    r = step.result
+    roles = []
+    for i in focus:
+        e = r.by_id(i)
+        if not e.candidate:
+            roles.append({"title": e.opportunity.title, "proposed": False, "why_not": e.retrieval.reason})
+            continue
+        rec = recommendation_for(step, i)
+        placed = (f"Recommended #{e.rank}" if e.rank and e.rank <= len(r.recommendations)
+                  else f"Viable, ranked #{e.rank}" if e.rank else "Not recommended")
+        roles.append({
+            "title": e.opportunity.title, "proposed": True,
+            "links": [{"said": b.volunteer_said, "listing": b.listing_says, "meaning": label(b.concept)}
+                      for b in e.bridges.values()],
+            "fit": FIT_LABELS[e.relevance.level], "status": STATUS_LABELS[e.feasibility.status],
+            "checks": [{"name": CHECK_NAMES.get(c.name, c.name), "status": c.status, "detail": c.detail}
+                       for c in e.checks if c.name != "exclusions" or c.status != PASS],
+            "placed": placed,
+            "conflicts": [f"Wants {label(c.preferred)}; the role involves {label(c.found)} (\"{c.listing_says}\")"
+                          for c in e.conflicts],
+            "confirm": list(rec.brief.confirm_before_referral) if rec else [],
+        })
+    titles = {e.opportunity.id: e.opportunity.title for e in r.evaluations}
+    change = None
+    if step.changes:
+        ch = step.changes
+        change = {"fields": list(ch["fields_changed"]),
+                  "left": [titles[i] for i in ch["recommendations"]["left"]],
+                  "entered": [titles[i] for i in ch["recommendations"]["entered"]],
+                  "flips": [{"title": role["title"], "check": CHECK_NAMES.get(f["check"], f["check"]),
+                             "before": f["before"], "after": f["after"]}
+                            for role in ch["roles"] for f in role["checks_flipped"]]}
+    nr = None if r.recommendations else present(r, "volunteer")["no_result"]
+    return {"roles": roles, "recommended": [x.evaluation.opportunity.title for x in r.recommendations],
+            "change": change,
+            "no_result": {"message": nr["message"], "reasons": nr["why"]} if nr else None}
+
+
 def run_test(test: Dict[str, Any], catalogue=None) -> Dict[str, Any]:
     cat = list(catalogue if catalogue is not None else load_catalogue())
     cat += [parse_opportunity(d) for d in test.get("extra_opportunities", [])]
@@ -84,9 +172,12 @@ def run_test(test: Dict[str, Any], catalogue=None) -> Dict[str, Any]:
     reason = (f"All {len(claims)} claims held: " + "; ".join(c["claim"] for c in claims) + "."
               if passed else
               "Failed: " + "; ".join(f"{c['claim']} (got {c['actual']})" for c in failed) + ".")
+    titles = {o.id: o.title for o in cat}
     return {"id": test["id"], "number": test["number"], "title": test["title"],
+            "checks": test["checks"], "checked": readable_checks(claims, titles),
             "input": test["input"], "expected": test["expected"],
             "actual": actual_behaviour(last, test.get("focus", [])) if last else [],
+            "output": output_view(last, test.get("focus", [])) if last else None,
             "result": "PASS" if passed else "FAIL", "reason": reason, "claims": claims,
             "steps": [{k: v for k, v in st.items() if k != "expect"} for st in test["steps"]],
             "extra_opportunities": test.get("extra_opportunities", []),

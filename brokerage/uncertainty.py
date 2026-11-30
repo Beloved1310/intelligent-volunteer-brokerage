@@ -6,6 +6,7 @@ from typing import List
 from .domain import (ASSUMPTION, CORRECTED, CREDENTIAL_PREFIX, DERIVED, INFERRED, MISSING_FACT, PASS,
                      SIDE_LISTING as LISTING, SIDE_VOLUNTEER as VOLUNTEER, ConstraintCheck,
                      Feasibility, Opportunity, Uncertainty, VolunteerNeeds, is_requirement_field)
+from .wording import FIELD_LABELS, value_text
 
 
 def _who_resolves(c: ConstraintCheck, vol: VolunteerNeeds) -> str:
@@ -29,14 +30,14 @@ def assess_uncertainty(opp: Opportunity, feas: Feasibility, vol: VolunteerNeeds)
                 how = (f"inferred from \"{f.evidence[0].quote}\"" if f.source == INFERRED
                        else "set in the scenario controls")
                 out.append(Uncertainty(ASSUMPTION, u, VOLUNTEER,
-                                       f"Volunteer side: '{u}' = {f.value} was {how}, not stated.",
+                                       f"Volunteer: {FIELD_LABELS.get(u, u).lower()} ({value_text(u, f.value)}) "
+                                       f"was {how}, not said.",
                                        "Confirm with the volunteer.", False))
         for name in c.opp_uses:
             a = opp.attr(name)
             if a.provenance == DERIVED and name not in seen_attrs:
                 seen_attrs.add(name)
                 out.append(Uncertainty(ASSUMPTION, name, LISTING,
-                                       f"Listing side: '{name}' = {a.value} is derived, not stated "
-                                       f"in the record. {a.note}",
+                                       f"Listing: {a.note or f'{name} is assumed, not stated.'}",
                                        "Confirm with the provider if it matters.", False))
     return out

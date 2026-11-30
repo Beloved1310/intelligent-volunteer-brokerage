@@ -63,7 +63,7 @@
     "missed": "Wording the rules don't know. It is listed as not understood, and the fact becomes a check, never a pass.",
     "misread": "Wording the rules know only in part. Nothing flags it, so a person should read what was heard."
   },
-  "policy_tradeoff": "\"Confirmed first\" puts a role with nothing left to check above a closer match that still needs one, even when the confirmed role goes against a stated preference. \"Fit first\" does the opposite. This is a judgement call, not a right answer, and you may reasonably disagree: the other order is shown so you can compare.",
+  "policy_tradeoff": "\"Confirmed first\" is the default because a role with nothing left to check can be referred now. \"Fit first\" puts the closest match first, even if it still needs a check.",
   "design_decisions": [
     {
       "id": "hard_vs_preferences",
@@ -119,7 +119,7 @@
       "title": "Small vocabulary",
       "detail": "It only links the phrases it knows. Other wording is shown as \"not understood\".",
       "fact": "{concepts} concepts, {phrases} phrases, {conflict_rules} conflict rule",
-      "next": "Test whether AI can suggest phrases for a person to review. Keep the eligibility checks rule-based."
+      "next": "This is the known weak spot. The AI comparison shows a model would find more, and the first release would add it as a suggester for coordinators only. The rules would still decide."
     },
     {
       "id": "manual_policy",
@@ -147,7 +147,7 @@
       "title": "Not connected",
       "detail": "No live data, sign-in or saved information. The demo shows all views in one app.",
       "fact": "Catalogue source: {catalogue_source} (a local file)",
-      "next": "Connect to TeamKinetic data and give each view its own sign-in. The model is ready for a knowledge graph, and for publishing roles as open data in OpenActive, the standard the ODI stewards."
+      "next": "Connect to TeamKinetic data and give each view its own sign-in. The data model could also feed a knowledge graph or open data in OpenActive."
     },
     {
       "id": "no_effectiveness",

@@ -222,7 +222,7 @@ class FR3_OpportunityLayers(unittest.TestCase):
 
     def test_derived_attribute_surfaces_as_assumption(self):
         a = broker(interpret(CASE_A), CATALOGUE).by_id("digital_skills_facilitator")
-        self.assertTrue(any("Listing side: 'mode'" in s for s in a.assumptions))
+        self.assertTrue(any(s.startswith("Listing:") and "in person is assumed" in s for s in a.assumptions))
 
 
 class FR4_Retrieval(unittest.TestCase):

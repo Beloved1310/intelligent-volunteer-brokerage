@@ -4,10 +4,7 @@ import { pageMetadata } from "@/lib/routes";
 
 export const metadata = pageMetadata("/match");
 
+// The journey brings its own step heading and Back/Next, so the frame adds neither.
 export default function Page() {
-  return (
-    <RoutePage title="From request to match" caption="Each button shows the next step, worked out from the same request.">
-      <MatchJourney />
-    </RoutePage>
-  );
+  return <RoutePage bare><MatchJourney /></RoutePage>;
 }

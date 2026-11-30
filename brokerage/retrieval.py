@@ -39,11 +39,10 @@ class ConceptRetriever:
                 reason = "The volunteer has not yet said what kind of activity they would like."
             elif how_only:
                 reason = (f"Not put forward: it matches only how the volunteer wants to help "
-                          f"({', '.join(label(c) for c in how_only)}), not the work they asked for.")
+                          f"({', '.join(label(c) for c in how_only)}), not what.")
             else:
                 about = ", ".join(label(c) for c in concepts) or "nothing the concept map recognises"
-                reason = (f"Not put forward: the role is about {about}, which the volunteer did "
-                          f"not ask for.")
+                reason = f"Not put forward: the role is about {about}. The volunteer did not ask for it."
             out.append(Retrieval(opp, concepts, shared, bool(shared), reason, self.name))
         return out
 

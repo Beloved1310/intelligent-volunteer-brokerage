@@ -8,7 +8,7 @@ Should a confirmed but weaker fit rank above a stronger fit that still needs che
 
 - Ranking is a **policy in data** (`data/ranking_policy.json`). It orders fit and feasibility bands, then applies the same tie-breaks. The file is validated and rejects unknown criteria.
 - Two policies: **Confirmed first** (the default; safer for referral) and **Fit first**.
-- The app shows the other policy's order beside the current one. Both use the same checks, and the trade-off is labelled as a judgement call.
+- The app shows the other policy's order beside the current one. Both use the same checks. The page states why Confirmed first is the default: a fully confirmed role can be referred now.
 - Fit scores always include a breakdown, such as “0.67 = one-to-one support 1/1.5”.
 - The app recommends up to three roles. It does not pad the list.
 

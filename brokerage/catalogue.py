@@ -68,8 +68,7 @@ def _when_attributes(ww: str) -> Dict[str, Attribute]:
         attrs["mode"] = Attribute("in_person", RECORD, ww[in_person.start():in_person.end()])
     elif dist:
         attrs["mode"] = Attribute("in_person", DERIVED, ww[dist.start():dist.end()],
-                                  "The record gives a distance but does not say 'in person'; "
-                                  "in person is derived from the distance.")
+                                  "The record gives a distance, so in person is assumed.")
     else:
         attrs["mode"] = Attribute(None, NOT_RECORDED,
                                   note="The record does not say online or in person.")
@@ -96,8 +95,7 @@ def parse_opportunity(d: dict, cmap: Optional[ConceptMap] = None) -> Opportunity
     req = record.get("requirement", "").strip()
     if not req or req.lower() in ("none listed", "none"):
         attrs["requirements"] = Attribute((), RECORD, req,
-                                          "The record lists no requirement; this is not proof "
-                                          "that none exists.")
+                                          "No requirement listed. This is not proof there is none.")
     else:
         codes = tuple(terms.get(part.strip().lower(), UNRECOGNISED + part.strip())
                       for part in re.split(r";|\band\b", req) if part.strip())

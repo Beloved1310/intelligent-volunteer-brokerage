@@ -54,13 +54,13 @@ def why_considered(e: MatchEvaluation, vol: VolunteerNeeds) -> str:
                          f"description says \"{b.listing_says}\")")
     if not parts:
         return e.retrieval.reason
-    return "Considered because it offers " + " and ".join(parts) + ". The title alone was not used."
+    return "Considered because it offers " + " and ".join(parts) + "."
 
 
 def confirm_list(e: MatchEvaluation) -> List[str]:
     out = [u.confirm for u in e.uncertainties if u.blocks_referral and u.confirm]
-    out += [f"with the volunteer that {label(c.found)} is acceptable, since they asked for "
-            f"{label(c.preferred)}" for c in e.conflicts]
+    out += [f"with the volunteer that {label(c.found)} is OK (they prefer {label(c.preferred)})"
+            for c in e.conflicts]
     return out
 
 
@@ -77,8 +77,8 @@ def who_to_ask(e: MatchEvaluation) -> Dict[str, List[str]]:
     blocking = [u for u in e.uncertainties if u.blocks_referral and u.confirm]
     org = [_as_instruction(u.confirm, False) for u in blocking if u.side == SIDE_LISTING]
     vol = [_as_instruction(u.confirm, True) for u in blocking if u.side == SIDE_VOLUNTEER]
-    vol += [f"Ask whether they are flexible about {label(c.found)}: they asked for "
-            f"{label(c.preferred)}, which is a preference, not a requirement." for c in e.conflicts]
+    vol += [f"Ask if they are flexible about {label(c.found)}. They prefer {label(c.preferred)}, "
+            f"but it is not a must." for c in e.conflicts]
     worth = [u.detail for u in e.uncertainties if not u.blocks_referral]
     return {"organisation": org, "volunteer": vol, "worth_confirming": worth}
 

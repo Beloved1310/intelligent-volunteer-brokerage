@@ -38,7 +38,7 @@ export const NAV: RouteGroup[] = [
       { href: "/compare", label: "Compare with keyword search", needsRun: true },
       { href: "/inspect/layers", label: "Evidence sources", needsRun: true },
       { href: "/inspect/tests", label: "Tests", needsRun: false },
-      { href: "/inspect/models", label: "Model comparison", needsRun: false },
+      { href: "/inspect/models", label: "AI comparison", needsRun: false },
       { href: "/limits", label: "Limits", section: "limits", needsRun: false },
     ],
   },

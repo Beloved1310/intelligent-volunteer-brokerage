@@ -45,8 +45,8 @@ def headline(e: MatchEvaluation) -> str:
         first = e.unknowns[0]
         more = len(e.unknowns) - 1
         tail = f" ({more} more check{'s' if more > 1 else ''} below)" if more else ""
-        return (f"Relevant match (the listing says {support}), but {lower_first(first.detail)} "
-                f"Coordinator should {lower_first(first.action)}{tail}")
+        return (f"Relevant: the listing says {support}. But {lower_first(first.detail)} "
+                f"{first.action}{tail}")
     return MATCH_LABELS[e.match_level]
 
 

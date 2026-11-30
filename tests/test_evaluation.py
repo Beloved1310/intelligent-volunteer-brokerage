@@ -16,6 +16,76 @@ FIELDS = ("input", "expected", "actual", "result", "reason", "known_limitation",
           "potential_false_positive", "potential_false_negative", "next_research_question")
 
 
+class ReadableChecks(unittest.TestCase):
+    """The page shows each test as one sentence and a list of checks in plain words."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.report = run_tests()
+        cls.ids = {o.id for o in load_catalogue()} | {"tech_drop_in"}
+
+    def test_each_test_says_what_it_checks_in_one_sentence(self):
+        for t in self.report["tests"]:
+            self.assertTrue(t["checks"].endswith("."), t["title"])
+            self.assertEqual(t["checks"].count(". "), 0, t["title"])
+
+    def test_checks_name_roles_and_states_not_codes(self):
+        codes = list(self.ids) + ["relevant_but_", "feasible_but_", "needs_checking", "-> "]
+        for t in self.report["tests"]:
+            for c in t["checked"]:
+                for code in codes:
+                    self.assertNotIn(code, c["text"], t["title"])
+
+    def test_merging_never_hides_a_claim(self):
+        """Every claim is in some line, and a line holds only if all its claims held."""
+        test = copy.deepcopy(TESTS["evidence_integrity"])
+        # One more "never says" claim, which fails: the listing does say this.
+        test["steps"][-1]["expect"]["text_excludes"]["tech_drop_in"].append("does not record the distance")
+        r = run_test(test)
+        never = [c for c in r["checked"] if "never says" in c["text"]]
+        self.assertEqual(len(never), 1)                       # nine claims, one line
+        self.assertIn('"Monday"', never[0]["text"])
+        self.assertIn('"does not record the distance"', never[0]["text"])
+        self.assertFalse(never[0]["ok"])                      # the failing claim is not hidden by the merge
+        self.assertEqual(r["result"], "FAIL")
+
+
+class StructuredOutput(unittest.TestCase):
+    """The full output the page lays out is the same run as the text trace, as fields."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.by = {t["id"]: t for t in run_tests()["tests"]}
+
+    def test_a_role_carries_its_links_checks_and_placing(self):
+        role = self.by["semantic_wording"]["output"]["roles"][0]
+        self.assertEqual(role["title"], "Digital access buddy")
+        self.assertIn({"said": "technology", "listing": "get online", "meaning": "digital support"}, role["links"])
+        self.assertEqual({c["name"]: c["status"] for c in role["checks"]},
+                         {"Time": "unknown", "Mode": "unknown", "Distance": "pass", "Eligibility": "pass"})
+        self.assertEqual((role["status"], role["placed"]), ("Needs confirmation", "Recommended #1"))
+        self.assertTrue(role["confirm"])
+
+    def test_a_change_shows_the_check_that_flipped(self):
+        change = self.by["scenario_change"]["output"]["change"]
+        self.assertEqual(change["left"], ["Digital access buddy"])
+        self.assertIn({"title": "Digital access buddy", "check": "Mode", "before": "pass", "after": "fail"}, change["flips"])
+
+    def test_no_result_gives_a_reason_per_role(self):
+        out = self.by["no_viable_result"]["output"]
+        self.assertEqual(out["recommended"], [])
+        self.assertEqual(out["no_result"]["message"], "No suitable confirmed opportunity found.")
+        self.assertEqual(len(out["no_result"]["reasons"]), len(load_catalogue()))
+
+    def test_the_text_trace_and_the_fields_agree(self):
+        for t in self.by.values():
+            text = " ".join(t["actual"])
+            for role in t["output"]["roles"]:
+                self.assertIn(role["title"], text, t["title"])
+            for title in t["output"]["recommended"]:
+                self.assertIn(title, text, t["title"])
+
+
 class Panel(unittest.TestCase):
     def setUp(self):
         self.report = run_tests()

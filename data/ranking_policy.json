@@ -5,7 +5,7 @@
   "policies": {
     "confirmed_first": {
       "label": "Confirmed first",
-      "description": "A role the system can fully confirm outranks a stronger fit that still needs confirmation. Safer for referral.",
+      "description": "A fully confirmed role ranks above a closer fit that still needs a check. It can be referred now.",
       "band_order": [
         [
           "strong",
@@ -27,7 +27,7 @@
     },
     "fit_first": {
       "label": "Fit first",
-      "description": "A role that meets every preference outranks a confirmed partial fit, even if a coordinator must check something first.",
+      "description": "The closest fit ranks first, even if a coordinator must check something first.",
       "band_order": [
         [
           "strong",

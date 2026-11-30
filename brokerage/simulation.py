@@ -6,7 +6,7 @@ from typing import Any, Dict, List, Optional
 
 from .validation import clean_statement
 from .baseline import compare_with_brokerage
-from .story import transition_view
+from .story import coordinator_update, transition_view
 from .views import AUDIENCES, present
 from .corrections import apply_correction
 from .interpret import interpret
@@ -28,6 +28,7 @@ class Step:
     baseline: Dict[str, Any]
     transition: Optional[Dict[str, Any]] = None   # previous vs new recommendations, and why
     alternative: Optional[Dict[str, Any]] = None  # the same evaluations under the other policy
+    update: Optional[Dict[str, Any]] = None       # the change as the coordinator reads it
 
     def label(self, audience: str = "panel") -> str:
         d = self.detail
@@ -63,6 +64,8 @@ class Step:
             out["changes"] = volunteer_changes(self.changes, self.result)
             return out
         out["changes"] = self.changes
+        if audience == "coordinator":
+            out["update"] = self.update
         if audience == "panel":
             out.update({"action": self.action, "detail": self.detail, "baseline": self.baseline})
         return out
@@ -96,9 +99,8 @@ def policy_alternative(result: BrokerageResult) -> Dict[str, Any]:
     return {"current": {"policy": result.policy, "label": POLICIES[result.policy]["label"],
                         "description": POLICIES[result.policy]["description"], "order": current},
             "alternatives": others,
-            "note": "A ranking policy is a judgement call, not an objective truth, and a coordinator "
-                    "may reasonably prefer the other order. Relevance and feasibility are identical "
-                    "under every policy; only the order changes."}
+            "note": "Ranking is a design choice, not an objective truth. Both policies use the same "
+                    "checks; only the order changes."}
 
 
 def compare(before: BrokerageResult, after: BrokerageResult) -> Dict[str, Any]:
@@ -194,9 +196,11 @@ class Session:
                         cmap=self.cmap)
         changes = compare(self.current.result, result) if self.current else None
         transition = transition_view(self.current.result, result, changes) if changes else None
+        update = (coordinator_update(self.current.result, result, changes, action)
+                  if changes else None)
         step = Step(len(self.steps) + 1, action, detail, result, changes,
                     compare_with_brokerage(result, self.catalogue), transition,
-                    policy_alternative(result))
+                    policy_alternative(result), update)
         self.steps.append(step)
         return step
 

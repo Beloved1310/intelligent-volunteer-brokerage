@@ -170,6 +170,7 @@ class DecisionLogicFixes(unittest.TestCase):
         self.assertEqual(alt["current"]["order"][0], "Digital skills facilitator")
         self.assertEqual(alt["alternatives"]["fit_first"]["order"][0], "Form-filling volunteer")
         self.assertIn("not an objective truth", alt["note"])
+        self.assertNotIn("disagree", alt["note"])
 
 
 class SuppliedCases(unittest.TestCase):

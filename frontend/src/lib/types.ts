@@ -216,9 +216,19 @@ export interface CoordinatorRec {
   rank: number; title: string; fit: string; status: string; match_label: string; brief: CoordinatorBrief;
 }
 export interface NeedRow { field: string; label: string; text: string; kind: string; credential?: string }
+/** What changed since the previous step, in one line for the coordinator. Every sentence is the engine's. */
+export interface CoordinatorUpdate {
+  headline: string;
+  what_changed: string[];
+  /** Where each moved role stood before, by title ("was #1", "was ruled out"). */
+  was: Record<string, string>;
+}
+
 export interface CoordinatorStep {
   number: number; label: string; top: string[];
   policy_alternative: PolicyAlternative;
+  /** Null on the first step: nothing to compare with. */
+  update: CoordinatorUpdate | null;
   output: {
     policy: string;
     needs: { hard: NeedRow[]; preferences: { field: string; label: string }[] };
@@ -241,7 +251,29 @@ export interface Views {
 
 export interface Evaluation {
   disclaimer: string; passed: number; total: number; ok: boolean;
-  tests: { number: number; title: string; input: { volunteer: string }; expected: string; actual: string[]; result: string; reason: string }[];
+  tests: {
+    number: number; title: string; input: { volunteer: string }; expected: string; actual: string[]; result: string; reason: string;
+    /** What the test checks, in one sentence. */
+    checks: string;
+    /** Each claim the test makes, in plain words, and whether it held. */
+    checked: { text: string; ok: boolean }[];
+    /** What the system did, as fields: the roles in focus, what was recommended, what changed. */
+    output: TestOutput | null;
+  }[];
+}
+
+export interface TestRole {
+  title: string; proposed: boolean; why_not?: string;
+  links?: { said: string; listing: string; meaning: string }[];
+  fit?: string; status?: string; placed?: string;
+  checks?: { name: string; status: string; detail: string }[];
+  conflicts?: string[]; confirm?: string[];
+}
+export interface TestOutput {
+  roles: TestRole[];
+  recommended: string[];
+  change: { fields: string[]; left: string[]; entered: string[]; flips: { title: string; check: string; before: string; after: string }[] } | null;
+  no_result: { message: string; reasons: string[] } | null;
 }
 
 // ---- /api/heldout: concept map versus a language model on held-out text (decision 01) ----------

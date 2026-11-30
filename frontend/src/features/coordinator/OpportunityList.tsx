@@ -2,8 +2,10 @@ import { Badge } from "@/components/ui/Badge";
 import { GROUPS, type Opportunity } from "./opportunities";
 
 /** Every opportunity, grouped as the engine sorted them. Choosing one shows it beside the list. */
-export function OpportunityList({ items, selected, onSelect }: {
+export function OpportunityList({ items, selected, onSelect, was = {} }: {
   items: Opportunity[]; selected?: string; onSelect: (title: string) => void;
+  /** Where each role stood before the latest change, by title. */
+  was?: Record<string, string>;
 }) {
   return (
     <nav className="review-list" aria-label="Opportunities">
@@ -20,6 +22,7 @@ export function OpportunityList({ items, selected, onSelect }: {
                     <span className="review-title">
                       {o.kind === "match" && <span className="rank" aria-hidden="true">{o.item.rank}</span>}
                       {o.title}
+                      {was[o.title] && <span className="was">{was[o.title]}</span>}
                     </span>
                     <Badge label={o.badge} />
                   </button>

@@ -12,6 +12,10 @@ interface BrokerState {
   /** The journey the current `views` were computed from. */
   steps: Action[];
   busy: boolean;
+  /** How long the last successful run took, end to end, in milliseconds; null before any run. */
+  lastRunMs: number | null;
+  /** When the last successful run finished (Date.now()), so a page can show what was just worked out. */
+  lastRunAt: number | null;
   error: string;
   /** Replace the journey with these steps and rerun. Resolves true if the engine answered. */
   run: (steps: Action[]) => Promise<boolean>;
@@ -36,6 +40,8 @@ export function BrokerProvider({ children }: { children: ReactNode }) {
   const [views, setViews] = useState<Views | null>(null);
   const [steps, setSteps] = useState<Action[]>([]);
   const [busy, setBusy] = useState(false);
+  const [lastRunMs, setLastRunMs] = useState<number | null>(null);
+  const [lastRunAt, setLastRunAt] = useState<number | null>(null);
   const [error, setError] = useState("");
   const [evaluation, setEvaluation] = useState<Evaluation | null>(null);
 
@@ -48,9 +54,12 @@ export function BrokerProvider({ children }: { children: ReactNode }) {
     const id = ++latestRequest.current;
     intended.current = next;
     setBusy(true);
+    const started = performance.now();
     try {
       const result = await runJourney(next, meta.default_policy);
       if (id !== latestRequest.current) return false;   // a newer request superseded this one
+      setLastRunMs(Math.round(performance.now() - started));
+      setLastRunAt(Date.now());
       confirmed.current = next;
       setViews(result);
       setSteps(next);
@@ -122,9 +131,9 @@ export function BrokerProvider({ children }: { children: ReactNode }) {
   // Nothing runs until the volunteer sends a request (decision 09): every result follows from an input.
 
   const value = useMemo<BrokerState>(() => ({
-    meta, views, steps, busy, error, run, push, undo, startOver, retry, clearError,
+    meta, views, steps, busy, lastRunMs, lastRunAt, error, run, push, undo, startOver, retry, clearError,
     evaluation, loadEvaluation,
-  }), [meta, views, steps, busy, error, run, push, undo, startOver, retry, clearError, evaluation, loadEvaluation]);
+  }), [meta, views, steps, busy, lastRunMs, lastRunAt, error, run, push, undo, startOver, retry, clearError, evaluation, loadEvaluation]);
 
   return <BrokerContext.Provider value={value}>{children}</BrokerContext.Provider>;
 }
