@@ -21,4 +21,4 @@ Reviewers need to know why results change. A scripted “after” screen would n
 
 ## In the code
 
-`brokerage/simulation.py` (`Session`, `compare`), `brokerage/story.py` (transition), `frontend/src/state/BrokerProvider.tsx`, `frontend/src/features/journey/MatchJourney.tsx`.
+`brokerage/simulation.py` (`Session`, `compare`), `brokerage/changes.py` (`transition_view`), `frontend/src/state/BrokerProvider.tsx`, `frontend/src/features/journey/MatchJourney.tsx`.

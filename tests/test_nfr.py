@@ -200,19 +200,26 @@ class NFR5_SeparationOfConcerns(unittest.TestCase):
         "explanation": {"domain", "concepts"},
         "decision_support": {"domain", "concepts"},
         "wording": {"domain"},
-        "story": {"domain", "concepts", "ranking", "decision_support", "wording"},
-        "views": {"domain", "concepts", "ranking", "decision_support", "story", "wording"},
+        # What each audience reads, one concern per module; views only assembles them.
+        "heard": {"domain", "concepts", "wording"},          # what the broker heard and understood
+        "story": {"domain", "concepts"},                     # how roles were found, checked, recommended
+        "changes": {"domain", "concepts", "ranking", "story", "wording"},   # what changed between steps
+        "rephrasing": {"domain", "concepts", "wording"},     # one case in other words (decision 01)
+        "inspection": {"domain", "concepts", "decision_support", "heard", "ranking", "wording"},  # the panel
+        "views": {"domain", "concepts", "decision_support", "heard", "inspection", "rephrasing", "story",
+                  "wording"},
         "baseline": {"domain", "concepts"},
         "pipeline": {"domain", "concepts", "catalogue", "retrieval", "feasibility", "relevance",
                      "uncertainty", "ranking", "explanation", "decision_support"},
         "simulation": {"domain", "concepts", "catalogue", "interpret", "corrections", "retrieval",
-                       "pipeline", "ranking", "views", "story", "baseline", "validation"},
-        "claims": {"domain", "concepts", "paths", "simulation", "views"},
+                       "pipeline", "ranking", "views", "changes", "baseline", "validation"},
+        "claims": {"domain", "concepts", "paths", "simulation", "story", "views"},
         "heldout": {"domain", "concepts", "paths", "catalogue", "interpret", "pipeline", "retrieval",
                     "embeddings"},   # concept map vs model on held-out text (decision 01)
         "evaluation": {"domain", "concepts", "catalogue", "paths", "simulation", "views", "claims"},
         "service": {"domain", "paths", "concepts", "catalogue", "cases", "ranking", "simulation",
-                    "views", "claims", "evaluation", "heldout", "validation"},
+                    "views", "heard", "inspection", "rephrasing", "claims", "evaluation", "heldout",
+                    "validation"},
     }
 
     def test_relevance_feasibility_and_ranking_are_independent(self):

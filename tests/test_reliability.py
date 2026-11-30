@@ -14,7 +14,7 @@ from brokerage.domain import CREDENTIAL_STATUSES
 from brokerage.corrections import apply_correction
 from brokerage.pipeline import broker, ranking_under
 from brokerage.simulation import ACTIONS, run_scenario
-from brokerage.story import HEARD_NO_CHANGE, HEARD_NOTHING
+from brokerage.heard import HEARD_NO_CHANGE, HEARD_NOTHING
 from brokerage.validation import EMPTY, MAX_STATEMENT_CHARS, NO_WORDS, NOT_TEXT, clean_statement, too_long
 from fixtures import CASE_A, CASE_B, LocalServer
 

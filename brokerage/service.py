@@ -15,8 +15,10 @@ from .paths import DATA
 from .ranking import DEFAULT_POLICY, POLICIES, TIE_BREAK_ORDER, check_policy
 from .simulation import check_audience, run_scenario
 from .validation import MAX_STATEMENT_CHARS
-from .views import (AUDIENCES, AVAILABILITY_PRESETS, DISTANCE_PRESETS, display_labels, opportunity_view,
-                    rephrasing_view)
+from .heard import AVAILABILITY_PRESETS, DISTANCE_PRESETS
+from .inspection import opportunity_view
+from .rephrasing import rephrasing_view
+from .views import AUDIENCES, display_labels
 
 SUPPLIED_CASES = ("A", "B")
 
