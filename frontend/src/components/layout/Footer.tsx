@@ -3,6 +3,8 @@ import { LogoMark } from "@/components/ui/LogoMark";
 import { useBroker } from "@/state/BrokerProvider";
 
 const REPOSITORY = "https://github.com/Beloved1310/intelligent-volunteer-brokerage";
+// The submitted prototype note, served from frontend/public.
+const NOTE = "/ktp-note-adefisayo-adejumo.pdf";
 
 /** The GitHub mark, drawn inline so the footer loads nothing extra. */
 function GitHubMark() {
@@ -28,6 +30,9 @@ export function Footer() {
           </div>
         </div>
         <div className="footer-actions">
+        <a className="footer-code" href={NOTE} download>
+          <span aria-hidden="true">↓</span> Download the note (PDF)
+        </a>
         <a className="footer-code" href={REPOSITORY} target="_blank" rel="noopener noreferrer">
           <GitHubMark /> View the code
         </a>

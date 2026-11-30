@@ -8,6 +8,8 @@ This prototype was built for the TeamKinetic and NTU KTP exercise. It uses ficti
 
 **Live demo:** [intelligent-volunteer-brokerage-fro.vercel.app](https://intelligent-volunteer-brokerage-fro.vercel.app/)
 
+**Prototype note (PDF):** [ktp-note-adefisayo-adejumo.pdf](frontend/public/ktp-note-adefisayo-adejumo.pdf), also downloadable from the footer of the live demo.
+
 ## Start here
 
 The brief asked for a small build. The part that answers it is the matching engine: about 400 lines of Python in four files, with no dependencies. Everything else (the web interface, deployment, API docs and tooling) exists so the demo runs from one link. It holds no matching rules and can be skipped.
