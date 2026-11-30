@@ -69,16 +69,14 @@ function Working() {
   );
 }
 
-/** The result of the run, in one short line: counts and time from the real run. The checklist just
- *  before it already said what was checked. */
+/** The result of the run, in one short line, from the real run. The checklist just before it
+ *  already said what was checked. */
 function RunProof() {
-  const { lastRunMs } = useBroker();
   const roles = useLatestStep().output.story.feasibility.length;
   const matched = useVolunteerStep().output.recommendations.length;
   return (
     <p className="run-proof" role="status">
       <span aria-hidden="true">✓</span> {plural(roles, "role")} checked · {matched === 1 ? "1 match" : `${matched} matches`}
-      {lastRunMs !== null && <> · {lastRunMs} ms</>}
     </p>
   );
 }

@@ -120,7 +120,7 @@ check("the cue goes once a request has been sent",
 await goTo("/match");
 await until("!!document.querySelector('.heard')");
 check("the journey page opens on step 2, what the broker heard", await evaluate("document.querySelectorAll('.stage').length === 1 && !!document.querySelector('#understood')"));
-check("it states the run's result: roles checked, matches and time", await evaluate("/\\d+ roles checked · \\d+ match(es)? · \\d+ ms/.test(document.querySelector('.run-proof')?.innerText ?? '')"));
+check("it states the run's result: roles checked and matches", await evaluate("/\\d+ roles checked · \\d+ match(es)?$/.test((document.querySelector('.run-proof')?.innerText ?? '').trim())"));
 
 // The volunteer's own page never offers "verified" (decision 08).
 // textContent, not innerText: the row labels are upper-cased by CSS.
