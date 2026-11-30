@@ -15,11 +15,19 @@ function toggle(order: string[], current: string[] | null, item: string): string
   return order.filter((x) => chosen.has(x));
 }
 
-function CheckboxRow({ options, chosen, onToggle }: { options: string[]; chosen: string[] | null; onToggle: (item: string) => void }) {
+interface CheckboxRowProps {
+  options: string[];
+  chosen: string[] | null;
+  onToggle: (item: string) => void;
+}
+
+function CheckboxRow({ options, chosen, onToggle }: CheckboxRowProps) {
   return (
     <div className="chips">
       {options.map((o) => (
-        <label key={o}><input type="checkbox" checked={!!chosen?.includes(o)} onChange={() => onToggle(o)} /> {o}</label>
+        <label key={o}>
+          <input type="checkbox" checked={!!chosen?.includes(o)} onChange={() => onToggle(o)} /> {o}
+        </label>
       ))}
     </div>
   );
@@ -39,7 +47,11 @@ export function AvailabilityControl({ raw }: { raw: Raw }) {
   );
 }
 
-const TRI_STATE: [string, boolean | null, string][] = [["yes", true, "yes"], ["no", false, "no"], ["", null, "not stated"]];
+const TRI_STATE: [string, boolean | null, string][] = [
+  ["yes", true, "yes"],
+  ["no", false, "no"],
+  ["", null, "not stated"],
+];
 
 function TriState({ id, value, disabled, onChange }: {
   id: string; value: boolean | null; disabled: boolean; onChange: (v: boolean | null) => void;
@@ -53,12 +65,23 @@ function TriState({ id, value, disabled, onChange }: {
   );
 }
 
-export function ModeControl({ raw }: { raw: Raw }) {
+/** Yes, no or not stated for one delivery mode. */
+function ModeSelect({ mode, label, raw }: { mode: "online" | "in_person"; label: string; raw: Raw }) {
   const { push, busy } = useBroker();
   return (
+    <label>
+      {label}{" "}
+      <TriState id={`ctl-${mode.replace("_", "-")}`} value={raw[mode]} disabled={busy}
+        onChange={(v) => void push(setMode(mode, v))} />
+    </label>
+  );
+}
+
+export function ModeControl({ raw }: { raw: Raw }) {
+  return (
     <div className="row">
-      <label>Online <TriState id="ctl-online" value={raw.online} disabled={busy} onChange={(v) => void push(setMode("online", v))} /></label>
-      <label>In person <TriState id="ctl-in-person" value={raw.in_person} disabled={busy} onChange={(v) => void push(setMode("in_person", v))} /></label>
+      <ModeSelect mode="online" label="Online" raw={raw} />
+      <ModeSelect mode="in_person" label="In person" raw={raw} />
     </div>
   );
 }

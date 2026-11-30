@@ -5,6 +5,7 @@ import type { TestOutput, TestRole } from "@/lib/types";
 import { Badge } from "@/components/ui/Badge";
 import { BulletList } from "@/components/ui/BulletList";
 import { STATUS_SYMBOL } from "@/lib/format";
+import { LabelledList } from "@/components/ui/LabelledList";
 
 function Role({ r }: { r: TestRole }) {
   if (!r.proposed) {
@@ -20,20 +21,26 @@ function Role({ r }: { r: TestRole }) {
       {!!r.links?.length && (
         <ul className="match-links" aria-label="Linked words">
           {r.links.map((l) => (
-            <li key={l.meaning} title={`Both mean ${l.meaning}`}>“{l.said}” <span className="hint">matches</span> “{l.listing}” <span className="hint">{l.meaning}</span></li>
+            <li key={l.meaning} title={`Both mean ${l.meaning}`}>
+              “{l.said}” <span className="hint">matches</span> “{l.listing}”{" "}
+              <span className="hint">{l.meaning}</span>
+            </li>
           ))}
         </ul>
       )}
       <ul className="facts" aria-label="Checks">
         {r.checks?.map((c) => (
           <li key={c.name} className={`fact-chip ${c.status}`} title={c.detail}>
-            <span aria-hidden="true">{STATUS_SYMBOL[c.status] ?? "•"}</span> {c.name}<span className="sr-only">: {c.detail}</span>
+            <span aria-hidden="true">{STATUS_SYMBOL[c.status] ?? "•"}</span> {c.name}
+            <span className="sr-only">: {c.detail}</span>
           </li>
         ))}
       </ul>
       {!!r.conflicts?.length && <BulletList items={r.conflicts} />}
       {!!r.confirm?.length && (
-        <div className="out-confirm"><p className="label">Before referral, confirm</p><BulletList items={r.confirm} /></div>
+        <div className="out-confirm">
+          <LabelledList label="Before referral, confirm" items={r.confirm} />
+        </div>
       )}
     </div>
   );
@@ -48,8 +55,14 @@ export function TestOutputView({ o }: { o: TestOutput }) {
           <p className="label">What changed</p>
           <ul className="plain-list">
             <li>Input changed: {o.change.fields.join(", ") || "nothing"}</li>
-            <li>Left the top three: {o.change.left.join(", ") || "none"}; joined: {o.change.entered.join(", ") || "none"}</li>
-            {o.change.flips.map((f) => <li key={f.title + f.check}>{f.title}: {f.check} {f.before.toUpperCase()} → {f.after.toUpperCase()}</li>)}
+            <li>
+              Left the top three: {o.change.left.join(", ") || "none"}; joined: {o.change.entered.join(", ") || "none"}
+            </li>
+            {o.change.flips.map((f) => (
+              <li key={f.title + f.check}>
+                {f.title}: {f.check} {f.before.toUpperCase()} → {f.after.toUpperCase()}
+              </li>
+            ))}
           </ul>
         </div>
       )}

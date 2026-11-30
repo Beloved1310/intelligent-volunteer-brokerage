@@ -23,10 +23,14 @@ export function PreferencesTable({ preferences }: { preferences: HeardPreference
             return (
               <HeardRowView key={p.concept} row={{ ...p, note: main ? p.note : p.note || "if possible" }} control={
                 <div className="row">
-                  <button className="btn small" disabled={busy} onClick={() => void push(reweightPreference(p.concept, main ? softer : 1))}>
+                  <button className="btn small" disabled={busy}
+                    onClick={() => void push(reweightPreference(p.concept, main ? softer : 1))}>
                     {main ? "Only if possible" : "Make it important"}
                   </button>
-                  <button className="btn small ghost" disabled={busy} onClick={() => void push(removePreference(p.concept))}>Remove</button>
+                  <button className="btn small ghost" disabled={busy}
+                    onClick={() => void push(removePreference(p.concept))}>
+                    Remove
+                  </button>
                 </div>
               } />
             );
@@ -38,7 +42,9 @@ export function PreferencesTable({ preferences }: { preferences: HeardPreference
           <select aria-label="Wish to add" value={chosen} disabled={busy} onChange={(e) => setToAdd(e.target.value)}>
             {addable.map(([k, label]) => <option key={k} value={k}>{label}</option>)}
           </select>
-          <button className="btn small" disabled={busy || !chosen} onClick={() => void push(addPreference(chosen))}>Add</button>
+          <button className="btn small" disabled={busy || !chosen} onClick={() => void push(addPreference(chosen))}>
+            Add
+          </button>
         </div>
       )}
     </>

@@ -13,7 +13,11 @@ export function AppShell({ children }: { children: ReactNode }) {
       <TopNav />
       <main id="content" className="page">
         <JourneyBar />
-        {error && <div className="error" role="alert">{error} <button className="link" onClick={clearError}>Dismiss</button></div>}
+        {error && (
+          <div className="error" role="alert">
+            {error} <button className="link" onClick={clearError}>Dismiss</button>
+          </div>
+        )}
         {children}
       </main>
       <Footer />

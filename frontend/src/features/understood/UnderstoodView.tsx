@@ -8,6 +8,7 @@ import { More } from "@/components/ui/More";
 import { useLatestStep, useMeta } from "@/state/BrokerProvider";
 import { PreferencesTable } from "./PreferencesTable";
 import { RequirementsTable } from "./RequirementsTable";
+import { LabelledList } from "@/components/ui/LabelledList";
 
 function AfterCorrection({ step }: { step: PanelStep }) {
   if (!CORRECTIONS.includes(step.action) || !step.transition) return null;
@@ -35,9 +36,13 @@ function CaseFileNote({ check }: { check: CaseCheck | null }) {
       {diffs.length ? (
         <>
           <BulletList items={diffs.map((d) =>
-            `${fieldName(d.field, concepts)}: read as ${describeValue(d.interpreted)}, case file says ${describeValue(d.case_file)}`)} />
+            `${fieldName(d.field, concepts)}: read as ${describeValue(d.interpreted)}, `
+              + `case file says ${describeValue(d.case_file)}`)} />
           {diffs.some((d) => d.field.startsWith(PREFERENCE)) &&
-            <p className="hint">&quot;Ideally&quot; and &quot;if possible&quot; are read as softer wishes; the case file weighs every wish fully.</p>}
+            <p className="hint">
+              &quot;Ideally&quot; and &quot;if possible&quot; are read as softer wishes;
+              the case file weighs every wish fully.
+            </p>}
         </>
       ) : <p>Every field agrees.</p>}
     </More>
@@ -58,7 +63,7 @@ export function UnderstoodView() {
         <Card title="Preferences" note="Affect ranking only"><PreferencesTable preferences={heard.preferences} /></Card>
         <Card title="Needs checking" note="Not yet confirmed">
           <BulletList items={unknown} empty="Nothing open." />
-          {heard.not_understood.length > 0 && <><p className="label">Not understood</p><BulletList items={heard.not_understood} /></>}
+          <LabelledList label="Not understood" items={heard.not_understood} />
         </Card>
       </div>
       <p className="hint">{meta.guide.understanding_limits}</p>

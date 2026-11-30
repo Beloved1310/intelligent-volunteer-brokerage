@@ -41,7 +41,9 @@ export function TestsView() {
                 <p className="label">What was checked</p>
                 <ul className="test-checks">
                   {x.checked.map((c) => (
-                    <li key={c.text} className={c.ok ? "held" : "broke"}><span aria-hidden="true">{c.ok ? "✓" : "✗"}</span> {c.text}</li>
+                    <li key={c.text} className={c.ok ? "held" : "broke"}>
+                      <span aria-hidden="true">{c.ok ? "✓" : "✗"}</span> {c.text}
+                    </li>
                   ))}
                 </ul>
                 {x.output && <More label="Full output"><TestOutputView o={x.output} /></More>}

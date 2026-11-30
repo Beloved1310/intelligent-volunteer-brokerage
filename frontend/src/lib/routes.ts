@@ -63,7 +63,8 @@ export function neighbours(path: string): { prev?: RouteDef; next?: RouteDef } {
   return i < 0 ? {} : { prev: TOUR[i - 1], next: TOUR[i + 1] };
 }
 
-/** The heading a page sits under: "Journey", "For coordinators" or "Behind the scenes"; the home page is the dashboard. */
+/** The heading a page sits under: "Journey", "For coordinators" or "Behind the scenes".
+ *  The home page is the dashboard. */
 export const groupFor = (path: string) =>
   normalise(path) === HOME.href ? HOME.label : NAV.find((g) => g.routes.some((r) => r.href === normalise(path)))?.title;
 

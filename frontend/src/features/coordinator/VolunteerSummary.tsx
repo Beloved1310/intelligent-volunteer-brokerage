@@ -13,7 +13,10 @@ export function VolunteerSummary({ needs }: { needs: Needs }) {
   return (
     <Card className="volunteer-summary">
       <details>
-        <summary><strong>Volunteer summary</strong><span>{needs.hard.length + (needs.preferences.length ? 1 : 0)} details · Show</span></summary>
+        <summary>
+          <strong>Volunteer summary</strong>
+          <span>{needs.hard.length + (needs.preferences.length ? 1 : 0)} details · Show</span>
+        </summary>
         <dl className="facts-list">
         {needs.hard.map((r) => (
           <div key={r.field}>

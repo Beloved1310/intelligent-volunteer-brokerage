@@ -2,17 +2,12 @@
 import Link from "next/link";
 import { useState, type FormEvent } from "react";
 import { describe } from "@/lib/actions";
-import type { PanelStep, RankedRow } from "@/lib/types";
-import { Badge } from "@/components/ui/Badge";
+import type { PanelStep } from "@/lib/types";
 import { BulletList } from "@/components/ui/BulletList";
 import { Card } from "@/components/ui/Card";
+import { RankedList } from "@/components/ui/RankedList";
 import { More } from "@/components/ui/More";
 import { useBroker, useJourney, useMeta } from "@/state/BrokerProvider";
-
-function Ranked({ rows }: { rows: RankedRow[] }) {
-  if (!rows.length) return <p className="muted">No matches.</p>;
-  return <ol className="ranked">{rows.map((r) => <li key={r.title}><strong>{r.title}</strong> <Badge label={r.status} /></li>)}</ol>;
-}
 
 function Transition({ step }: { step: PanelStep }) {
   const t = step.transition, story = step.output.story;
@@ -25,14 +20,16 @@ function Transition({ step }: { step: PanelStep }) {
   return (
     <>
       <div className="before-after">
-        <Card title="Before"><Ranked rows={t.previous} /></Card>
-        <Card title="After" className="after"><Ranked rows={t.now} /></Card>
+        <Card title="Before"><RankedList rows={t.previous} /></Card>
+        <Card title="After" className="after"><RankedList rows={t.now} /></Card>
       </div>
       <Card title="Why it changed"><BulletList items={t.why} /></Card>
       <More label="More details">
         <p className="label">Checks that flipped</p><BulletList items={flipped} />
         <p className="label">Still unknown</p><BulletList items={incomplete} empty="Nothing." />
-        <p className="hint">What to confirm, and who to ask, is under <Link href="/coordinator">For coordinators</Link>.</p>
+        <p className="hint">
+          What to confirm, and who to ask, is under <Link href="/coordinator">For coordinators</Link>.
+        </p>
       </More>
     </>
   );
@@ -63,7 +60,8 @@ function ChangeForm() {
   return (
     <form onSubmit={submit}>
       <label className="label" htmlFor="change-statement">What has changed</label>
-      <textarea id="change-statement" rows={2} aria-describedby="change-help" maxLength={meta.vocabulary.max_statement_chars}
+      <textarea id="change-statement" rows={2} aria-describedby="change-help"
+        maxLength={meta.vocabulary.max_statement_chars}
         value={text} onChange={(e) => setText(e.target.value)} />
       <p id="change-help" className="field-help">Case B is filled in. Apply it as it is, or write your own change.</p>
       {problem && <p className="error inline" role="alert">{problem}</p>}

@@ -5,6 +5,7 @@ import { Badge } from "@/components/ui/Badge";
 import { Card } from "@/components/ui/Card";
 import { More } from "@/components/ui/More";
 import { useLatestStep, useMeta } from "@/state/BrokerProvider";
+import { ToggleLink } from "@/components/ui/ToggleLink";
 
 function Considered({ story }: { story: Story }) {
   return (
@@ -25,7 +26,10 @@ function Considered({ story }: { story: Story }) {
         ))}
       </ul>
       {story.not_considered.length > 0 && (
-        <p className="hint">Not considered, as they don't offer what was asked for: {story.not_considered.map((n) => n.title).join(", ")}</p>
+        <p className="hint">
+          Not considered, as they don't offer what was asked for:{" "}
+          {story.not_considered.map((n) => n.title).join(", ")}
+        </p>
       )}
     </Card>
   );
@@ -49,13 +53,28 @@ function Outcome({ story }: { story: Story }) {
             <div className="role-outcome-head"><strong>{r.title}</strong><Badge label={r.result} /></div>
             {r.problems.length
               ? r.problems.map((p) => (
-                  <p key={p.check} className={`role-outcome-why ${p.status}`}><span>{names[p.check] ?? p.check}:</span> {p.detail}</p>
+                  <p key={p.check} className={`role-outcome-why ${p.status}`}>
+                    <span>{names[p.check] ?? p.check}:</span> {p.detail}
+                  </p>
                 ))
               : <p className="role-outcome-why pass">Every check passed.</p>}
           </li>
         ))}
       </ul>
     </>
+  );
+}
+
+type CheckResult = Story["feasibility"][number]["checks"][CheckName];
+
+/** One check for one role: its result, and the reason when reasons are shown. */
+function CheckCell({ check, reasons }: { check?: CheckResult; reasons: boolean }) {
+  if (!check) return <td>–</td>;
+  return (
+    <td title={check.detail}>
+      <Badge label={check.shown} />
+      {reasons && <div className="hint">{check.detail}</div>}
+    </td>
   );
 }
 
@@ -72,17 +91,14 @@ function Checks({ story }: { story: Story }) {
             {story.feasibility.map((f) => (
               <tr key={f.title}>
                 <td><strong>{f.title}</strong><div><Badge label={f.fit} /></div></td>
-                {order.map((n) => {
-                  const c = f.checks[n];
-                  return <td key={n} title={c?.detail}>{c ? <><Badge label={c.shown} />{reasons && <div className="hint">{c.detail}</div>}</> : "–"}</td>;
-                })}
+                {order.map((n) => <CheckCell key={n} check={f.checks[n]} reasons={reasons} />)}
                 <td><Badge label={f.result} /></td>
               </tr>
             ))}
           </tbody>
         </table>
       </div>
-      <button type="button" className="link" aria-pressed={reasons} onClick={() => setReasons((r) => !r)}>{reasons ? "Hide reasons" : "Show reasons"}</button>
+      <ToggleLink on={reasons} onToggle={() => setReasons((r) => !r)} labels={["Show reasons", "Hide reasons"]} />
     </Card>
   );
 }

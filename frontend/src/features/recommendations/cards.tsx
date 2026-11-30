@@ -22,7 +22,8 @@ export function VolunteerCard({ r }: { r: VolunteerRec }) {
       <ul className="match-links" aria-label="Why it matches">
         {r.links.map((l) => (
           <li key={l.meaning} title={`Both mean ${l.meaning}`}>
-            {l.said ? <>“{l.said}”</> : <span className="hint">{l.meaning}</span>} <span className="hint">matches</span> “{l.listing}”
+            {l.said ? <>“{l.said}”</> : <span className="hint">{l.meaning}</span>}{" "}
+            <span className="hint">matches</span> “{l.listing}”
           </li>
         ))}
         {r.missing.length > 0 && <li className="match-missing">No {r.missing.join(" or ")}</li>}

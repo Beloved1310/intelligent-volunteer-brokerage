@@ -2,9 +2,16 @@ import type { IllustrationScene } from "@/lib/scenes";
 
 export type { IllustrationScene };
 
-export function CommunityIllustration({ scene, alt, className = "" }: { scene: IllustrationScene; alt: string; className?: string }) {
+interface CommunityIllustrationProps {
+  scene: IllustrationScene;
+  alt: string;
+  className?: string;
+}
+
+export function CommunityIllustration({ scene, alt, className = "" }: CommunityIllustrationProps) {
   return (
-    <svg className={`caricature-scene ${className}`} viewBox="0 0 720 460" role="img" aria-label={alt} xmlns="http://www.w3.org/2000/svg">
+    <svg className={`caricature-scene ${className}`} viewBox="0 0 720 460" role="img" aria-label={alt}
+      xmlns="http://www.w3.org/2000/svg">
       <defs>
         <linearGradient id="scene-paper" x1="0" y1="0" x2="720" y2="460" gradientUnits="userSpaceOnUse"><stop stopColor="#F4E7D6"/><stop offset="1" stopColor="#E3EEE6"/></linearGradient>
         <pattern id="scene-grain" width="34" height="34" patternUnits="userSpaceOnUse"><circle cx="5" cy="8" r="1" fill="#5B675D" opacity=".12"/><circle cx="25" cy="27" r="1.2" fill="#5B675D" opacity=".1"/></pattern>

@@ -11,6 +11,7 @@ import { ChangeView, changeStep } from "@/features/change/ChangeView";
 import { CheckedView } from "@/features/checked/CheckedView";
 import { RecommendationsView } from "@/features/recommendations/RecommendationsView";
 import { UnderstoodView } from "@/features/understood/UnderstoodView";
+import { Spinner } from "@/components/ui/Spinner";
 
 interface Step {
   /** Section id in data/demo_guide.json, for its number, title and caption. */
@@ -61,7 +62,9 @@ function Working() {
     <ol className="working" role="status" aria-label="The broker is working">
       {lines.map((line, i) => (
         <li key={line} className={i < done ? "done" : i === done ? "now" : "todo"}>
-          <span className="working-mark" aria-hidden="true">{i < done ? "✓" : i === done ? <span className="loading-spinner" /> : ""}</span>
+          <span className="working-mark" aria-hidden="true">
+            {i < done ? "✓" : i === done ? <Spinner /> : ""}
+          </span>
           {line}
         </li>
       ))}
@@ -76,7 +79,8 @@ function RunProof() {
   const matched = useVolunteerStep().output.recommendations.length;
   return (
     <p className="run-proof" role="status">
-      <span aria-hidden="true">✓</span> {plural(roles, "role")} checked · {matched === 1 ? "1 match" : `${matched} matches`}
+      <span aria-hidden="true">✓</span>{" "}
+      {plural(roles, "role")} checked · {matched === 1 ? "1 match" : `${matched} matches`}
     </p>
   );
 }
@@ -142,9 +146,17 @@ export function MatchJourney() {
       <nav className="stage-controls" aria-label="Journey steps">
         {active === 0
           ? <Link className="btn ghost" href="/input">Back: the request</Link>
-          : <button type="button" className="btn ghost" onClick={() => go(active - 1)} disabled={working}>Back: {titleOf(active - 1)}</button>}
+          : (
+            <button type="button" className="btn ghost" onClick={() => go(active - 1)} disabled={working}>
+              Back: {titleOf(active - 1)}
+            </button>
+          )}
         {active < STEPS.length - 1
-          ? <button type="button" className="btn primary" onClick={() => go(active + 1)} disabled={working}>Next: {STEPS[active + 1].next}</button>
+          ? (
+            <button type="button" className="btn primary" onClick={() => go(active + 1)} disabled={working}>
+              Next: {STEPS[active + 1].next}
+            </button>
+          )
           : <Link className="btn primary" href="/coordinator">Next: the coordinator&apos;s view</Link>}
       </nav>
     </section>

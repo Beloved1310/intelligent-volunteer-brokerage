@@ -29,13 +29,23 @@ export function LimitsView() {
     <div className="limit-themes">
       {guide.limit_themes.map((t, i) => (
         <section key={t.title} className="card limit-theme" aria-labelledby={`theme-${i}`}>
-          <h2 id={`theme-${i}`} className="limit-theme-title"><span className="limit-theme-number">{i + 1}</span>{t.title}</h2>
+          <h2 id={`theme-${i}`} className="limit-theme-title">
+            <span className="limit-theme-number">{i + 1}</span>{t.title}
+          </h2>
           <p className="limit-theme-summary">{t.summary}</p>
           <ul className="limit-list">
-            {t.limits.map((id) => byId.get(id)).filter((l): l is Limitation => !!l).map((l) => <Limit key={l.id} l={l} />)}
+            {t.limits.map((id) => byId.get(id))
+              .filter((l): l is Limitation => !!l)
+              .map((l) => <Limit key={l.id} l={l} />)}
           </ul>
-          {t.shows === "rephrasing" && <More label="See it on Case A: the same needs in other words"><RephrasingView /></More>}
-          {t.shows === "research_before_pilot" && <More label="What would prove it: questions to answer before a pilot"><BulletList items={guide.research_before_pilot} /></More>}
+          {t.shows === "rephrasing" && (
+            <More label="See it on Case A: the same needs in other words"><RephrasingView /></More>
+          )}
+          {t.shows === "research_before_pilot" && (
+            <More label="What would prove it: questions to answer before a pilot">
+              <BulletList items={guide.research_before_pilot} />
+            </More>
+          )}
         </section>
       ))}
     </div>

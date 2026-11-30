@@ -2,6 +2,7 @@
 import { Badge } from "@/components/ui/Badge";
 import { BulletList } from "@/components/ui/BulletList";
 import { Card } from "@/components/ui/Card";
+import { RankedList } from "@/components/ui/RankedList";
 import { useLatestStep } from "@/state/BrokerProvider";
 
 export function CompareView() {
@@ -20,7 +21,7 @@ export function CompareView() {
           </ol>
         </Card>
         <Card title="The broker" note="Matches meaning, then checks">
-          <ol className="ranked">{b.brokerage_results.map((r) => <li key={r.id}><strong>{r.title}</strong> <Badge label={r.status} /></li>)}</ol>
+          <RankedList rows={b.brokerage_results.map((r) => ({ key: r.id, title: r.title, status: r.status }))} />
         </Card>
       </div>
       <Card title="What the difference shows">

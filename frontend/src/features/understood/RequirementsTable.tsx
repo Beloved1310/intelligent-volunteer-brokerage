@@ -16,7 +16,9 @@ export function RequirementsTable({ heard }: { heard: Heard }) {
   return (
     <ul className="heard-list">
       {/* No bracketed note: "Needs checking" beside this says what is assumed or unsure. */}
-      {heard.requirements.map((r) => <HeardRowView key={r.id} row={{ ...r, note: "" }} control={CONTROLS[r.id]?.(heard.raw)} />)}
+      {heard.requirements.map((r) => (
+        <HeardRowView key={r.id} row={{ ...r, note: "" }} control={CONTROLS[r.id]?.(heard.raw)} />
+      ))}
     </ul>
   );
 }
