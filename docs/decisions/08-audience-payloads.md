@@ -8,7 +8,7 @@ Volunteers should not see internal concepts, weights or IDs. Coordinators should
 
 - The server creates separate **volunteer**, **coordinator** and **panel** payloads.
   - *Volunteer:* what the app understood, what is uncertain, up to three suggestions and next steps.
-  - *Coordinator:* interpreted needs, checks, follow-up questions and ruled-out roles, without the original statement.
+  - *Coordinator:* interpreted needs, checks, follow-up questions and ruled-out roles, without the original statement. After a change, an `update` gives one line saying what changed (about the volunteer, not to them) and tags each moved role with where it stood before ("was #1"). The list itself shows the new order and reasons, so they are not repeated.
   - *Panel:* all details, including the decision trace and evidence layers.
 - Each page reads its audience's payload. Only the coordinator page can verify a credential.
 - **Restricted organisational details** (venue, contact, internal notes) sit in a listing's optional `restricted` part, outside the record. No rule reads them, and only the coordinator payload carries them: never the volunteer's, the panel's, `/api/meta`, or an open-data feed.
@@ -24,4 +24,4 @@ Volunteers should not see internal concepts, weights or IDs. Coordinators should
 
 ## In the code
 
-`brokerage/views.py` (`present`), `brokerage/simulation.py` (`Step.to_dict`), `tests/test_nfr.py` (`NFR12_Privacy`, `NFR13_Usability`), `tests/test_listing_data.py` (`RestrictedDetailsReachCoordinatorsOnly`).
+`brokerage/views.py` (`present`), `brokerage/simulation.py` (`Step.to_dict`), `brokerage/story.py` (`coordinator_update`), `frontend/src/features/coordinator/ChangeNotice.tsx`, `tests/test_story.py` (`CoordinatorUpdate`), `tests/test_nfr.py` (`NFR12_Privacy`, `NFR13_Usability`), `tests/test_listing_data.py` (`RestrictedDetailsReachCoordinatorsOnly`).

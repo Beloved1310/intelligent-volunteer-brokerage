@@ -155,6 +155,35 @@ class CoordinatorMode(unittest.TestCase):
         self.assertEqual(youth["resolvable_credentials"], ["safeguarding_clearance"])
 
 
+class CoordinatorUpdate(unittest.TestCase):
+    """After a change, the coordinator is told in one line what changed (decision 08)."""
+
+    def setUp(self):
+        self.s, self.first = opening()
+        self.step = self.s.describe(CHANGE)
+        self.update = self.step.to_dict("coordinator")["update"]
+
+    def test_nothing_to_report_on_the_first_step(self):
+        self.assertIsNone(self.first.to_dict("coordinator")["update"])
+
+    def test_it_says_what_changed_about_the_volunteer_not_to_them(self):
+        self.assertEqual(self.update["headline"], "Updated request:")
+        self.assertTrue(self.update["what_changed"])
+        for sentence in self.update["what_changed"]:
+            self.assertFalse(sentence.startswith(("You ", "Your ")), sentence)
+
+    def test_moved_roles_say_where_they_were(self):
+        left = self.step.changes["recommendations"]["left"]
+        self.assertTrue(left)
+        for i in left:
+            self.assertIn(self.step.result.by_id(i).opportunity.title, self.update["was"])
+        self.assertEqual(set(self.update), {"headline", "what_changed", "was"})
+
+    def test_only_the_coordinator_gets_it(self):
+        for audience in ("volunteer", "panel"):
+            self.assertNotIn("update", self.step.to_dict(audience))
+
+
 class CompareWithSimpleSearch(unittest.TestCase):
     def test_two_lessons_from_the_same_data(self):
         s, first = opening()

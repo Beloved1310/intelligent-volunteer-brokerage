@@ -26,16 +26,16 @@ python evaluate.py
 
 ## Walkthrough
 
-Choose **Next** or select a page from the top navigation. Steps 2 to 5 are one page: each button reveals the next step.
+Choose **Next** or select a page from the top navigation. Steps 2 to 5 are one page, one step at a time: use **Next** and **Back** at the bottom.
 
 | Step | Page | What to say | What to show |
 |---|---|---|---|
 | – | Dashboard (home) | “This started with my own search for volunteering after moving to the UK. It is one person's starting point, not a claim about everyone.” | The principle box. |
 | 1 | Tell us | “Here is Case A in the volunteer's own words. Results come from this request.” | Show the statement and choose **Find matches**. Optionally show that **From request to match** is empty before the request. |
 | 2 | Heard | “The app separates must-haves, preferences and things it does not know yet.” | Show where values came from. Edit a value, then open **Compared with the case file**. The difference is how “ideally” is weighted. |
-| 3 | Checked | “Roles are found by activity, then checked against the volunteer's needs.” | Choose **Check the roles**. Point out that “one to one” and “individually” share a concept. Open **Show reasons**. |
-| 4 | Matches | “A preference conflict can lower a role's fit without ruling it out.” | Choose **Show the best matches**. Show a recommendation that still needs confirmation. |
-| 5 | Life changes | “The volunteer's circumstances changed, so the app reran the checks.” | Choose **What if their circumstances change?**, then **Apply this change**. Compare results and show the changed check. |
+| 3 | Checked | “Roles are found by activity, then checked against the volunteer's needs.” | Choose **Next: Check the roles**. Point out that “one to one” and “individually” share a concept. Open **Show reasons**. |
+| 4 | Matches | “A preference conflict can lower a role's fit without ruling it out.” | Choose **Next: Show the best matches**. Show a recommendation that still needs confirmation. |
+| 5 | Life changes | “The volunteer's circumstances changed, so the app reran the checks.” | Choose **Next: Try a change**, then **Apply this change**. Compare results and show the changed check. |
 | – | For coordinators (top bar) | “The coordinator sees the same run without the volunteer's original words. Each open question says who can answer it.” | Select **Form-filling volunteer** to see the distance check. Open a ruled-out role and **Ranking rule**. Show that only a coordinator can verify clearance. |
 | – | Limits (Behind the scenes) | “These are the limits of this demonstration and the questions to research before a pilot.” | The evidence figures and research questions. |
 

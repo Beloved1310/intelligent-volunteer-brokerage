@@ -8,8 +8,8 @@
 //   1. results pages wait until the volunteer sends a request (decision 09); the volunteer can't verify
 //      their own clearance (decision 08)
 //   2. the coordinator page lets them pick an opportunity, and only it can verify (decision 08)
-//   3. on the one journey page each button reveals the next step; applying Case B explains the change;
-//      Start over empties the journey
+//   3. the journey page shows one step at a time, with Back and Next, and says the result was just worked
+//      out; applying Case B explains the change; Start over empties the journey
 //   4. a failed run keeps the form in place and says why
 //   5. an unreachable broker offers Try again, which recovers
 // Needs Node 20+ and a local Chrome or Chromium.
@@ -79,12 +79,14 @@ check(`home page shows all ${phrases.length} required framing phrases`, missing.
 const tiles = await evaluate("[...document.querySelectorAll('.dashboard a')].map(a => a.getAttribute('href')).join(' ')");
 check("the dashboard links to each area", ["/input", "/coordinator", "/compare", "/limits"].every((h) => (tiles ?? "").split(" ").includes(h)), tiles);
 
+let sawWork = false;   // did the broker show its work before the result?
 /** Send the volunteer's request from the request page, as a person would, and wait for the result. */
 async function sendRequest() {
   await send("Page.navigate", { url: `${BASE}/input` });
   await until("!!document.querySelector('#statement')");
   await sleep(500);
   await evaluate("document.querySelector('form').requestSubmit()");
+  sawWork = sawWork || await until("!!document.querySelector('.working')", 5000);
   return until("location.pathname.startsWith('/match') && !!document.querySelector('.heard')");
 }
 /** Move to a page through the app's own links (opening a menu if needed). A full reload would
@@ -111,12 +113,14 @@ check("the Tests page says it ignores the request", await evaluate("!!document.q
 await send("Page.navigate", { url: `${BASE}/input` });
 check("the request page says results follow the request", await until("!!document.querySelector('.request-cue')"));
 check("sending the request produces results", (await sendRequest()) === true);
+check("the broker shows what it is doing before the result", sawWork);
 await goTo("/input");
 check("the cue goes once a request has been sent",
   await until("!!document.querySelector('#statement')") && await evaluate("!document.querySelector('.request-cue')"));
 await goTo("/match");
 await until("!!document.querySelector('.heard')");
-check("the journey page opens on the first step only", await evaluate("document.querySelectorAll('.stage').length === 1 && !!document.querySelector('#understood')"));
+check("the journey page opens on step 2, what the broker heard", await evaluate("document.querySelectorAll('.stage').length === 1 && !!document.querySelector('#understood')"));
+check("it says the result was worked out just now", await evaluate("/Worked out just now from these words: \\d+ roles checked/.test(document.querySelector('.run-proof')?.innerText ?? '')"));
 
 // The volunteer's own page never offers "verified" (decision 08).
 // textContent, not innerText: the row labels are upper-cased by CSS.
@@ -137,18 +141,20 @@ check("next steps are complete instructions", !!detail && /Confirm the venue is 
 await clickButton("Record as verified");
 check("a coordinator can verify the clearance", await until("document.querySelector('.facts-list').innerText.includes('verified') && ![...document.querySelectorAll('button')].some(b => b.innerText.includes('Record as verified'))"));
 
-// 3. One journey page: each button is the cause, and the step it reveals underneath is the effect (decision 09).
+// 3. One step at a time (decision 09): Next replaces the step, Back returns to the one before.
 await goTo("/match");
-await until("!!document.querySelector('#understood')");
-const reveals = [["Check the roles", "checked"], ["Show the best matches", "recommendations"],
-  ["What if their circumstances change?", "change"]];
-let order = true;
-for (const [label, id] of reveals) {
-  order = order && await evaluate(`!document.querySelector('#${id}')`) && await clickButton(label) &&
-    await until(`!!document.querySelector('#${id}')`);
+// The checklist of what the broker did stays up for a moment after each run; a person waits for it.
+await until("!!document.querySelector('#understood') && !document.querySelector('.working')");
+const steps = [["Next: Check the roles", "checked"], ["Next: Show the best matches", "recommendations"],
+  ["Next: Try a change", "change"]];
+let order = true, shown = "understood";
+for (const [label, id] of steps) {
+  order = order && await clickButton(label) && await until(`!!document.querySelector('#${id}') && !document.querySelector('#${shown}')`);
+  shown = id;
 }
-check("each button reveals the next step, in order", order);
-check("every step stays on the page", await evaluate("document.querySelectorAll('.stage').length === 4"));
+check("Next shows each step in turn, one at a time", order && await evaluate("document.querySelectorAll('.stage').length === 1"));
+check("Back returns to the step before", await clickButton("Back: Best matches") && await until("!!document.querySelector('#recommendations')")
+  && await clickButton("Next: Try a change") && await until("!!document.querySelector('#change')"));
 // Case B, applied after the request: before/after, and the coordinator's steps stay on their page.
 await until("[...document.querySelectorAll('button')].some(b => b.innerText.includes('Apply this change'))");
 check("the change box comes filled with Case B", await evaluate("/online/i.test(document.querySelector('#change-statement')?.value ?? '')"));
@@ -159,6 +165,7 @@ const changeText = await text();
 check("Digital access buddy explained as no longer possible", /Digital access buddy dropped out/.test(changeText));
 check("change page sends coordinators to their page", await evaluate("!!document.querySelector('main a[href=\"/coordinator\"]')") && !changeText.includes("next steps"));
 check("still-unknown list comes from the engine", /Form-filling volunteer: .*distance/i.test(changeText));
+
 
 // A different change: an empty box is stopped on the page; words the broker doesn't recognise are
 // accepted, change nothing, and say what it can read (brokerage/story.py, HEARD_NO_CHANGE).
@@ -174,6 +181,15 @@ await typeInto("#change-statement", "I like cheese.");
 await clickButton("Apply this change");
 check("an unrecognised change says so and changes nothing",
   await until("document.querySelector('main').innerText.includes(\"couldn't find a change we recognise\")"));
+
+// The coordinator sees that the request changed, not just a new shortlist (decision 08).
+await clickButton("Go back to before the change");
+await until("/online/i.test(document.querySelector('#change-statement')?.value ?? '')");
+await clickButton("Apply this change");
+await until("document.querySelector('main').innerText.includes('Why it changed')");
+await goTo("/coordinator");
+check("the coordinator sees what changed, in one line", await until("/^Updated request: The volunteer can no longer volunteer online\\.$/.test((document.querySelector('.change-notice')?.innerText ?? '').trim())"));
+check("moved roles say where they were", /was #1/.test(await evaluate("document.querySelector('.review-list').innerText")));
 
 // Start over empties the journey and returns to the request page.
 await clickButton("Start over");

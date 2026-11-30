@@ -190,6 +190,7 @@ fieldset.plain { border: 0; margin: 0; padding: 0; min-width: 0; }
 .callout.info { background: var(--brand-soft); border-color: color-mix(in srgb, var(--brand) 30%, transparent); }
 .callout.warn { background: var(--unk-bg); color: var(--ink); margin: 10px 0; }
 .callout.warn strong { color: var(--unk); }
+.review-title .was { margin-left: 8px; font-size: 0.8em; color: var(--muted); font-weight: normal; }
 .callout.bad { border-left: 4px solid var(--fail); }
 
 .more-detail { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); margin: 0 0 12px; }
@@ -322,7 +323,6 @@ tbody tr:last-child td { border-bottom: 0; }
 }
 
 /* ---- behind the scenes ------------------------------------------------------------- */
-.layers { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
 .layer { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-sm); padding: 12px 14px; font-size: 0.88rem; }
 @media (max-width: 980px) { .layers { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 560px) { .layers { grid-template-columns: minmax(0, 1fr); } }
@@ -433,7 +433,7 @@ q { color: var(--muted); font-style: italic; }
 .stage { scroll-margin-top: 84px; padding-top: 8px; }
 .stage + .stage { margin-top: 28px; border-top: 1px solid var(--line); padding-top: 24px; }
 .stage-head { display: grid; grid-template-columns: minmax(0, 1fr) 120px; gap: 18px; align-items: center; margin-bottom: 14px; }
-.stage-head h2 { margin: 4px 0 2px; font-size: 1.35rem; }
+.stage-head h1 { margin: 2px 0 4px; font-size: clamp(1.5rem, 3vw, 1.9rem); outline: none; }
 .stage-head .caption { margin: 0; color: var(--muted); }
 .stage-art { margin: 0; padding: 5px; border: 1px solid var(--line); border-radius: 14px; background: var(--surface); }
 .stage-art .caricature-scene { display: block; width: 100%; height: auto; aspect-ratio: 1.5; border-radius: 10px; }
@@ -449,3 +449,56 @@ q { color: var(--muted); font-style: italic; }
 .restricted dl { margin: 0; display: grid; gap: 6px; }
 .restricted dt { font-weight: 600; font-size: .9rem; }
 .restricted dd { margin: 0; color: var(--muted); font-size: .92rem; }
+
+/* Focused match journey */
+.stage { scroll-margin-top: 82px; outline: none; }
+.stage-progress { margin: 8px 0 18px; }
+.stage-progress-copy { display: flex; justify-content: space-between; gap: 12px; margin-bottom: 7px; color: var(--muted); font-size: .84rem; font-weight: 650; }
+.stage-progress-track { height: 5px; overflow: hidden; border-radius: 999px; background: var(--line); }
+.stage-progress-track span { display: block; height: 100%; border-radius: inherit; background: var(--brand); transition: width .25s ease; }
+.stage-controls { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 24px; padding-top: 16px; border-top: 1px solid var(--line); }
+.loading-spinner { width: 17px; height: 17px; border: 2px solid color-mix(in srgb, var(--brand) 28%, transparent); border-top-color: var(--brand); border-radius: 50%; animation: spin .7s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .loading-spinner { animation: none; border-top-color: var(--brand); } .stage-progress-track span { transition: none; } }
+
+/* Proof the result was worked out from these words, just now. */
+.run-proof { display: flex; align-items: center; gap: 8px; margin: 0 0 16px; padding: 9px 14px; border-radius: var(--radius-sm); background: var(--pass-bg); color: var(--pass); font-size: .9rem; font-weight: 600; }
+.run-proof.working { background: var(--brand-soft); color: var(--brand-strong); }
+.stage-controls .btn { min-width: 0; }
+@media (max-width: 560px) { .stage-controls { flex-direction: column-reverse; align-items: stretch; } .stage-controls .btn { justify-content: center; } }
+
+/* The broker at work: what it is doing, ticked off line by line. */
+.working { list-style: none; margin: 8px 0 20px; padding: 18px 20px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); display: grid; gap: 12px; }
+.working li { display: flex; align-items: center; gap: 12px; font-weight: 600; transition: color .2s ease, opacity .2s ease; }
+.working li.todo { opacity: .4; }
+.working li.done { color: var(--pass); }
+.working li.now { color: var(--brand-strong); }
+.working-mark { width: 20px; display: inline-flex; justify-content: center; }
+@media (prefers-reduced-motion: reduce) { .working li { transition: none; } }
+
+/* Behind the scenes, kept short: pairs of layers, and tests as one line each. */
+.layer-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; margin-top: 8px; }
+@media (max-width: 680px) { .layer-pair { grid-template-columns: minmax(0, 1fr); } }
+.tests-summary { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.test-list { list-style: none; padding: 0; margin: 12px 0 0; display: grid; gap: 8px; }
+.test-list details { border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--surface); }
+.test-list summary { display: flex; align-items: flex-start; gap: 12px; padding: 12px 16px; cursor: pointer; }
+.test-head { display: grid; gap: 2px; }
+.test-head span { color: var(--muted); font-size: .9rem; }
+.test-detail { padding: 0 16px 14px; }
+.test-detail .label:first-child { margin-top: 0; }
+.test-detail .quote { margin: 4px 0 10px; }
+.test-checks { list-style: none; padding: 0; margin: 4px 0 10px; display: grid; gap: 6px; }
+.test-checks li { font-size: .92rem; color: var(--ink); }
+.test-checks li.held span { color: var(--pass); font-weight: 700; }
+.test-checks li.broke span { color: var(--fail); font-weight: 700; }
+
+/* A test's full output: one block per role, then the result. */
+.out { display: grid; gap: 12px; }
+.out-role { padding: 12px 14px; border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--surface-2); }
+.out-role-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; margin-bottom: 8px; }
+.out-placed { margin-left: auto; font-size: .84rem; font-weight: 600; color: var(--muted); }
+.out-role .match-links .hint { margin-left: 4px; }
+.out-confirm .label { margin-top: 6px; }
+.out-block .label { margin-top: 0; }
+.out-recs { margin: 0; padding-left: 20px; }

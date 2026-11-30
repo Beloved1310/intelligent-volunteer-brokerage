@@ -9,7 +9,7 @@ from .domain import (BASIS_NOT_LISTED, BASIS_VERIFIED, CRED_CLAIMED, CRED_NOT_HE
                      FORMAT_ONLY_REL, NO_REL, PASS, PREFERENCE_PREFIX, AVOID_PREFIX, RELEVANT_UNCERTAIN, STATUS_LABELS, UNCONFIRMED_CREDENTIALS,
                      UNKNOWN, BrokerageResult, MatchEvaluation, Recommendation, VolunteerNeeds, format_miles)
 from .concepts import is_activity, label
-from .ranking import POLICIES
+from .ranking import MAX_RECOMMENDATIONS, POLICIES
 from .wording import FIELD_LABELS, availability_phrase, source_text, value_text
 
 STORY_CHECKS = ("availability", "mode", "distance", "eligibility")
@@ -208,28 +208,29 @@ def _feasibility_row(e: MatchEvaluation, show_exclusions: bool) -> Dict[str, Any
 
 # ---- the transition: previous vs new, and why ----------------------------------------
 
-def _change_sentence(field: str, before, after, policy_labels) -> str:
-    if field == "online":
-        return {False: "You can no longer volunteer online.", True: "You can now volunteer online.",
-                None: "Whether you can volunteer online is no longer known."}[after]
-    if field == "in_person":
-        return {False: "You can no longer volunteer in person.",
-                True: "You can now volunteer in person.",
-                None: "Whether you can volunteer in person is no longer known."}[after]
+def _change_sentence(field: str, before, after, policy_labels, you: bool = True) -> str:
+    """One changed fact as a sentence, to the volunteer ("You can…") or about them ("The volunteer can…")."""
+    sub, poss = ("You", "Your") if you else ("The volunteer", "The volunteer's")
+    if field in ("online", "in_person"):
+        how = "online" if field == "online" else "in person"
+        return {False: f"{sub} can no longer volunteer {how}.", True: f"{sub} can now volunteer {how}.",
+                None: f"Whether {'you' if you else 'the volunteer'} can volunteer {how} "
+                      f"is no longer known."}[after]
     if field == "max_distance_miles":
-        return (f"You can now travel up to {format_miles(after)}." if after is not None
-                else "Your travel limit is no longer known.")
+        return (f"{sub} can now travel up to {format_miles(after)}." if after is not None
+                else f"{poss} travel limit is no longer known.")
     if field in ("days", "periods"):
-        return f"Your {'days' if field == 'days' else 'times'} changed to {value_text(field, after)}."
+        return f"{poss} {'days' if field == 'days' else 'times'} changed to {value_text(field, after)}."
     if field.startswith(CREDENTIAL_PREFIX):
         name = label(field[len(CREDENTIAL_PREFIX):]).lower()
-        return (f"Your {name} has been verified by a coordinator." if after == CRED_VERIFIED
-                else f"Your {name} is now recorded as {str(after).replace('_', ' ')}.")
+        return (f"{poss} {name} has been verified by a coordinator." if after == CRED_VERIFIED
+                else f"{poss} {name} is now recorded as {str(after).replace('_', ' ')}.")
     if field.startswith(PREFERENCE_PREFIX):
         name = label(field[len(PREFERENCE_PREFIX):])
-        return f"You now asked for {name}." if after is not None else f"You no longer asked for {name}."
+        return (f"{sub} now asked for {name}." if after is not None
+                else f"{sub} no longer asked for {name}.")
     if field.startswith(AVOID_PREFIX):
-        return f"You have ruled out {label(field[len(AVOID_PREFIX):])}."
+        return f"{sub} {'have' if you else 'has'} ruled out {label(field[len(AVOID_PREFIX):])}."
     if field == "policy":
         return f"The coordinator switched the ranking policy to '{policy_labels.get(after, after)}'."
     return f"{field} changed."
@@ -291,6 +292,38 @@ def transition_view(before: BrokerageResult, after: BrokerageResult,
                    "changed.")
     return {"headline": "Your circumstances changed.", "what_changed": what,
             "previous": rows(before), "now": rows(after), "why": why}
+
+
+# One line for the coordinator when the request changes after a step (decision 08).
+UPDATE_HEADLINES = {"describe": "Updated request:", "correct": "Corrected:",
+                    "verify_credential": "Clearance recorded:", "set_availability": "Availability changed:",
+                    "set_policy": "Ranking changed:"}
+
+
+def _place(e) -> str:
+    """Where a role stood: its place on the shortlist, ruled out, or neither."""
+    if e.rank and e.rank <= MAX_RECOMMENDATIONS:
+        return f"#{e.rank}"
+    if e.failures:
+        return "ruled out"
+    return "possible" if e.rank else "not matched"
+
+
+def coordinator_update(before: BrokerageResult, after: BrokerageResult, changes: Dict[str, Any],
+                       action: str) -> Dict[str, Any]:
+    """The change in one line for the coordinator, about the volunteer rather than to them, and where
+    each moved role stood before. The list itself shows the new order and the reasons."""
+    policy_labels = {k: v["label"] for k, v in POLICIES.items()}
+    what = [_change_sentence(k, v["before"], v["after"], policy_labels, you=False)
+            for k, v in changes["fields_changed"].items()]
+    if changes.get("policy"):
+        what.append(_change_sentence("policy", None, changes["policy"]["after"], policy_labels))
+    was = {}
+    for role in changes["roles"]:
+        b, a = before.by_id(role["id"]), after.by_id(role["id"])
+        if _place(b) != _place(a):
+            was[a.opportunity.title] = f"was {_place(b)}"
+    return {"headline": UPDATE_HEADLINES.get(action, "Changed:"), "what_changed": what, "was": was}
 
 
 # ---- demonstration: live examples for each design decision ------------------------

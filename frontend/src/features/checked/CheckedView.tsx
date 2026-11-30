@@ -3,6 +3,7 @@ import { useState } from "react";
 import type { CheckName, Story } from "@/lib/types";
 import { Badge } from "@/components/ui/Badge";
 import { Card } from "@/components/ui/Card";
+import { More } from "@/components/ui/More";
 import { useLatestStep, useMeta } from "@/state/BrokerProvider";
 
 function Considered({ story }: { story: Story }) {
@@ -58,7 +59,13 @@ function Checks({ story }: { story: Story }) {
   );
 }
 
+/** The checks first: they decide what is possible. How the roles were found is one click away. */
 export function CheckedView() {
   const story = useLatestStep().output.story;
-  return <><Considered story={story} /><Checks story={story} /></>;
+  return (
+    <>
+      <Checks story={story} />
+      <More label="How these roles were found"><Considered story={story} /></More>
+    </>
+  );
 }

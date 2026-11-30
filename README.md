@@ -73,7 +73,7 @@ The top bar groups pages by audience. The server creates a separate payload for 
 
 The home page is the **dashboard**: why the prototype exists, then a link into each area.
 
-**Journey** follows the volunteer's request in five steps on two pages. Results appear only after the volunteer submits it (decision 09). Before then, the results page links back to the request. After it, one page shows each step under the button that revealed it.
+**Journey** follows the volunteer's request in five steps on two pages. Results appear only after the volunteer submits it (decision 09). Before then, the results page links back to the request. After it, one page shows one step at a time, with Back and Next, and says the result was worked out just now: how many roles were checked and how long it took.
 
 1. **What the volunteer wants to contribute:** the supplied Case A statement, which you can edit.
 2. **What the broker understood:** hard requirements, preferences and uncertain information, with the source of each value and controls to correct it. The volunteer can say whether they hold safeguarding clearance; only a coordinator can verify it.

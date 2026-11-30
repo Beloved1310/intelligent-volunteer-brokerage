@@ -36,7 +36,7 @@ export function StatementForm() {
           {!steps.length && <p className="field-help request-cue">Results appear once you send the request.</p>}
           {problem && <p className="error inline" role="alert">{problem}</p>}
           <div className="row">
-            <button type="submit" className="btn primary" disabled={busy}>{busy ? "Finding matches..." : "Find matches"}</button>
+            <button type="submit" className="btn primary" disabled={busy}>{busy ? <><span className="loading-spinner" aria-hidden="true" /> Finding matches…</> : "Find matches"}</button>
             {text !== meta.cases.A.statement && (
               <button type="button" className="btn ghost" disabled={busy} onClick={() => setText(meta.cases.A.statement)}>Reset to Case A</button>
             )}

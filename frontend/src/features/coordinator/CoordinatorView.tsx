@@ -5,6 +5,7 @@
 // groups it and remembers which one is open.
 import { useState } from "react";
 import { useCoordinatorStep, useMeta } from "@/state/BrokerProvider";
+import { ChangeNotice } from "./ChangeNotice";
 import { OpportunityDetail } from "./OpportunityDetail";
 import { OpportunityList } from "./OpportunityList";
 import { PolicyPanel } from "./PolicyPanel";
@@ -24,10 +25,11 @@ function Review() {
   const selected = items.find((o) => o.title === chosen) ?? items[0];
   return (
     <>
+      {step.update && <ChangeNotice update={step.update} />}
       <VolunteerSummary needs={step.output.needs} />
       {items.length ? (
         <div className="review-layout">
-          <OpportunityList items={items} selected={selected?.title} onSelect={setChosen} />
+          <OpportunityList items={items} selected={selected?.title} onSelect={setChosen} was={step.update?.was} />
           {selected && <OpportunityDetail o={selected} restricted={step.output.restricted[selected.title]} />}
         </div>
       ) : <p className="muted">No opportunities to review.</p>}
