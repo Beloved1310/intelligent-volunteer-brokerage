@@ -15,11 +15,11 @@ export function VolunteerCard({ r }: { r: VolunteerRec }) {
         <span className="badges"><Badge label={r.fit} /><Badge label={r.status} /></span>
       </div>
       <p className="match-kind">{r.kind}</p>
-      {/* The evidence as pairs: their words ↔ the listing's. The full sentences stay for screen readers. */}
+      {/* The evidence as pairs: their words, then the listing's. The full sentences stay for screen readers. */}
       <ul className="match-links" aria-label="Why it matches">
         {r.links.map((l) => (
           <li key={l.meaning} title={`Both mean ${l.meaning}`}>
-            {l.said ? <>“{l.said}”</> : <span className="hint">{l.meaning}</span>} <span aria-hidden="true">↔</span> “{l.listing}”
+            {l.said ? <>“{l.said}”</> : <span className="hint">{l.meaning}</span>} <span className="hint">matches</span> “{l.listing}”
           </li>
         ))}
         {r.missing.length > 0 && <li className="match-missing">No {r.missing.join(" or ")}</li>}

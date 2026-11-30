@@ -63,7 +63,7 @@ class StructuredOutput(unittest.TestCase):
         self.assertIn({"said": "technology", "listing": "get online", "meaning": "digital support"}, role["links"])
         self.assertEqual({c["name"]: c["status"] for c in role["checks"]},
                          {"Time": "unknown", "Mode": "unknown", "Distance": "pass", "Eligibility": "pass"})
-        self.assertEqual((role["status"], role["placed"]), ("Needs confirmation", "Recommended #1"))
+        self.assertEqual((role["status"], role["placed"]), ("Needs confirmation", "Recommended, ranked 1st"))
         self.assertTrue(role["confirm"])
 
     def test_a_change_shows_the_check_that_flipped(self):
@@ -108,7 +108,7 @@ class Panel(unittest.TestCase):
     def test_actual_is_written_from_output_not_from_expectation(self):
         by = {t["id"]: t for t in self.report["tests"]}
         t1 = " ".join(by["semantic_wording"]["actual"])
-        self.assertIn('"technology" ~ "get online"', t1)
+        self.assertIn('"technology" matches "get online"', t1)
         self.assertNotIn(by["semantic_wording"]["expected"], t1)
         t7 = " ".join(by["no_viable_result"]["actual"])
         self.assertIn("No suitable confirmed opportunity found.", t7)

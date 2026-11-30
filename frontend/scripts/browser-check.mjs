@@ -120,7 +120,7 @@ check("the cue goes once a request has been sent",
 await goTo("/match");
 await until("!!document.querySelector('.heard')");
 check("the journey page opens on step 2, what the broker heard", await evaluate("document.querySelectorAll('.stage').length === 1 && !!document.querySelector('#understood')"));
-check("it says the result was worked out just now", await evaluate("/Worked out just now from these words: \\d+ roles checked/.test(document.querySelector('.run-proof')?.innerText ?? '')"));
+check("it states the run's result: roles checked, matches and time", await evaluate("/\\d+ roles checked · \\d+ match(es)? · \\d+ ms/.test(document.querySelector('.run-proof')?.innerText ?? '')"));
 
 // The volunteer's own page never offers "verified" (decision 08).
 // textContent, not innerText: the row labels are upper-cased by CSS.
@@ -189,7 +189,7 @@ await clickButton("Apply this change");
 await until("document.querySelector('main').innerText.includes('Why it changed')");
 await goTo("/coordinator");
 check("the coordinator sees what changed, in one line", await until("/^Updated request: The volunteer can no longer volunteer online\\.$/.test((document.querySelector('.change-notice')?.innerText ?? '').trim())"));
-check("moved roles say where they were", /was #1/.test(await evaluate("document.querySelector('.review-list').innerText")));
+check("moved roles say where they were", /was 1st/.test(await evaluate("document.querySelector('.review-list').innerText")));
 
 // Start over empties the journey and returns to the request page.
 await clickButton("Start over");

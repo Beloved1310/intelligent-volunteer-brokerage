@@ -20,7 +20,7 @@ function Role({ r }: { r: TestRole }) {
       {!!r.links?.length && (
         <ul className="match-links" aria-label="Linked words">
           {r.links.map((l) => (
-            <li key={l.meaning} title={`Both mean ${l.meaning}`}>“{l.said}” <span aria-hidden="true">↔</span> “{l.listing}” <span className="hint">{l.meaning}</span></li>
+            <li key={l.meaning} title={`Both mean ${l.meaning}`}>“{l.said}” <span className="hint">matches</span> “{l.listing}” <span className="hint">{l.meaning}</span></li>
           ))}
         </ul>
       )}

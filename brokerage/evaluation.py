@@ -11,7 +11,7 @@ from typing import Any, Dict, List
 from .catalogue import load_catalogue, parse_opportunity
 from .claims import check_step, recommendation_for
 from .concepts import label
-from .domain import FEASIBILITY_LABELS, FIT_LABELS, MATCH_LABELS, NEEDS_CHECKING, PASS, STATUS_LABELS
+from .domain import ordinal, FEASIBILITY_LABELS, FIT_LABELS, MATCH_LABELS, NEEDS_CHECKING, PASS, STATUS_LABELS
 from .paths import DATA
 from .simulation import Step, run_scenario
 from .views import CHECK_NAMES, present
@@ -34,12 +34,12 @@ def actual_behaviour(step: Step, focus: List[str]) -> List[str]:
         if not e.candidate:
             out.append(f"{title}: not proposed by retrieval ({e.retrieval.reason})")
             continue
-        links = "; ".join(f"\"{b.volunteer_said}\" ~ \"{b.listing_says}\" ({label(b.concept)})"
+        links = "; ".join(f"\"{b.volunteer_said}\" matches \"{b.listing_says}\" ({label(b.concept)})"
                           for b in e.bridges.values())
         checks = ", ".join(f"{c.name} {c.status.upper()}" for c in e.checks if c.name != "exclusions"
                            or c.status != PASS)
-        placed = (f"recommended #{e.rank}" if e.rank and e.rank <= len(r.recommendations)
-                  else f"viable, ranked #{e.rank}" if e.rank else "not recommended")
+        placed = (f"recommended, ranked {ordinal(e.rank)}" if e.rank and e.rank <= len(r.recommendations)
+                  else f"viable, ranked {ordinal(e.rank)}" if e.rank else "not recommended")
         line = (f"{title}: proposed; linked {links or 'nothing'}; relevance {e.relevance.level}; "
                 f"checks: {checks}; {FEASIBILITY_LABELS[e.feasibility.status]}; "
                 f"{MATCH_LABELS[e.match_level].lower()}; {placed}.")
@@ -128,8 +128,8 @@ def output_view(step: Step, focus: List[str]) -> Dict[str, Any]:
             roles.append({"title": e.opportunity.title, "proposed": False, "why_not": e.retrieval.reason})
             continue
         rec = recommendation_for(step, i)
-        placed = (f"Recommended #{e.rank}" if e.rank and e.rank <= len(r.recommendations)
-                  else f"Viable, ranked #{e.rank}" if e.rank else "Not recommended")
+        placed = (f"Recommended, ranked {ordinal(e.rank)}" if e.rank and e.rank <= len(r.recommendations)
+                  else f"Ranked {ordinal(e.rank)}, below the top three" if e.rank else "Not recommended")
         roles.append({
             "title": e.opportunity.title, "proposed": True,
             "links": [{"said": b.volunteer_said, "listing": b.listing_says, "meaning": label(b.concept)}

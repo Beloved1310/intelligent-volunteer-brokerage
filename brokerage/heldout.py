@@ -17,7 +17,7 @@ from typing import Any, Dict, List, Set
 
 from .catalogue import JsonCatalogue
 from .concepts import label
-from .domain import INFEASIBLE, NOT_RELEVANT, MatchEvaluation
+from .domain import ordinal, INFEASIBLE, NOT_RELEVANT, MatchEvaluation
 from .embeddings import TOP_K, EmbeddingRetriever, StoredEmbeddings, listing_text
 from .interpret import interpret
 from .paths import DATA
@@ -85,12 +85,12 @@ def _load(name: str) -> Dict[str, Any]:
 
 def _outcome(e: MatchEvaluation, recommended: List[str]) -> Dict[str, str]:
     if e.opportunity.id in recommended:
-        return {"outcome": RECOMMENDED, "detail": f"#{e.rank}"}
+        return {"outcome": RECOMMENDED, "detail": f"Ranked {ordinal(e.rank)}"}
     if e.feasibility.status == INFEASIBLE:
         return {"outcome": FAILED_CHECK, "detail": e.failures[0].detail}
     if e.match_level == NOT_RELEVANT:
         return {"outcome": NO_EVIDENCE, "detail": e.retrieval.reason}
-    return {"outcome": RANKED_LOWER, "detail": f"#{e.rank}"}
+    return {"outcome": RANKED_LOWER, "detail": f"Ranked {ordinal(e.rank)}"}
 
 
 @lru_cache(maxsize=1)
@@ -140,7 +140,7 @@ def compare() -> Dict[str, Any]:
                         cause = _cause(e, s["text"])
                         t["causes"][cause] += 1
                 # The evidence the rules relied on: the concept-map links between the two texts.
-                evidence = [f"{label(b.concept)}: \"{b.volunteer_said}\" ~ \"{b.listing_says}\""
+                evidence = [f"{label(b.concept)}: \"{b.volunteer_said}\" matches \"{b.listing_says}\""
                             for b in e.bridges.values()]
                 items.append({"title": e.opportunity.title, "relevant": is_relevant, "evidence": evidence,
                               "why_wrong": CAUSE_TEXT[cause] if cause else "",

@@ -5,7 +5,7 @@ import re
 from typing import Dict, List
 
 from .concepts import label
-from .domain import (FIT_LABELS, MATCH_LABELS, NOT_RELEVANT, RELEVANT_INFEASIBLE,
+from .domain import (ordinal, FIT_LABELS, MATCH_LABELS, NOT_RELEVANT, RELEVANT_INFEASIBLE,
                      RELEVANT_UNCERTAIN, STATUS_LABELS, BrokerageResult,
                     Opportunity)
 
@@ -49,11 +49,11 @@ def compare_with_brokerage(result: BrokerageResult, catalogue: List[Opportunity]
         elif a.match_level == NOT_RELEVANT:
             verdict = "Not relevant: it offers none of the activities the volunteer asked for."
         elif a.rank in range(1, len(rec_ids) + 1):
-            verdict = f"Recommended #{a.rank} ({MATCH_LABELS[a.match_level].lower()})."
+            verdict = f"Recommended, ranked {ordinal(a.rank)} ({MATCH_LABELS[a.match_level].lower()})."
             if a.match_level == RELEVANT_UNCERTAIN:
                 verdict += " Needs confirmation: " + a.unknowns[0].detail
         else:
-            verdict = f"Viable but ranked #{a.rank}, below the top three."
+            verdict = f"Viable but ranked {ordinal(a.rank)}, below the top three."
         # Give the interface a ready-to-display label.
         short = "Not relevant" if a.match_level == NOT_RELEVANT else STATUS_LABELS[a.feasibility.status]
         rows.append({**k, "brokerage": verdict, "brokerage_label": short,
@@ -111,7 +111,7 @@ def lessons(result: BrokerageResult, rows: List[Dict], missed: List[Dict]) -> Di
                            f"{words}. It offers none of the activities the volunteer asked for.")
     for m in missed:
         kw_brok.append(f"Keyword search misses {m['title']}, which the brokerage ranks "
-                       f"#{m['rank']}. {m['why_keyword_missed_it']}")
+                       f"{ordinal(m['rank'])}. {m['why_keyword_missed_it']}")
     if rows and result.recommended and rows[0]["id"] != result.recommended[0].opportunity.id:
         top = result.recommended[0]
         kw_brok.append(f"Keyword search ranks {rows[0]['title']} first, for shared words. "
