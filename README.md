@@ -37,7 +37,7 @@ To try it without installing anything, open the [live demo](https://intelligent-
 - **Different wording is the known weak spot.** The hand-written phrase map finds about half the relevant roles on new text (49%). "Cooking and chatting over a cuppa" does not find Community café host, and "benefits paperwork online" does not find Form-filling volunteer; the app says it recognised nothing, rather than guessing. The AI comparison shows a sentence model would find more (57%). The first release would add it as a suggester for coordinators only, with the rules still deciding ([decision 01](docs/decisions/01-rules-not-ai.md)).
 - Its ranking policies and weights are design choices, not learned from real outcomes.
 - It does not connect to TeamKinetic, store user data, or authenticate volunteers and coordinators.
-- It has no knowledge graph or open-data feed. The data model could support both: the concept map could use SKOS, and roles could use the ODI's OpenActive format. OpenActive would need a volunteering extension. See [decision 12](docs/decisions/12-data-and-deployment.md).
+- It has no knowledge graph or open-data feed. The data model could support both: the concept map could use SKOS, and roles could be published in the ODI volunteering data standard. See [decision 12](docs/decisions/12-data-and-deployment.md).
 - It cannot make a referral decision. A coordinator must resolve unknown facts and decide what to do.
 
 [docs/NEXT-STEPS.md](docs/NEXT-STEPS.md) sets out what comes next: from prototype to a coordinator pilot, then from pilot to production.

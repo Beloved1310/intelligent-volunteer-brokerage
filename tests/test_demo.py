@@ -121,10 +121,10 @@ class Guide(unittest.TestCase):
         limits = " ".join(l["detail"] + " " + l["next"] for l in GUIDE["limitations"])
         self.assertIn("knowledge graph", limits)
         self.assertIn("open data", limits)
-        self.assertIn("OpenActive", limits)
+        self.assertIn("ODI volunteering data standard", limits)
         decision = (DECISIONS / "12-data-and-deployment.md").read_text(encoding="utf-8")
-        for needed in ("## Knowledge graph and open data", "SKOS", "PROV-O", "OpenActive",
-                       "eventAttendanceMode", "safeguarding", "never part of an open feed"):
+        for needed in ("## Knowledge graph and open data", "SKOS", "PROV-O", "volunteeringdata.io",
+                       "allowsRemoteParticipation", "DBSCheck", "never part of an open feed"):
             self.assertIn(needed, decision)
 
     def test_every_limit_sits_in_exactly_one_theme(self):

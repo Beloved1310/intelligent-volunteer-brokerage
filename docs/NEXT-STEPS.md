@@ -137,5 +137,5 @@ The aim is a service TeamKinetic can run, maintain and improve after the KTP end
 - **Recommendations sent to volunteers**, once coordinators trust the shortlist.
 - **Conversational assistant** that calls the matching service as a tool. The conversation is not the matching logic, and it hands decisions back to a person.
 - **Knowledge graph:** the phrase map already fits a SKOS concept scheme (decision 12).
-- **Open data:** listings published in the ODI's OpenActive format. It needs an extension for volunteer roles and safeguarding checks, and volunteers' own data is never included.
+- **Open data:** listings published in the ODI volunteering data standard, which TeamKinetic helped build (decision 12). Volunteers' own data is never included.
 - **Learned ranking**, only once there are real outcome data to learn from.

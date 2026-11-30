@@ -108,8 +108,8 @@ def parse_opportunity(d: dict, cmap: Optional[ConceptMap] = None) -> Opportunity
 class CatalogueSource(Protocol):
     """Anything that can supply opportunities. Replace JsonCatalogue to change the data source.
 
-    This is where a TeamKinetic API, a knowledge-graph store or an OpenActive open-data feed
-    would plug in. Each would return the same Opportunity objects, so no check, ranking or
+    This is where a TeamKinetic API, a knowledge-graph store or an open-data feed in the ODI
+    volunteering data standard would plug in. Each would return the same Opportunity objects, so no check, ranking or
     explanation changes. The mapping is in docs/decisions/12-data-and-deployment.md.
     """
 

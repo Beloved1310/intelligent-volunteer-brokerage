@@ -114,8 +114,8 @@ class ConceptMap:
     """A concept map loaded from data. Matching rules live here; vocabulary lives in the file.
 
     The file is a small controlled vocabulary, so it maps directly onto a SKOS concept scheme:
-    concepts to skos:Concept, phrases to skos:altLabel. A shared vocabulary such as the OpenActive
-    Activity List could load here instead (docs/decisions/12-data-and-deployment.md).
+    concepts to skos:Concept, phrases to skos:altLabel. A shared vocabulary, such as a taxonomy
+    from the ODI volunteering data standard, could load here instead (docs/decisions/12-data-and-deployment.md).
     """
 
     def __init__(self, data: dict):
