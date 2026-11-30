@@ -20,7 +20,8 @@ from .concepts import label
 from .domain import NOT_RELEVANT, RELEVANT_INFEASIBLE
 from .paths import DATA
 from .simulation import Session, Step, run_scenario
-from .views import NO_RESULT, present
+from .story import NO_RESULT
+from .views import present
 
 DEFAULT_SCENARIOS = DATA / "scenarios.json"
 

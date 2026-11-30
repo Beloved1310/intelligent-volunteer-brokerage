@@ -40,7 +40,7 @@ The model may help retrieve roles; the larger gap is now recall, the relevant ro
 
 ## In the code
 
-`brokerage/concepts.py` (stemming, `ConceptMap`), `brokerage/interpret.py`, `data/concepts.json`. The reworded case: `BrokerageService.rephrasing` and `views.rephrasing_view`, shown by `frontend/src/features/limits/RephrasingView.tsx`. The held-out comparison: `brokerage/embeddings.py` (the retriever over stored vectors), `brokerage/heldout.py`, `scripts/embed_heldout.py` (the one offline run), `data/heldout/`.
+`brokerage/concepts.py` (stemming, `ConceptMap`), `brokerage/interpret.py`, `data/concepts.json`. The reworded case: `BrokerageService.rephrasing` and `rephrasing.rephrasing_view`, shown by `frontend/src/features/limits/RephrasingView.tsx`. The held-out comparison: `brokerage/embeddings.py` (the retriever over stored vectors), `brokerage/heldout.py`, `scripts/embed_heldout.py` (the one offline run), `data/heldout/`.
 
 ## Revisit when
 

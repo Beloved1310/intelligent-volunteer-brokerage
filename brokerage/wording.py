@@ -3,8 +3,12 @@ from __future__ import annotations
 
 from typing import Iterable
 
-from .domain import (CASE_FILE, CORRECTED, DAY_NAMES, INFERRED, NOT_STATED, PERIODS, STATED, VERIFIED,
-                     WEEK, format_miles)
+from .domain import (CASE_FILE, CORRECTED, CRED_CLAIMED, CRED_NOT_HELD, CRED_UNKNOWN, CRED_VERIFIED, DAY_NAMES,
+                     INFERRED, NOT_STATED, PERIODS, STATED, VERIFIED, WEEK, format_miles)
+
+# How each credential status reads on the page.
+CREDENTIAL_TEXT = {CRED_VERIFIED: "verified", CRED_CLAIMED: "says they hold it",
+                   CRED_NOT_HELD: "not held", CRED_UNKNOWN: "not sure"}
 
 FIELD_LABELS = {"days": "Days available", "periods": "Times of day", "online": "Can volunteer online",
                 "in_person": "Can volunteer in person", "max_distance_miles": "Travel limit"}

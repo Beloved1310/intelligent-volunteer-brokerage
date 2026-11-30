@@ -6,7 +6,7 @@ from typing import Any, Dict, List, Optional
 
 from .validation import clean_statement
 from .baseline import compare_with_brokerage
-from .story import coordinator_update, transition_view
+from .changes import coordinator_update, transition_view
 from .views import AUDIENCES, present
 from .corrections import apply_correction
 from .interpret import interpret

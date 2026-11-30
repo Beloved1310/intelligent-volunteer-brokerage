@@ -24,4 +24,4 @@ Volunteers should not see internal concepts, weights or IDs. Coordinators should
 
 ## In the code
 
-`brokerage/views.py` (`present`), `brokerage/simulation.py` (`Step.to_dict`), `brokerage/story.py` (`coordinator_update`), `frontend/src/features/coordinator/ChangeNotice.tsx`, `tests/test_story.py` (`CoordinatorUpdate`), `tests/test_nfr.py` (`NFR12_Privacy`, `NFR13_Usability`), `tests/test_listing_data.py` (`RestrictedDetailsReachCoordinatorsOnly`).
+`brokerage/views.py` (`present`), `brokerage/simulation.py` (`Step.to_dict`), `brokerage/changes.py` (`coordinator_update`), `frontend/src/features/coordinator/ChangeNotice.tsx`, `tests/test_story.py` (`CoordinatorUpdate`), `tests/test_nfr.py` (`NFR12_Privacy`, `NFR13_Usability`), `tests/test_listing_data.py` (`RestrictedDetailsReachCoordinatorsOnly`).
