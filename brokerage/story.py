@@ -4,7 +4,7 @@ from __future__ import annotations
 from typing import Any, Dict, List
 
 from .decision_support import DECISION_NOTE
-from .domain import (BASIS_NOT_LISTED, BASIS_VERIFIED, CRED_CLAIMED, CRED_NOT_HELD, CRED_UNKNOWN,
+from .domain import (ordinal, BASIS_NOT_LISTED, BASIS_VERIFIED, CRED_CLAIMED, CRED_NOT_HELD, CRED_UNKNOWN,
                      CRED_VERIFIED, CREDENTIAL_PREFIX, DERIVED, FAIL, FIT_LABELS, INFERRED, MATCH_LABELS,
                      FORMAT_ONLY_REL, NO_REL, PASS, PREFERENCE_PREFIX, AVOID_PREFIX, RELEVANT_UNCERTAIN, STATUS_LABELS, UNCONFIRMED_CREDENTIALS,
                      UNKNOWN, BrokerageResult, MatchEvaluation, Recommendation, VolunteerNeeds, format_miles)
@@ -170,7 +170,7 @@ def _why_not_recommended(e: MatchEvaluation) -> str:
     if e.relevance.level == FORMAT_ONLY_REL:
         return format_only_reason(e)
     if e.rank:
-        return f"ranked #{e.rank}, beyond the top three"
+        return f"ranked {ordinal(e.rank)}, beyond the top three"
     return "feasible, but it offers nothing the volunteer asked for"
 
 
@@ -265,7 +265,7 @@ def transition_view(before: BrokerageResult, after: BrokerageResult,
         elif a.relevance.level == FORMAT_ONLY_REL:
             why.append(f"{a.opportunity.title} dropped out: {format_only_reason(a)}.")
         else:
-            why.append(f"{a.opportunity.title} moved below the top three (now #{a.rank}).")
+            why.append(f"{a.opportunity.title} moved below the top three (now {ordinal(a.rank)}).")
     for i in now_ids:
         if i in prev_ids:
             continue
@@ -285,7 +285,7 @@ def transition_view(before: BrokerageResult, after: BrokerageResult,
             if b.rank != a.rank or b.feasibility.status != a.feasibility.status:
                 change = (f"now {STATUS_LABELS[a.feasibility.status].lower()}"
                           if b.feasibility.status != a.feasibility.status else "")
-                why.append(f"{a.opportunity.title} moved from #{b.rank} to #{a.rank}"
+                why.append(f"{a.opportunity.title} moved from {ordinal(b.rank)} to {ordinal(a.rank)}"
                            + (f" ({change})" if change else "") + ".")
     if not why:
         why.append("The recommendations did not change: no recommended role depended on what "
@@ -303,7 +303,7 @@ UPDATE_HEADLINES = {"describe": "Updated request:", "correct": "Corrected:",
 def _place(e) -> str:
     """Where a role stood: its place on the shortlist, ruled out, or neither."""
     if e.rank and e.rank <= MAX_RECOMMENDATIONS:
-        return f"#{e.rank}"
+        return ordinal(e.rank)
     if e.failures:
         return "ruled out"
     return "possible" if e.rank else "not matched"

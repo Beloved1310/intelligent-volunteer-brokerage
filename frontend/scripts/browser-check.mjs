@@ -189,7 +189,7 @@ await clickButton("Apply this change");
 await until("document.querySelector('main').innerText.includes('Why it changed')");
 await goTo("/coordinator");
 check("the coordinator sees what changed, in one line", await until("/^Updated request: The volunteer can no longer volunteer online\\.$/.test((document.querySelector('.change-notice')?.innerText ?? '').trim())"));
-check("moved roles say where they were", /was #1/.test(await evaluate("document.querySelector('.review-list').innerText")));
+check("moved roles say where they were", /was 1st/.test(await evaluate("document.querySelector('.review-list').innerText")));
 
 // Start over empties the journey and returns to the request page.
 await clickButton("Start over");

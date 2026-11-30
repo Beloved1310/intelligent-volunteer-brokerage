@@ -147,6 +147,12 @@ def format_miles(n: float) -> str:
     return f"{n:g} mile" + ("" if n == 1 else "s")
 
 
+def ordinal(n: int) -> str:
+    """A place on the shortlist in words people use: 1st, 2nd, 3rd, 4th, 11th, 21st."""
+    suffix = "th" if 10 <= n % 100 <= 20 else {1: "st", 2: "nd", 3: "rd"}.get(n % 10, "th")
+    return f"{n}{suffix}"
+
+
 def lower_first(s: str) -> str:
     return s[:1].lower() + s[1:]
 

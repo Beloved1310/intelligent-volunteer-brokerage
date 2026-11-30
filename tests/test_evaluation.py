@@ -63,7 +63,7 @@ class StructuredOutput(unittest.TestCase):
         self.assertIn({"said": "technology", "listing": "get online", "meaning": "digital support"}, role["links"])
         self.assertEqual({c["name"]: c["status"] for c in role["checks"]},
                          {"Time": "unknown", "Mode": "unknown", "Distance": "pass", "Eligibility": "pass"})
-        self.assertEqual((role["status"], role["placed"]), ("Needs confirmation", "Recommended #1"))
+        self.assertEqual((role["status"], role["placed"]), ("Needs confirmation", "Recommended, ranked 1st"))
         self.assertTrue(role["confirm"])
 
     def test_a_change_shows_the_check_that_flipped(self):
