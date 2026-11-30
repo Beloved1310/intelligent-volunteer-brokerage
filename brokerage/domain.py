@@ -25,6 +25,17 @@ FIT_LABELS = {STRONG_REL: "Strong fit", WEAK_REL: "Partial fit", NO_REL: "No pre
 STATUS_LABELS = {CONFIRMED: "Confirmed", NEEDS_CHECKING: "Needs confirmation",
                  INFEASIBLE: "Excluded"}
 
+
+def fit_text(level: str) -> str:
+    """A fit label as it reads mid-sentence: "strong fit"."""
+    return FIT_LABELS[level].lower()
+
+
+def status_text(status: str) -> str:
+    """A status label as it reads mid-sentence: "needs confirmation"."""
+    return STATUS_LABELS[status].lower()
+
+
 # ---- match levels: relevance x feasibility -------------------------------------
 
 STRONG_AND_FEASIBLE = "strong_and_feasible"
@@ -182,6 +193,28 @@ class Requirement:
     def known(self) -> bool:
         return self.value is not None
 
+    @property
+    def quote(self) -> str:
+        """The first words this was read from, or "" if it was not read from words."""
+        return self.evidence[0].quote if self.evidence else ""
+
+
+# ---- a volunteer who said both ---------------------------------------------------
+
+# Who the sentence is for: a note about the volunteer, the coordinator's check, or the volunteer.
+SAID_BOTH_SUBJECT = {"note": "They", "coordinator": "the volunteer", "volunteer": "You"}
+
+
+def _words(e: Evidence) -> str:
+    return (e.context or e.quote).strip(" .!?;,")
+
+
+def said_both(fact: Requirement, reader: str = "note") -> str:
+    """'They said both "a" and "b".', worded for its reader. The volunteer is also asked which."""
+    yes, no = fact.evidence[0], fact.evidence[1]
+    sentence = f"{SAID_BOTH_SUBJECT[reader]} said both \"{_words(yes)}\" and \"{_words(no)}\"."
+    return sentence + (" Which is right?" if reader == "volunteer" else "")
+
 
 @dataclass
 class Preference:
@@ -192,6 +225,11 @@ class Preference:
     evidence: List[Evidence] = field(default_factory=list)
     note: str = ""
     carried: bool = False
+
+    @property
+    def quote(self) -> str:
+        """The first words this was read from, or "" if it was set another way."""
+        return self.evidence[0].quote if self.evidence else ""
 
 
 @dataclass

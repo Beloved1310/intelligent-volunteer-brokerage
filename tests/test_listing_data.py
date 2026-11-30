@@ -14,11 +14,13 @@ from fixtures import CASE_A, CASE_B
 
 
 def listing(when_where, involves="Help people get online, one to one."):
-    return parse_opportunity({"id": "x", "title": "Test role", "record": {"involves": involves, "when_where": when_where}})
+    return parse_opportunity({"id": "x", "title": "Test role",
+                              "record": {"involves": involves, "when_where": when_where}})
 
 
 EVENINGS_IN_PERSON = interpret("I can volunteer on Wednesday evenings, in person, up to three miles.")
-EVENINGS_ONLINE = interpret("I can volunteer on Wednesday and Thursday evenings, online only. I can't volunteer in person.")
+EVENINGS_ONLINE = interpret("I can volunteer on Wednesday and Thursday evenings, online only. "
+                            "I can't volunteer in person.")
 
 
 class ARecordThatContradictsItselfIsUnknown(unittest.TestCase):
@@ -42,7 +44,8 @@ class ARecordThatContradictsItselfIsUnknown(unittest.TestCase):
         self.assertEqual(check_mode(o, EVENINGS_IN_PERSON).status, UNKNOWN)
 
     def test_a_clear_record_is_not_a_conflict(self):
-        for ww in ("Wednesday evening · online", "Wednesday evening · in person, 1 mile", "Wednesday evening · 1 mile"):
+        for ww in ("Wednesday evening · online", "Wednesday evening · in person, 1 mile",
+                   "Wednesday evening · 1 mile"):
             self.assertFalse(listing(ww).attr("mode").conflict, ww)
 
     def test_the_sample_records_have_no_contradictions(self):

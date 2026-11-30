@@ -2,6 +2,7 @@ import { asSentence } from "@/lib/format";
 import type { CoordinatorRec } from "@/lib/types";
 import { Badge } from "@/components/ui/Badge";
 import { BulletList } from "@/components/ui/BulletList";
+import { LabelledList } from "@/components/ui/LabelledList";
 import { More } from "@/components/ui/More";
 import type { Opportunity } from "./opportunities";
 
@@ -34,7 +35,7 @@ function Matched({ r }: { r: CoordinatorRec }) {
         <p className="hint">{b.rank_reason}</p>
         <p className="hint">Eligibility: {asSentence(b.eligibility)}</p>
         {b.conflicts.length > 0 && <BulletList items={b.conflicts} />}
-        {b.worth_confirming.length > 0 && <><p className="label">Worth confirming</p><BulletList items={b.worth_confirming} /></>}
+        <LabelledList label="Worth confirming" items={b.worth_confirming} />
       </More>
     </>
   );

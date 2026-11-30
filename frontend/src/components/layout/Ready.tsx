@@ -10,7 +10,10 @@ function WaitingForRequest() {
   return (
     <section className="card waiting" aria-labelledby="waiting-title">
       <h2 id="waiting-title" className="card-title">Nothing to show yet</h2>
-      <p>This page shows what the broker does with a volunteer's request. Send the request first, and the results will appear here.</p>
+      <p>
+        This page shows what the broker does with a volunteer's request. Send the request first, and the
+        results will appear here.
+      </p>
       <Link className="btn primary" href="/input">Go to the volunteer request</Link>
     </section>
   );

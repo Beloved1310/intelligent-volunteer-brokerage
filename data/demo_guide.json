@@ -157,6 +157,35 @@
       "next": "Pilot with coordinators and compare outcomes with today."
     }
   ],
+  "limit_themes": [
+    {
+      "title": "The data is small and incomplete",
+      "summary": "Seven made-up roles, with facts missing, and no live connection.",
+      "limits": [
+        "fictional_dataset",
+        "incomplete_information",
+        "no_integration"
+      ]
+    },
+    {
+      "title": "The rules only read what they know",
+      "summary": "A fixed list of phrases and a ranking set by hand, not learned from real use.",
+      "limits": [
+        "small_vocabulary",
+        "rule_based_interpretation",
+        "manual_policy"
+      ],
+      "shows": "rephrasing"
+    },
+    {
+      "title": "It is not proven",
+      "summary": "Nothing here has been tried with real volunteers or coordinators yet.",
+      "limits": [
+        "no_effectiveness"
+      ],
+      "shows": "research_before_pilot"
+    }
+  ],
   "research_before_pilot": [
     "How complete are real TeamKinetic role records?",
     "How do volunteers really describe what they want?",

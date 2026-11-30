@@ -6,7 +6,7 @@ import re
 from typing import Dict, List, Optional, Set, Tuple
 
 from .concepts import AVOID, DEFAULT_MAP, ConceptMap, phrase_polarity
-from .domain import (CRED_CLAIMED, CRED_NOT_HELD, CRED_UNKNOWN, HEDGED_WEIGHT, INFERRED, PERIODS,
+from .domain import (said_both, CRED_CLAIMED, CRED_NOT_HELD, CRED_UNKNOWN, HEDGED_WEIGHT, INFERRED, PERIODS,
                      STATED, WEEK, Evidence, Preference, Requirement, VolunteerNeeds, in_order)
 
 # ---- vocabulary ----------------------------------------------------------
@@ -120,12 +120,9 @@ def _clauses(segment: str) -> List[str]:
 def _said_both(yes: Evidence, no: Evidence, value=None) -> Requirement:
     """One statement said a thing and its opposite. Neither wins: the fact stays unknown, both
     quotes are kept, and the volunteer is asked which is right (decision 03)."""
-    return Requirement(value, STATED, [yes, no], conflict=True,
-                       note=f"They said both \"{_words(yes)}\" and \"{_words(no)}\".")
-
-
-def _words(e: Evidence) -> str:
-    return (e.context or e.quote).strip(" .!?;,")
+    fact = Requirement(value, STATED, [yes, no], conflict=True)
+    fact.note = said_both(fact)
+    return fact
 
 
 def _availability(segs, prior: Optional[Requirement], terms, universe, rule) -> Tuple[Optional[Requirement], Set[int]]:
@@ -338,7 +335,7 @@ def interpret(statement: str, prior: Optional[VolunteerNeeds] = None,
         if in_person is None:
             profile.requirements["in_person"] = Requirement(
                 True, INFERRED,
-                [Evidence(distance.evidence[0].quote, "travel limit implies in person",
+                [Evidence(distance.quote, "travel limit implies in person",
                           distance.evidence[0].context)],
                 note="Assumed from their travel limit; they didn't say it.")
     for key, reading in (("online", online), ("in_person", in_person)):

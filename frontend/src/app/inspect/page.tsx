@@ -14,10 +14,13 @@ export default function Page() {
           <p className="caption">See how the broker reads a request, checks roles and explains its results.</p>
         </div>
         <figure className="page-art">
-          <CommunityIllustration scene="trace" alt="A coordinator follows a volunteer request through matching checks to a recommendation." />
+          <CommunityIllustration scene="trace"
+            alt="A coordinator follows a volunteer request through matching checks to a recommendation." />
         </figure>
       </header>
-      <article className="sec"><ul>{BEHIND.map((r) => <li key={r.href}><Link href={r.href}>{r.label}</Link></li>)}</ul></article>
+      <article className="sec">
+        <ul>{BEHIND.map((r) => <li key={r.href}><Link href={r.href}>{r.label}</Link></li>)}</ul>
+      </article>
     </>
   );
 }

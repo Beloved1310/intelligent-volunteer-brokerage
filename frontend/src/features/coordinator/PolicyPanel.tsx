@@ -18,7 +18,8 @@ export function PolicyPanel({ current, alternative }: { current: string; alterna
       </div>
       {Object.entries(alternative.alternatives).map(([k, a]) => (
         <p key={k}>
-          With <strong>{a.label}</strong>: {a.same_as_current ? "the same three, in the same order." : `${a.order.join(", then ") || "nothing"}.`}
+          With <strong>{a.label}</strong>:{" "}
+          {a.same_as_current ? "the same three, in the same order." : `${a.order.join(", then ") || "nothing"}.`}
         </p>
       ))}
       <p className="hint">{meta.guide.policy_tradeoff}</p>

@@ -128,7 +128,8 @@ export function BrokerProvider({ children }: { children: ReactNode }) {
   const value = useMemo<BrokerState>(() => ({
     meta, views, steps, busy, lastRunAt, error, run, push, undo, startOver, retry, clearError,
     evaluation, loadEvaluation,
-  }), [meta, views, steps, busy, lastRunAt, error, run, push, undo, startOver, retry, clearError, evaluation, loadEvaluation]);
+  }), [meta, views, steps, busy, lastRunAt, error, run, push, undo, startOver, retry, clearError,
+    evaluation, loadEvaluation]);
 
   return <BrokerContext.Provider value={value}>{children}</BrokerContext.Provider>;
 }

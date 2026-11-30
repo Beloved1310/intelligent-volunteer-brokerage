@@ -5,9 +5,12 @@ import { CommunityIllustration } from "@/components/ui/CommunityIllustration";
 
 /** Where each area of the prototype starts, and what it shows, in one line each. */
 const AREAS = [
-  { href: "/input", title: "Volunteer journey", text: "Send a request, then press each button to see what the broker does with it." },
-  { href: "/coordinator", title: "For coordinators", text: "Every role, what to confirm, and who to ask before referral." },
-  { href: "/compare", title: "Behind the scenes", text: "A comparison with keyword search, where each fact came from, the tests, and AI." },
+  { href: "/input", title: "Volunteer journey",
+    text: "Send a request, then press each button to see what the broker does with it." },
+  { href: "/coordinator", title: "For coordinators",
+    text: "Every role, what to confirm, and who to ask before referral." },
+  { href: "/compare", title: "Behind the scenes",
+    text: "A comparison with keyword search, where each fact came from, the tests, and AI." },
   { href: "/limits", title: "Limits", text: "What this prototype cannot do yet, and what to learn before a pilot." },
 ];
 
@@ -25,7 +28,9 @@ export function IdeaView() {
           <Link className="btn primary large" href="/input">Start with Case A</Link>
         </div>
         <figure className="hero-art">
-          <CommunityIllustration scene="idea" alt="A volunteer and coordinator talk about the volunteer's technology and teaching interests while looking through opportunities on a laptop." />
+          <CommunityIllustration scene="idea"
+            alt={"A volunteer and coordinator talk about the volunteer's technology and teaching interests "
+              + "while looking through opportunities on a laptop."} />
         </figure>
       </div>
       <nav className="dashboard" aria-label="Areas of the prototype">

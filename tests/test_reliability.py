@@ -79,8 +79,10 @@ class StatementsAreCleaned(unittest.TestCase):
         self.assertEqual(steps[1]["top"], clean[1]["top"])
 
     def test_each_kind_of_bad_statement_gets_a_readable_message(self):
+        TOO_LONG = "a" * (MAX_STATEMENT_CHARS + 1)
         for statement, message in (("   \n ", EMPTY), ("?! 123", NO_WORDS), (["words"], NOT_TEXT),
-                                   (None, NOT_TEXT), ("a" * (MAX_STATEMENT_CHARS + 1), too_long(MAX_STATEMENT_CHARS + 1))):
+                                   (None, NOT_TEXT),
+                                   (TOO_LONG, too_long(MAX_STATEMENT_CHARS + 1))):
             with self.subTest(statement=str(statement)[:20]), self.assertRaises(ValueError) as cm:
                 self.journey(statement)
             self.assertEqual(str(cm.exception), message)

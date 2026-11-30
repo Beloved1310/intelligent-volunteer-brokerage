@@ -11,7 +11,8 @@ from typing import Any, Dict, List
 from .catalogue import load_catalogue, parse_opportunity
 from .claims import check_step, recommendation_for
 from .concepts import label
-from .domain import ordinal, FEASIBILITY_LABELS, FIT_LABELS, MATCH_LABELS, NEEDS_CHECKING, PASS, STATUS_LABELS
+from .domain import (status_text, ordinal, FEASIBILITY_LABELS, FIT_LABELS, MATCH_LABELS,
+                     NEEDS_CHECKING, PASS, STATUS_LABELS)
 from .paths import DATA
 from .simulation import Step, run_scenario
 from .views import CHECK_NAMES, present
@@ -72,9 +73,14 @@ def actual_behaviour(step: Step, focus: List[str]) -> List[str]:
 
 
 # Claims about one role that read better as one line: what it says, never says, and check results.
+def _quoted_list(verb: str):
+    """Join one role's claims into one line: 'Role: says "a", "b"'."""
+    return lambda role, xs: f"{role}: {verb} " + ", ".join(f'"{x}"' for x in xs)
+
+
 _GROUPS = (
-    (re.compile(r'^(.*): never says "(.*)"$'), lambda role, xs: f"{role}: never says " + ", ".join(f'"{x}"' for x in xs)),
-    (re.compile(r'^(.*): says "(.*)"$'), lambda role, xs: f"{role}: says " + ", ".join(f'"{x}"' for x in xs)),
+    (re.compile(r'^(.*): never says "(.*)"$'), _quoted_list("never says")),
+    (re.compile(r'^(.*): says "(.*)"$'), _quoted_list("says")),
 )
 _CHECK = re.compile(r"^(.*): (\w+) check is (\w+)$")
 
@@ -93,7 +99,7 @@ def readable_checks(claims: List[Dict[str, Any]], titles: Dict[str, str]) -> Lis
             text = text.replace(i, t)
         for code, words in MATCH_LABELS.items():
             text = text.replace(f"is {code}", f"is {words.lower()}")
-        text = (text.replace(f"feasibility is {NEEDS_CHECKING}", STATUS_LABELS[NEEDS_CHECKING].lower())
+        text = (text.replace(f"feasibility is {NEEDS_CHECKING}", status_text(NEEDS_CHECKING))
                 .replace("feasibility is confirmed", "is confirmed")
                 .replace(" -> ", " → ").replace("ranked first: None", "nothing ranked first")
                 .replace(" check is fail", " check fails").replace(" check is pass", " check passes"))

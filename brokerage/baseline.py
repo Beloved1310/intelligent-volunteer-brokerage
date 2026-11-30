@@ -5,7 +5,7 @@ import re
 from typing import Dict, List
 
 from .concepts import label
-from .domain import (ordinal, FIT_LABELS, MATCH_LABELS, NOT_RELEVANT, RELEVANT_INFEASIBLE,
+from .domain import (fit_text, status_text, ordinal, FIT_LABELS, MATCH_LABELS, NOT_RELEVANT, RELEVANT_INFEASIBLE,
                      RELEVANT_UNCERTAIN, STATUS_LABELS, BrokerageResult,
                     Opportunity)
 
@@ -116,8 +116,8 @@ def lessons(result: BrokerageResult, rows: List[Dict], missed: List[Dict]) -> Di
         top = result.recommended[0]
         kw_brok.append(f"Keyword search ranks {rows[0]['title']} first, for shared words. "
                        f"The broker ranks {top.opportunity.title} "
-                       f"first: {FIT_LABELS[top.relevance.level].lower()}, "
-                       f"{STATUS_LABELS[top.feasibility.status].lower()}.")
+                       f"first: {fit_text(top.relevance.level)}, "
+                       f"{status_text(top.feasibility.status)}.")
     if not rel_feas:
         rel_feas.append("Here every keyword result is possible, but keyword search never checked. "
                         "It cannot say which results are confirmed.")

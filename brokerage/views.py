@@ -4,7 +4,7 @@ from __future__ import annotations
 from typing import Any, Dict, List, Optional
 
 from .decision_support import DECISION_NOTE
-from .domain import (CONFIRMED, FORMAT_ONLY_REL, CORRECTED, CRED_CLAIMED, CRED_NOT_HELD, CRED_UNKNOWN,
+from .domain import (said_both, CONFIRMED, FORMAT_ONLY_REL, CORRECTED, CRED_CLAIMED, CRED_NOT_HELD, CRED_UNKNOWN,
                      CRED_VERIFIED, DERIVED, FAIL, FEASIBILITY_LABELS, FIT_LABELS, INFEASIBLE, INFERRED,
                      LAYERS, MATCH_LABELS, NEEDS_CHECKING, NO_REL, NOT_RELEVANT, NOT_STATED, PASS,
                      PERIODS, RECORD, RELEVANT_UNCERTAIN, STATUS_LABELS, STRONG_REL, UNKNOWN,
@@ -14,7 +14,8 @@ from .domain import (CONFIRMED, FORMAT_ONLY_REL, CORRECTED, CRED_CLAIMED, CRED_N
                      format_miles, lower_first, to_jsonable)
 from .concepts import is_activity, label, opportunity_concepts
 from .ranking import POLICIES, TIE_BREAKS
-from .story import CHECK_SHOWN, STORY_CHECKS, design_examples, format_only_reason, heard_view, not_recommended_rows, ruled_out_rows, story_view
+from .story import (CHECK_SHOWN, STORY_CHECKS, design_examples, format_only_reason, heard_view,
+                    not_recommended_rows, ruled_out_rows, story_view)
 from .wording import FIELD_LABELS, days_text, value_text
 
 AUDIENCES = ("volunteer", "coordinator", "panel")
@@ -32,12 +33,10 @@ DISTANCE_PRESETS = [3, 5, 10]
 # ---- what the system interpreted -------------------------------------------------
 
 def interpretation_view(vol: VolunteerNeeds, include_statements: bool = True) -> Dict:
-    def evid(f):
-        return f.evidence[0].quote if f.evidence else ""
 
     def row(field, lab, value, text, f):
         return {"field": field, "label": lab, "value": value, "text": text, "source": f.source,
-                "kind": evidence_kind(f.source), "quote": evid(f), "note": f.note,
+                "kind": evidence_kind(f.source), "quote": f.quote, "note": f.note,
                 "carried": f.carried}
 
     hard = [row(k, FIELD_LABELS[k], vol.requirement(k).value,
@@ -53,9 +52,11 @@ def interpretation_view(vol: VolunteerNeeds, include_statements: bool = True) ->
     prefs = [{"field": f"preference.{k}", "label": label(k), "weight": p.weight,
               "source": p.source,
               "kind": "supplied" if p.source in (CORRECTED, VERIFIED) else "derived",
-              "quote": evid(p), "note": p.note, "carried": p.carried}
+              "quote": p.quote, "note": p.note, "carried": p.carried}
              for k, p in vol.preferences.items()]
-    unknown = [{"field": k, "label": FIELD_LABELS[k], "kind": "missing", "text": "Not stated"}
+    # A fact can be unknown for a reason ("they said both", "a travel time, not miles"): say it.
+    unknown = [{"field": k, "label": FIELD_LABELS[k], "kind": "missing",
+                "text": vol.requirement(k).note or "Not stated"}
                for k in REQUIREMENT_FIELDS if not vol.requirement(k).known]
     unknown += [{"field": k, "label": FIELD_LABELS[k], "kind": "inferred",
                  "text": vol.requirement(k).note}
@@ -84,13 +85,10 @@ def volunteer_summary(vol: VolunteerNeeds) -> Dict[str, List[str]]:
         if periods.known:
             when.append("in the " + " and ".join(periods.value) if periods.value else "at no time")
         understood.append("You are free " + ", ".join(when) + ".")
-    def said_both(f) -> str:
-        return f.note.replace("They said both", "You said both", 1) + " Which is right?"
-
     for f, silent in ((days, "You didn't say which days you are free."),
                       (periods, "You didn't say what time of day suits you.")):
         if f.conflict:
-            unsure.append(said_both(f))
+            unsure.append(said_both(f, "volunteer"))
         elif not f.known:
             unsure.append(silent)
     for key, can, cannot in (("online", "You can volunteer online.", "You can't volunteer online."),
@@ -98,7 +96,7 @@ def volunteer_summary(vol: VolunteerNeeds) -> Dict[str, List[str]]:
                               "You can't volunteer in person.")):
         f = vol.requirement(key)
         if f.conflict:
-            unsure.append(said_both(f))
+            unsure.append(said_both(f, "volunteer"))
         elif f.source == INFERRED:
             unsure.append(f"We assumed {lower_first(can)[:-1]}, because you gave a travel limit. "
                           f"Tell us if that's wrong.")
@@ -111,7 +109,7 @@ def volunteer_summary(vol: VolunteerNeeds) -> Dict[str, List[str]]:
     if dist.known:
         understood.append(f"You can travel up to {format_miles(dist.value)}.")
     elif dist.evidence:
-        unsure.append(f"You said \"{dist.evidence[0].quote}\". We can't turn a travel time into "
+        unsure.append(f"You said \"{dist.quote}\". We can't turn a travel time into "
                       f"miles, so a coordinator will check which places are close enough.")
     elif vol.requirement("in_person").value is not False:
         unsure.append("You didn't say how far you can travel.")
@@ -126,7 +124,7 @@ def volunteer_summary(vol: VolunteerNeeds) -> Dict[str, List[str]]:
     for name, f in vol.credentials.items():
         thing = label(name).lower()
         if f.conflict:
-            unsure.append(said_both(f) + " A coordinator will check it.")
+            unsure.append(said_both(f, "volunteer") + " A coordinator will check it.")
         elif f.value == CRED_VERIFIED:
             understood.append(f"Your {thing} has been confirmed by a coordinator.")
         elif f.value == CRED_NOT_HELD:
@@ -180,7 +178,7 @@ def _reading(vol: VolunteerNeeds, row: Optional[Dict]) -> Dict:
     if not heard:
         # Heard, but not as a value the checks can use (a travel time, not miles): still missed.
         f = vol.requirement(row["field"]) if row and row["field"] in REQUIREMENT_FIELDS else None
-        quote = f.evidence[0].quote if f and f.evidence else ""
+        quote = f.quote if f else ""
         return {"text": "not as a value the checks can use" if quote else NOT_HEARD, "quote": quote,
                 "how": row["how"] if quote else NOT_STATED, "verdict": "missed",
                 "verdict_label": READING_LABELS["missed"]}
@@ -194,7 +192,7 @@ def _reading(vol: VolunteerNeeds, row: Optional[Dict]) -> Dict:
         f = vol.requirement(field)
     verdict = _verdict(row, heard)
     return {"text": _fact_text(field, row["interpreted"]),
-            "quote": f.evidence[0].quote if f and f.evidence else "",
+            "quote": f.quote if f else "",
             "how": row["how"], "verdict": verdict, "verdict_label": READING_LABELS[verdict]}
 
 

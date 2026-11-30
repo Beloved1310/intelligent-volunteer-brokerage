@@ -69,7 +69,8 @@ class StructuredOutput(unittest.TestCase):
     def test_a_change_shows_the_check_that_flipped(self):
         change = self.by["scenario_change"]["output"]["change"]
         self.assertEqual(change["left"], ["Digital access buddy"])
-        self.assertIn({"title": "Digital access buddy", "check": "Mode", "before": "pass", "after": "fail"}, change["flips"])
+        self.assertIn({"title": "Digital access buddy", "check": "Mode", "before": "pass", "after": "fail"},
+                      change["flips"])
 
     def test_no_result_gives_a_reason_per_role(self):
         out = self.by["no_viable_result"]["output"]

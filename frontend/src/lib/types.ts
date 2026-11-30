@@ -18,6 +18,8 @@ export interface Guide {
   policy_tradeoff: string;
   design_decisions: DesignDecision[];
   limitations: Limitation[];
+  /** The limitations in three themes, each with a one-line summary. `shows` names extra detail to fold in. */
+  limit_themes: { title: string; summary: string; limits: string[]; shows?: "rephrasing" | "research_before_pilot" }[];
   research_before_pilot: string[];
 }
 
@@ -89,9 +91,13 @@ export interface Heard {
 }
 
 export interface ShownCheck { status: string; shown: string; detail: string }
+export type FeasibilityStatus = "confirmed" | "needs_checking" | "excluded";
 export interface FeasibilityRow {
   title: string; checks: Partial<Record<CheckName, ShownCheck>>;
-  result: string; fit: string; considered: boolean;
+  /** The result as a code (to group and count by) and as a label (to show). */
+  status: FeasibilityStatus; result: string; fit: string; considered: boolean;
+  /** Only the checks that failed or are unknown, each with its reason. Empty when every check passed. */
+  problems: { check: string; status: string; detail: string }[];
 }
 export interface Considered {
   title: string;
@@ -114,6 +120,9 @@ export interface Story {
   reasoning: Reasoning[];
   not_considered: { title: string; about: string[] }[];
   feasibility: FeasibilityRow[];
+  /** How many roles are confirmed, need checking, or are ruled out, in that order. */
+  checks_outcome: { status: FeasibilityStatus; count: number; label: string;
+    roles: Pick<FeasibilityRow, "title" | "result" | "problems">[] }[];
   recommendations: Recommendation[];
   excluded: { title: string; fit: string; status: string; reason: string; would_match: string[] }[];
   feasible_not_recommended: { title: string; fit: string; status: string; why_not: string; open: string[] }[];
@@ -127,19 +136,36 @@ export interface Trace {
   };
   retrieval: { title: string; candidate: boolean; reason: string; derived_concepts: Record<string, string[]> }[];
   feasibility: { title: string; status: string; checks: { status: string; check: string; detail: string }[] }[];
-  fit: { title: string; relevance: string; score: number; supported: string[]; unsupported: string[]; conflicts: string[]; match_level: string }[];
+  fit: TraceFit[];
   uncertainty: { title: string; items: { kind: string; side: string; detail: string; blocks_referral: boolean }[] }[];
-  ranking: { policy_label: string; policy_description: string; tie_breaks: string[]; order: { rank: number; title: string; score: number; reason: string }[] };
+  ranking: TraceRanking;
   explanation: { title: string; headline: string }[];
   decision_support: { title: string; verdict: string }[];
+}
+
+export interface TraceFit {
+  title: string; relevance: string; score: number; match_level: string;
+  supported: string[]; unsupported: string[]; conflicts: string[];
+}
+
+export interface TraceRanking {
+  policy_label: string; policy_description: string; tie_breaks: string[];
+  order: { rank: number; title: string; score: number; reason: string }[];
 }
 
 export interface Layers {
   labels: { said: string; interpreted: string; record: string; derived: string };
   said: { statements: string[] };
-  interpreted: { hard: { label: string; text: string; kind: string }[]; preferences: { label: string; kind: string }[] };
+  interpreted: {
+    hard: { label: string; text: string; kind: string }[];
+    preferences: { label: string; kind: string }[];
+  };
   record: { title: string; record: Record<string, string> }[];
-  derived: { title: string; attributes: Record<string, { value: string; from: string }>; concepts: Record<string, string[]> }[];
+  derived: {
+    title: string;
+    attributes: Record<string, { value: string; from: string }>;
+    concepts: Record<string, string[]>;
+  }[];
 }
 
 export interface Output {
@@ -154,8 +180,15 @@ export interface Output {
 }
 
 export interface RankedRow { title: string; fit: string; status: string }
-export interface Transition { headline: string; what_changed: string[]; previous: RankedRow[]; now: RankedRow[]; why: string[] }
-export interface Changes { roles: { title: string; checks_flipped: { check: string; before: string; after: string }[]; caused_by: string[] }[] }
+export interface Transition {
+  headline: string;
+  what_changed: string[];
+  previous: RankedRow[];
+  now: RankedRow[];
+  why: string[];
+}
+export interface CheckFlip { check: string; before: string; after: string }
+export interface Changes { roles: { title: string; checks_flipped: CheckFlip[]; caused_by: string[] }[] }
 
 export interface PolicyAlternative {
   current: { policy: string; label: string; description: string; order: string[] };
@@ -163,7 +196,10 @@ export interface PolicyAlternative {
 }
 
 export interface Baseline {
-  keyword_results: { id: string; title: string; hits: string[]; brokerage: string; brokerage_label: string; brokerage_match_level: string }[];
+  keyword_results: {
+    id: string; title: string; hits: string[];
+    brokerage: string; brokerage_label: string; brokerage_match_level: string;
+  }[];
   brokerage_results: { id: string; title: string; rank: number; fit: string; status: string }[];
   lessons: { relevance_is_not_feasibility: string[]; keyword_is_not_brokerage: string[] };
 }
@@ -203,7 +239,10 @@ export interface VolunteerRec {
 }
 export interface VolunteerStep {
   number: number; label: string; top: string[];
-  output: { understood: string[]; unsure: string[]; recommendations: VolunteerRec[]; message: string; no_result: Output["no_result"] };
+  output: {
+    understood: string[]; unsure: string[]; recommendations: VolunteerRec[];
+    message: string; no_result: Output["no_result"];
+  };
 }
 
 // ---- /api/run: the coordinator audience (never the volunteer's own words) ------------------
@@ -252,7 +291,8 @@ export interface Views {
 export interface Evaluation {
   disclaimer: string; passed: number; total: number; ok: boolean;
   tests: {
-    number: number; title: string; input: { volunteer: string }; expected: string; actual: string[]; result: string; reason: string;
+    number: number; title: string; input: { volunteer: string };
+    expected: string; actual: string[]; result: string; reason: string;
     /** What the test checks, in one sentence. */
     checks: string;
     /** Each claim the test makes, in plain words, and whether it held. */
@@ -272,7 +312,10 @@ export interface TestRole {
 export interface TestOutput {
   roles: TestRole[];
   recommended: string[];
-  change: { fields: string[]; left: string[]; entered: string[]; flips: { title: string; check: string; before: string; after: string }[] } | null;
+  change: {
+    fields: string[]; left: string[]; entered: string[];
+    flips: ({ title: string } & CheckFlip)[];
+  } | null;
   no_result: { message: string; reasons: string[] } | null;
 }
 
@@ -287,7 +330,8 @@ export interface HeldoutProposal {
 }
 export interface HeldoutMethodRun { proposed: HeldoutProposal[]; recommended: string[]; missed: string[] }
 export interface HeldoutSummary {
-  label: string; description: string; recall: number | null; precision: number | null; recommendation_precision: number | null;
+  label: string; description: string;
+  recall: number | null; precision: number | null; recommendation_precision: number | null;
   relevant: number; proposed: number; proposed_relevant: number; recommended: number;
   failed_check: number; no_evidence: number; wrong_recommended: number;
   causes: Record<string, number>;

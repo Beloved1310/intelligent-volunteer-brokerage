@@ -45,7 +45,8 @@ FORMAT_OR_AUDIENCE = {"one_to_one", "group", "adults", "young_people"}
 NEGATION, FORMAT_ONLY, ACTIVITY_LINK = "negation", "format_or_audience", "activity_link"
 CAUSE_TEXT = {
     NEGATION: "a linked phrase sits after \"rather than\", so the rules read the opposite of what was meant",
-    FORMAT_ONLY: "the only links are about format or audience (one to one, group, adults, young people), not the activity",
+    FORMAT_ONLY: ("the only links are about format or audience (one to one, group, adults, young people), "
+                  "not the activity"),
     ACTIVITY_LINK: "an activity link the answer key disagrees with",
 }
 
@@ -165,7 +166,8 @@ def compare() -> Dict[str, Any]:
         if not wrong:
             return opening + ", so no wrong role was recommended."
         return (opening + f". Across both methods, {wrong} wrong "
-                f"{'role was' if wrong == 1 else 'roles were'} still recommended: " + "; ".join(parts) + ". Each comes from how the rules read the "
+                f"{'role was' if wrong == 1 else 'roles were'} still recommended: " + "; ".join(parts)
+                + ". Each comes from how the rules read the "
                 f"evidence, not from the model, so that is what to improve next.")
 
     def rate(a: int, b: int):
