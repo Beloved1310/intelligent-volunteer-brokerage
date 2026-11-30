@@ -1,11 +1,12 @@
 "use client";
 import { useState } from "react";
 import { Badge } from "@/components/ui/Badge";
-import { BulletList } from "@/components/ui/BulletList";
+import { More } from "@/components/ui/More";
 import { useBroker } from "@/state/BrokerProvider";
-import { SimpleTable } from "./SimpleTable";
+import { TestOutputView } from "./TestOutputView";
 
-/** Runs data/evaluation_tests.json, which brings its own inputs; the page caption says so. */
+/** Runs data/evaluation_tests.json, which brings its own inputs; the page caption says so.
+ *  One line per test: its title and what it checks. The input and each check are one click away. */
 export function TestsView() {
   const { evaluation, loadEvaluation } = useBroker();
   const [running, setRunning] = useState(false);
@@ -16,20 +17,39 @@ export function TestsView() {
   if (!evaluation) {
     return (
       <button type="button" className="btn primary" disabled={running} onClick={() => void runTests()}>
-        {running ? "Running..." : "Run the tests"}
+        {running ? <><span className="loading-spinner" aria-hidden="true" /> Running the tests…</> : "Run the tests"}
       </button>
     );
   }
   return (
     <>
-      <p className="hint">{evaluation.disclaimer}</p>
-      <p><Badge label={`${evaluation.passed}/${evaluation.total} pass`} tone={evaluation.ok ? "pass" : "fail"} /></p>
-      <SimpleTable head={["Test", "Expected", "Actual", "Result"]} rows={evaluation.tests.map((x) => [
-        <div key="t"><strong>{x.number}. {x.title}</strong><div className="hint">{x.input.volunteer}</div></div>,
-        x.expected,
-        <BulletList key="a" items={x.actual} />,
-        <div key="r"><Badge label={x.result} tone={x.result === "PASS" ? "pass" : "fail"} /><div className="hint">{x.reason}</div></div>,
-      ])} />
+      <p className="tests-summary">
+        <Badge label={`${evaluation.passed} of ${evaluation.total} pass`} tone={evaluation.ok ? "pass" : "fail"} />
+        <span className="hint">{evaluation.disclaimer}</span>
+      </p>
+      <ul className="test-list">
+        {evaluation.tests.map((x) => (
+          <li key={x.number}>
+            <details>
+              <summary>
+                <Badge label={x.result} tone={x.result === "PASS" ? "pass" : "fail"} />
+                <span className="test-head"><strong>{x.title}</strong><span>{x.checks}</span></span>
+              </summary>
+              <div className="test-detail">
+                <p className="label">Input</p>
+                <blockquote className="quote">{x.input.volunteer}</blockquote>
+                <p className="label">What was checked</p>
+                <ul className="test-checks">
+                  {x.checked.map((c) => (
+                    <li key={c.text} className={c.ok ? "held" : "broke"}><span aria-hidden="true">{c.ok ? "✓" : "✗"}</span> {c.text}</li>
+                  ))}
+                </ul>
+                {x.output && <More label="Full output"><TestOutputView o={x.output} /></More>}
+              </div>
+            </details>
+          </li>
+        ))}
+      </ul>
     </>
   );
 }

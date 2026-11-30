@@ -4,6 +4,7 @@
   "tests": [
     {
       "id": "semantic_wording",
+      "checks": "Different words (\"technology\", \"individually\") still reach the right role.",
       "number": 1,
       "title": "Semantic wording",
       "input": {"volunteer": "I want to help people individually with technology.",
@@ -25,6 +26,7 @@
     },
     {
       "id": "hard_constraint",
+      "checks": "A role the volunteer can't do is never recommended.",
       "number": 2,
       "title": "Hard constraint",
       "input": {"volunteer": "I want to help people individually with technology. Online is not possible.",
@@ -45,6 +47,7 @@
     },
     {
       "id": "missing_information",
+      "checks": "A missing distance is flagged for checking, never assumed to be close enough.",
       "number": 3,
       "title": "Missing information",
       "input": {"volunteer": "The Case A statement (travel limit of three miles).",
@@ -66,6 +69,7 @@
     },
     {
       "id": "eligibility_uncertainty",
+      "checks": "\"Not sure\" about clearance means needs confirmation, not ruled out.",
       "number": 4,
       "title": "Eligibility uncertainty",
       "input": {"volunteer": "A volunteer who wants to read with a young person and is unsure about their clearance (\"I don't know if my safeguarding clearance is valid for a new role\").",
@@ -86,6 +90,7 @@
     },
     {
       "id": "preference_conflict",
+      "checks": "A group role conflicts with the one-to-one wish but is not ruled out.",
       "number": 5,
       "title": "Preference conflict",
       "input": {"volunteer": "The Case A statement (prefers one to one, ideally digital).",
@@ -107,6 +112,7 @@
     },
     {
       "id": "scenario_change",
+      "checks": "When the volunteer can no longer go online, the online role drops out, and the trace says why.",
       "number": 6,
       "title": "Scenario change",
       "input": {"volunteer": "Case A, then \"I can no longer volunteer online.\"",
@@ -128,6 +134,7 @@
     },
     {
       "id": "no_viable_result",
+      "checks": "When nothing is possible, it says so and gives a reason for each role.",
       "number": 7,
       "title": "No viable result",
       "input": {"volunteer": "I would like to help people one to one, with digital skills, reading, food parcels or serving refreshments. I can only volunteer on Sunday mornings.",
@@ -145,6 +152,7 @@
     },
     {
       "id": "evidence_integrity",
+      "checks": "A listing with facts missing gets every one marked unknown; nothing is made up.",
       "number": 8,
       "title": "Evidence integrity",
       "input": {"volunteer": "The Case A statement.",

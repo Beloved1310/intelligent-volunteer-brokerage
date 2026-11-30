@@ -674,6 +674,13 @@
             "type": "object",
             "description": "What the other ranking policy would recommend from the same evaluations (coordinator and panel)."
           },
+          "update": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "description": "Coordinator only, from the second step on: one line saying what changed, about the volunteer rather than to them, and where each moved role stood before (\"was #1\")."
+          },
           "action": {
             "type": "string",
             "description": "Panel only: the action name."
@@ -1196,7 +1203,10 @@
                 "actual",
                 "result",
                 "reason",
-                "claims"
+                "claims",
+                "checks",
+                "checked",
+                "output"
               ],
               "properties": {
                 "result": {
@@ -1211,6 +1221,42 @@
                   "items": {
                     "type": "string"
                   }
+                },
+                "checks": {
+                  "type": "string",
+                  "description": "What the test checks, in one sentence."
+                },
+                "checked": {
+                  "type": "array",
+                  "description": "Each claim in plain words (role titles, not ids), with similar claims about one role merged, and whether it held.",
+                  "items": {
+                    "type": "object",
+                    "required": [
+                      "text",
+                      "ok"
+                    ],
+                    "properties": {
+                      "text": {
+                        "type": "string"
+                      },
+                      "ok": {
+                        "type": "boolean"
+                      }
+                    }
+                  }
+                },
+                "output": {
+                  "type": [
+                    "object",
+                    "null"
+                  ],
+                  "description": "What the system did, as fields: the roles in focus (links, fit, status, checks, placing, conflicts, what to confirm), the roles recommended, what changed, or why nothing was offered.",
+                  "required": [
+                    "roles",
+                    "recommended",
+                    "change",
+                    "no_result"
+                  ]
                 }
               }
             }
