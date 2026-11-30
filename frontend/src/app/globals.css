@@ -96,6 +96,9 @@ html { scroll-behavior: smooth; }
 .footer-name { margin: 0; font-size: .75rem; font-weight: 800; letter-spacing: .09em; text-transform: uppercase; color: #c8d7ce; }
 .footer-tagline { margin: 2px 0 0; color: #fffdf5; font-size: 1.03rem; font-weight: 700; letter-spacing: -.01em; }
 .footer-about { position: relative; flex: none; }
+.footer-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.footer-code { display: inline-flex; align-items: center; gap: 8px; color: #fffdf5; font-size: .87rem; font-weight: 700; padding: 9px 13px; border: 1px solid rgb(255 255 255 / .28); border-radius: 999px; background: rgb(255 255 255 / .07); text-decoration: none; }
+.footer-code:hover, .footer-code:focus-visible { border-color: #e9c878; background: rgb(255 255 255 / .12); }
 .footer-about summary { display: flex; align-items: center; gap: 9px; cursor: pointer; list-style: none; color: #fffdf5; font-size: .87rem; font-weight: 700; padding: 9px 13px; border: 1px solid rgb(255 255 255 / .28); border-radius: 999px; background: rgb(255 255 255 / .07); }
 .footer-about summary:hover, .footer-about[open] summary { border-color: #e9c878; background: rgb(255 255 255 / .12); }
 .footer-about summary::-webkit-details-marker { display: none; }
