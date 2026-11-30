@@ -15,6 +15,16 @@ function GitHubMark() {
   );
 }
 
+/** A download icon: an arrow into a tray, drawn to match the GitHub mark. */
+function DownloadMark() {
+  return (
+    <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" focusable="false" fill="none"
+      stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M8 2v8M4.5 6.5 8 10l3.5-3.5M2.5 11v2.5h11V11" />
+    </svg>
+  );
+}
+
 /** Show the product summary, optional prototype details and a link to the code. */
 export function Footer() {
   // Read the count from the loaded catalogue.
@@ -31,7 +41,7 @@ export function Footer() {
         </div>
         <div className="footer-actions">
         <a className="footer-code" href={NOTE} download>
-          <span aria-hidden="true">↓</span> Download the note (PDF)
+          <DownloadMark /> Download the note (PDF)
         </a>
         <a className="footer-code" href={REPOSITORY} target="_blank" rel="noopener noreferrer">
           <GitHubMark /> View the code
