@@ -4,7 +4,7 @@ from __future__ import annotations
 from typing import Dict, List
 
 from .concepts import label
-from .domain import (BASIS_NOT_LISTED, BASIS_VERIFIED, CONFIRMED, CRED_CLAIMED, CRED_NOT_HELD,
+from .domain import (said_both, BASIS_NOT_LISTED, BASIS_VERIFIED, CONFIRMED, CRED_CLAIMED, CRED_NOT_HELD,
                      CRED_UNKNOWN, CRED_VERIFIED, CREDENTIAL_PREFIX, DAY_NAMES, DERIVED, FAIL,
                      INFEASIBLE, NEEDS_CHECKING, PASS, UNKNOWN, UNRECOGNISED, ConstraintCheck,
                      Feasibility, Opportunity, VolunteerNeeds, format_miles)
@@ -19,11 +19,6 @@ REQUIREMENT_TO_CREDENTIAL = {
 }
 
 miles = format_miles
-
-
-def _said_both(f) -> str:
-    """A requirement one statement both stated and denied, as the coordinator reads it."""
-    return f.note.replace("They said both", "the volunteer said both", 1)
 
 
 def _when(opp: Opportunity) -> str:
@@ -44,7 +39,7 @@ def check_availability(opp: Opportunity, vol: VolunteerNeeds) -> ConstraintCheck
     both = [(n, f) for n, f in (("days", days), ("times of day", periods)) if f.conflict]
     if both:
         what, f = both[0]
-        return result(UNKNOWN, f"{_when(opp)}; {_said_both(f)}",
+        return result(UNKNOWN, f"{_when(opp)}; {said_both(f, 'coordinator')}",
                       f"Ask the volunteer which {what} they are free; they said both.",
                       f"which {what} the volunteer is free")
     missing = [n for n, f in (("days", days), ("times of day", periods)) if not f.known]
@@ -88,7 +83,8 @@ def check_mode(opp: Opportunity, vol: VolunteerNeeds) -> ConstraintCheck:
                           if all(v is False for v in can.values())
                           else (UNKNOWN, "It can be online or in person. The volunteer hasn't said which they can do."))
         return ConstraintCheck("mode", status, detail, tuple(offered), ("mode",),
-                               "Ask the volunteer whether they can volunteer online or in person." if status == UNKNOWN else "",
+                               ("Ask the volunteer whether they can volunteer online or in person."
+                                if status == UNKNOWN else ""),
                                "how the volunteer can take part" if status == UNKNOWN else "")
     if not opp.mode:
         unclear = opp.attr("mode")
@@ -108,7 +104,7 @@ def check_mode(opp: Opportunity, vol: VolunteerNeeds) -> ConstraintCheck:
 
     said = vol.requirement(opp.mode)
     if said.conflict:
-        return result(UNKNOWN, f"{text}. Unclear: {_said_both(said)}",
+        return result(UNKNOWN, f"{text}. Unclear: {said_both(said, 'coordinator')}",
                       f"Ask the volunteer whether they can volunteer {mode_word}; they said both.",
                       f"that the volunteer can volunteer {mode_word}")
     can = said.value
@@ -137,7 +133,7 @@ def check_distance(opp: Opportunity, vol: VolunteerNeeds) -> ConstraintCheck:
 
     limit = vol.requirement("max_distance_miles")
     if not limit.known and limit.evidence:   # a travel time, which is not converted to miles
-        said = f"\"{limit.evidence[0].quote}\""
+        said = f"\"{limit.quote}\""
         where = (f"{miles(opp.distance_miles)} away" if opp.distance_miles is not None
                  else "The listing does not record the distance")
         return result(UNKNOWN, f"{where}; the volunteer gave a travel time ({said}), not miles.",
@@ -181,7 +177,7 @@ def _credential_check(code: str, vol: VolunteerNeeds) -> ConstraintCheck:
                       f"Verify the volunteer's {text} before referral.",
                       f"the volunteer's claimed {plain} is valid")
     if status == CRED_UNKNOWN and vol.credential(cred).conflict:
-        return result(UNKNOWN, f"unclear: {_said_both(vol.credential(cred))}",
+        return result(UNKNOWN, f"unclear: {said_both(vol.credential(cred), 'coordinator')}",
                       f"Ask the volunteer whether they hold {plain}, then verify it before referral.",
                       f"whether the volunteer holds {plain}")
     if status == CRED_UNKNOWN:
@@ -224,7 +220,7 @@ def check_exclusions(vol: VolunteerNeeds, concepts: Dict[str, List[str]]) -> Con
         if concept in concepts:
             return ConstraintCheck("exclusions", FAIL,
                                    f"The volunteer ruled out {label(concept)} "
-                                   f"(\"{pref.evidence[0].quote}\"); the listing says "
+                                   f"(\"{pref.quote}\"); the listing says "
                                    f"\"{concepts[concept][0]}\".", uses)
     if not vol.avoid:
         return ConstraintCheck("exclusions", PASS,

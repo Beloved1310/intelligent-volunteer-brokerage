@@ -36,7 +36,8 @@ class BriefSection8(unittest.TestCase):
         """The brief: distinguish a strong fit, a weaker but viable option and an unconfirmed role.
         Case A has one of each, and the volunteer's card says which in the brief's own words."""
         steps = [{"action": "describe", "statement": A["statement"]}]
-        recs = BrokerageService().handle_run({"steps": steps, "audiences": ["volunteer"]})["volunteer"]["steps"][0]["output"]["recommendations"]
+        out = BrokerageService().handle_run({"steps": steps, "audiences": ["volunteer"]})
+        recs = out["volunteer"]["steps"][0]["output"]["recommendations"]
         kinds = {r["title"]: r["kind"] for r in recs}
         self.assertEqual([k.split(":")[0] for k in kinds.values()],
                          ["A strong fit", "A weaker but viable option", "An unconfirmed role"])

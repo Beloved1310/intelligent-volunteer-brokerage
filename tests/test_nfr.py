@@ -286,7 +286,8 @@ class NFR5_SeparationOfConcerns(unittest.TestCase):
             if rel != "lib/api.ts":
                 self.assertNotIn("fetch(", src, f"{rel} calls fetch; use lib/api.ts")
         api = (self.FRONTEND / "lib" / "api.ts").read_text(encoding="utf-8")
-        self.assertEqual(set(re.findall(r'"(/[^"]*)"', api)), {"/api/meta", "/api/evaluation", "/api/run", "/api/heldout"})
+        self.assertEqual(set(re.findall(r'"(/[^"]*)"', api)),
+                         {"/api/meta", "/api/evaluation", "/api/run", "/api/heldout"})
 
     def test_next_frontend_layers(self):
         """lib/ knows nothing of React state or components; route pages stay thin."""

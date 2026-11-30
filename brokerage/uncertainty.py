@@ -27,7 +27,7 @@ def assess_uncertainty(opp: Opportunity, feas: Feasibility, vol: VolunteerNeeds)
             f = vol.requirement(u) if is_requirement_field(u) else None
             if f and f.source in (INFERRED, CORRECTED) and u not in seen_needs:
                 seen_needs.add(u)
-                how = (f"inferred from \"{f.evidence[0].quote}\"" if f.source == INFERRED
+                how = (f"inferred from \"{f.quote}\"" if f.source == INFERRED
                        else "set in the scenario controls")
                 out.append(Uncertainty(ASSUMPTION, u, VOLUNTEER,
                                        f"Volunteer: {FIELD_LABELS.get(u, u).lower()} ({value_text(u, f.value)}) "

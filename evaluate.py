@@ -1,5 +1,8 @@
 #!/usr/bin/env python3
-"""Check designed behaviours and scenario claims. This does not measure real-world accuracy. Use -v for details or --json for machine-readable output; failures return a non-zero status."""
+"""Check designed behaviours and scenario claims. This does not measure real-world accuracy.
+
+Use -v for details or --json for machine-readable output; failures return a non-zero status.
+"""
 import argparse
 import json
 import sys

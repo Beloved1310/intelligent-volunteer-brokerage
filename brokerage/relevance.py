@@ -19,7 +19,7 @@ def assess_relevance(opp: Opportunity, concepts: Dict[str, List[str]], vol: Volu
     conflicts: List[Conflict] = []
     score = 0.0
     for concept, pref in prefs.items():
-        said = pref.evidence[0].quote if pref.evidence else ""
+        said = pref.quote
         said_by = pref.evidence[0].origin if pref.evidence else CASE_FILE
         if concept in cmap.mode_preferences:
             supported = opp.mode == cmap.mode_preferences[concept]["mode"]

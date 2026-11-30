@@ -58,13 +58,15 @@ class Guide(unittest.TestCase):
         self.assertTrue(re.search(r"<IdeaView\s*/>", home), "the home page no longer shows the idea")
         view = (ROOT / "frontend" / "src" / "features" / "idea" / "IdeaView.tsx").read_text(encoding="utf-8")
         for field in REQUIRED_FRAMING:
-            self.assertTrue(re.search(r"\{\s*idea\." + field + r"\s*\}", view), f"IdeaView no longer renders idea.{field}")
+            self.assertTrue(re.search(r"\{\s*idea\." + field + r"\s*\}", view),
+                            f"IdeaView no longer renders idea.{field}")
 
     def test_weaker_framing_is_caught(self):
         """Each of these was once proposed or shipped; every one must fail."""
         weaker = {
             "caveat without the 'not every volunteer' claim":
-                {"caveat": "This is one person's experience. The roles and volunteer cases come from the KTP exercise brief."},
+                {"caveat": "This is one person's experience. The roles and volunteer cases come from the "
+                            "KTP exercise brief."},
             "caveat that drops where the cases came from":
                 {"caveat": "This is one person's experience, not a claim that every volunteer feels the same."},
             "caveat that calls it a KTP brief, not an exercise":

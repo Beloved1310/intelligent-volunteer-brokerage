@@ -76,7 +76,8 @@ class DocsArePublishedWhereThePageLooks(unittest.TestCase):
         self.assertEqual(VERCEL["buildCommand"], "sh scripts/vercel-build.sh")
         page = (ROOT / "docs" / "api" / "index.html").read_text(encoding="utf-8")
         # Every local URL the Swagger page loads, and the page itself, must be in the static output.
-        wanted = set(re.findall(r"""(?:src|href)=["'](/api/[^"']+)""", page)) | set(re.findall(r'url: "(/api/[^"]+)"', page))
+        wanted = (set(re.findall(r"""(?:src|href)=["'](/api/[^"']+)""", page))
+                  | set(re.findall(r'url: "(/api/[^"]+)"', page)))
         self.assertTrue(wanted)
         copies = {"/api/docs/vendor/": '"$out/docs/"', "/api/openapi.json": '"$out/openapi.json"'}
         for url in wanted:

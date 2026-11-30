@@ -3,7 +3,8 @@ from __future__ import annotations
 
 from typing import Iterable
 
-from .domain import CASE_FILE, CORRECTED, DAY_NAMES, INFERRED, NOT_STATED, PERIODS, STATED, VERIFIED, WEEK, format_miles
+from .domain import (CASE_FILE, CORRECTED, DAY_NAMES, INFERRED, NOT_STATED, PERIODS, STATED, VERIFIED,
+                     WEEK, format_miles)
 
 FIELD_LABELS = {"days": "Days available", "periods": "Times of day", "online": "Can volunteer online",
                 "in_person": "Can volunteer in person", "max_distance_miles": "Travel limit"}

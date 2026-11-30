@@ -4,10 +4,13 @@ from __future__ import annotations
 from typing import Any, Dict, List
 
 from .decision_support import DECISION_NOTE
-from .domain import (CONFIRMED, NEEDS_CHECKING, INFEASIBLE, ordinal, BASIS_NOT_LISTED, BASIS_VERIFIED, CRED_CLAIMED, CRED_NOT_HELD, CRED_UNKNOWN,
-                     CRED_VERIFIED, CREDENTIAL_PREFIX, DERIVED, FAIL, FIT_LABELS, INFERRED, MATCH_LABELS,
-                     FORMAT_ONLY_REL, NO_REL, PASS, PREFERENCE_PREFIX, AVOID_PREFIX, RELEVANT_UNCERTAIN, STATUS_LABELS, UNCONFIRMED_CREDENTIALS,
-                     UNKNOWN, BrokerageResult, MatchEvaluation, Recommendation, VolunteerNeeds, format_miles)
+from .domain import (fit_text, status_text, CONFIRMED, NEEDS_CHECKING, INFEASIBLE, ordinal,
+                     BASIS_NOT_LISTED, BASIS_VERIFIED,
+                     CRED_CLAIMED, CRED_NOT_HELD, CRED_UNKNOWN, CRED_VERIFIED, CREDENTIAL_PREFIX, DERIVED,
+                     FAIL, FIT_LABELS, INFERRED, MATCH_LABELS, FORMAT_ONLY_REL, NO_REL, PASS,
+                     PREFERENCE_PREFIX, AVOID_PREFIX, RELEVANT_UNCERTAIN, STATUS_LABELS,
+                     UNCONFIRMED_CREDENTIALS, UNKNOWN, BrokerageResult, MatchEvaluation, Recommendation,
+                     VolunteerNeeds, format_miles)
 from .concepts import is_activity, label
 from .ranking import MAX_RECOMMENDATIONS, POLICIES
 from .wording import FIELD_LABELS, availability_phrase, source_text, value_text
@@ -60,9 +63,6 @@ def nothing_heard(vol: VolunteerNeeds) -> str:
 
 def heard_view(vol: VolunteerNeeds) -> Dict[str, List[Dict[str, str]]]:
     """Step 1, 'What we heard': requirements (decide feasibility) vs preferences (rank only)."""
-    def quote(r):
-        return r.evidence[0].quote if r.evidence and r.evidence[0].quote else ""
-
     days, periods = vol.requirement("days"), vol.requirement("periods")
     dist = vol.requirement("max_distance_miles")
     mode = _mode_phrase(vol)
@@ -74,19 +74,19 @@ def heard_view(vol: VolunteerNeeds) -> Dict[str, List[Dict[str, str]]]:
     reqs = [
         {"id": "availability", "label": "Availability", "value": availability_phrase(days.value, periods.value),
          "kind": "missing" if not (days.known or periods.known) else "supplied",
-         "quote": " / ".join(q for q in (quote(days), quote(periods)) if q),
+         "quote": " / ".join(q for q in (days.quote, periods.quote) if q),
          "note": " ".join(f.note for f in (days, periods) if f.conflict)},
-        {"id": "mode", "label": "Mode", **mode, "quote": quote(vol.requirement("online"))},
+        {"id": "mode", "label": "Mode", **mode, "quote": vol.requirement("online").quote},
         {"id": "distance", "label": "Maximum travel",
          "value": format_miles(dist.value) if dist.known
          else ("a travel time, not miles" if dist.evidence else "not stated"),
-         "kind": "supplied" if dist.known else "missing", "quote": quote(dist), "note": dist.note},
+         "kind": "supplied" if dist.known else "missing", "quote": dist.quote, "note": dist.note},
         {"id": "eligibility", "label": "Eligibility", "value": elig,
          "kind": "missing" if cred.value is None or cred.value in UNCONFIRMED_CREDENTIALS else "supplied",
-         "quote": quote(cred), "note": cred.note},
+         "quote": cred.quote, "note": cred.note},
     ]
     reqs += [{"id": f"avoid.{k}", "label": "Rules out", "value": label(k), "kind": "supplied",
-              "quote": quote(p), "note": ""} for k, p in vol.avoid.items()]
+              "quote": p.quote, "note": ""} for k, p in vol.avoid.items()]
     sources = {"availability": [days, periods],
                "mode": [vol.requirement("online"), vol.requirement("in_person")],
                "distance": [dist], "eligibility": [cred]}
@@ -98,7 +98,7 @@ def heard_view(vol: VolunteerNeeds) -> Dict[str, List[Dict[str, str]]]:
         notes = (["if possible"] if p.weight < 1 else []) + \
                 (["a skill they report having"] if any("skill" in e.context.lower()
                                                        for e in p.evidence) else [])
-        prefs.append({"label": kind_label, "value": label(k), "kind": "derived", "quote": quote(p),
+        prefs.append({"label": kind_label, "value": label(k), "kind": "derived", "quote": p.quote,
                       "note": "; ".join(notes), "concept": k, "weight": p.weight,
                       "source": source_text([p])})
     raw = {"days": list(days.value) if days.known else None,
@@ -140,7 +140,8 @@ def story_view(result: BrokerageResult) -> Dict[str, Any]:
                 "confirm": r.brief.confirm_before_referral}
                for r in result.recommendations if r.brief.confirm_before_referral]
     return {"considered": considered, "not_considered": not_considered,
-            "feasibility": feasibility, "checks_outcome": checks_outcome(feasibility), "reasoning": reasoning, "recommendations": recs,
+            "feasibility": feasibility, "checks_outcome": checks_outcome(feasibility),
+            "reasoning": reasoning, "recommendations": recs,
             "coordinator_actions": actions, "excluded": excluded, "feasible_not_recommended": feasible_rest}
 
 
@@ -295,18 +296,18 @@ def transition_view(before: BrokerageResult, after: BrokerageResult,
         b, a = before.by_id(i), after.by_id(i)
         if (b.feasibility.status, b.relevance.level) != (a.feasibility.status, a.relevance.level):
             why.append(f"{a.opportunity.title} moved up: it is now "
-                       f"{FIT_LABELS[a.relevance.level].lower()}, "
-                       f"{STATUS_LABELS[a.feasibility.status].lower()}.")
+                       f"{fit_text(a.relevance.level)}, "
+                       f"{status_text(a.feasibility.status)}.")
         else:
             why.append(f"{a.opportunity.title} moved into the top three because a role above it "
                        f"dropped out. Nothing about it changed "
-                       f"({FIT_LABELS[a.relevance.level].lower()}, "
-                       f"{STATUS_LABELS[a.feasibility.status].lower()}).")
+                       f"({fit_text(a.relevance.level)}, "
+                       f"{status_text(a.feasibility.status)}).")
     for i in now_ids:
         if i in prev_ids:
             b, a = before.by_id(i), after.by_id(i)
             if b.rank != a.rank or b.feasibility.status != a.feasibility.status:
-                change = (f"now {STATUS_LABELS[a.feasibility.status].lower()}"
+                change = (f"now {status_text(a.feasibility.status)}"
                           if b.feasibility.status != a.feasibility.status else "")
                 why.append(f"{a.opportunity.title} moved from {ordinal(b.rank)} to {ordinal(a.rank)}"
                            + (f" ({change})" if change else "") + ".")
@@ -362,12 +363,12 @@ def design_examples(result: BrokerageResult) -> Dict[str, List[str]]:
     counts = {s: sum(c.status == s for e in cands for c in e.checks) for s in (PASS, FAIL, UNKNOWN)}
     first = {s: next((f"{e.opportunity.title}: {c.detail}" for e in cands for c in e.checks
                       if c.status == s and c.name != "exclusions"), None) for s in (FAIL, UNKNOWN)}
-    rel_infeasible = [f"{e.opportunity.title}: relevant ({FIT_LABELS[e.relevance.level].lower()}), but not "
+    rel_infeasible = [f"{e.opportunity.title}: relevant ({fit_text(e.relevance.level)}), but not "
                       f"possible ({e.failures[0].detail})" for e in result.excluded]
-    rel_uncertain = [f"{e.opportunity.title}: {FIT_LABELS[e.relevance.level].lower()}, but needs confirmation "
+    rel_uncertain = [f"{e.opportunity.title}: {fit_text(e.relevance.level)}, but needs confirmation "
                      f"({e.unknowns[0].detail})" for e in cands if e.match_level == RELEVANT_UNCERTAIN]
     inferred = [f"Volunteer: {FIELD_LABELS[k].lower()} ({value_text(k, r.value)}) was inferred from "
-                f"\"{r.evidence[0].quote}\", not said" for k, r in vol.requirements.items()
+                f"\"{r.quote}\", not said" for k, r in vol.requirements.items()
                 if r.source == INFERRED]
     derived = [f"Listing: {e.opportunity.title} is assumed in person from "
                f"\"{e.opportunity.attr('mode').quote}\"; the record never says so"
