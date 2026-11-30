@@ -23,7 +23,7 @@ export function LimitsView() {
           </article>
         ))}
       </div>
-      <More label="Questions to answer before a pilot" open>
+      <More label="Questions to answer before a pilot">
         <BulletList items={guide.research_before_pilot} />
       </More>
       <More label="See it on Case A: the same needs in other words">

@@ -5,6 +5,7 @@ import { getHeldout } from "@/lib/api";
 import type { HeldoutComparison, HeldoutMethodRun, HeldoutSummary } from "@/lib/types";
 import { Badge } from "@/components/ui/Badge";
 import { Card } from "@/components/ui/Card";
+import { More } from "@/components/ui/More";
 
 const METHODS = ["concept", "embedding"] as const;
 type Method = (typeof METHODS)[number];
@@ -137,6 +138,7 @@ export function ModelsView() {
         <p className="hint">Model: {data.model}</p>
       </details>
 
+      <More label="Explore one statement: what each method suggested">
       <Card title="Explore one volunteer statement" note={`Example ${selected + 1} of ${data.rows.length}`}>
         <label className="model-select-label" htmlFor="model-example">Choose a statement</label>
         <select id="model-example" className="model-select" value={row.id} onChange={(event) => {
@@ -160,6 +162,7 @@ export function ModelsView() {
           <button type="button" className="btn" onClick={next} disabled={selected === data.rows.length - 1}>Next statement</button>
         </nav>
       </Card>
+      </More>
     </div>
   );
 }
