@@ -848,7 +848,9 @@
             "required": [
               "checks",
               "credentials",
-              "tones"
+              "tones",
+              "concept_kinds",
+              "record_fields"
             ],
             "properties": {
               "checks": {
@@ -880,6 +882,20 @@
                     "nofit"
                   ]
                 }
+              },
+              "concept_kinds": {
+                "type": "object",
+                "additionalProperties": {
+                  "type": "string"
+                },
+                "description": "What each kind of concept is called: activity, format (one to one, group) or audience."
+              },
+              "record_fields": {
+                "type": "object",
+                "additionalProperties": {
+                  "type": "string"
+                },
+                "description": "What each field of a listing's record is called on the page."
               }
             }
           },

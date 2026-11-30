@@ -271,7 +271,8 @@ class NFR5_SeparationOfConcerns(unittest.TestCase):
         from brokerage.views import display_labels
         labels = display_labels()
         words = (set(labels["tones"]) | set(labels["checks"].values()) | set(labels["credentials"].values())
-                 | {w for m in METHODS.values() for w in m.values()})
+                 | set(labels["concept_kinds"].values()) | set(labels["record_fields"].values())
+                 | set(DEFAULT_MAP.labels().values()) | {w for m in METHODS.values() for w in m.values()})
         # A status code that reads as itself (verified; PASS in /api/evaluation results) is a code, not a copy.
         words -= set(CREDENTIAL_STATUSES) | {"PASS", "FAIL", "UNKNOWN"}
         for path, src in self.frontend_sources().items():

@@ -222,3 +222,23 @@ class ChecksLeadWithTheOutcome(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class LayersNameEachConceptsKind(unittest.TestCase):
+    """The evidence page labels each concept Activity, Format or Who it supports. The kind comes from the
+    concept map, so "one to one support" is a format, never shown as an activity (decision 11)."""
+
+    def setUp(self):
+        _, first = opening()
+        self.layers = first.to_dict("panel")["output"]["layers"]
+
+    def test_the_volunteer_s_wishes_carry_their_kind(self):
+        kinds = {p["label"]: p["concept_kind"] for p in self.layers["interpreted"]["preferences"]}
+        self.assertEqual(kinds["one to one support"], "format")
+        self.assertEqual(kinds["digital support"], "activity")
+
+    def test_every_derived_concept_has_a_kind(self):
+        for role in self.layers["derived"]:
+            self.assertEqual(set(role["concept_kinds"]), set(role["concepts"]), role["title"])
+        buddy = next(r for r in self.layers["derived"] if r["title"] == "Digital access buddy")
+        self.assertEqual(buddy["concept_kinds"]["work with adults"], "audience")

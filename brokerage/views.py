@@ -12,7 +12,7 @@ from .domain import (said_both, CONFIRMED, FORMAT_ONLY_REL, CORRECTED, CRED_CLAI
                      REQUIREMENT_FIELDS, UNCONFIRMED_CREDENTIALS, VERIFIED, WEEK, BrokerageResult,
                      MatchEvaluation, Opportunity, Recommendation, VolunteerNeeds, evidence_kind,
                      format_miles, lower_first, to_jsonable)
-from .concepts import is_activity, label, opportunity_concepts
+from .concepts import ACTIVITY, AUDIENCE, FORMAT, concept_kind, is_activity, label, opportunity_concepts
 from .ranking import POLICIES, TIE_BREAKS
 from .story import (CHECK_SHOWN, STORY_CHECKS, design_examples, format_only_reason, heard_view,
                     not_recommended_rows, ruled_out_rows, story_view)
@@ -52,7 +52,7 @@ def interpretation_view(vol: VolunteerNeeds, include_statements: bool = True) ->
     prefs = [{"field": f"preference.{k}", "label": label(k), "weight": p.weight,
               "source": p.source,
               "kind": "supplied" if p.source in (CORRECTED, VERIFIED) else "derived",
-              "quote": p.quote, "note": p.note, "carried": p.carried}
+              "quote": p.quote, "note": p.note, "carried": p.carried, "concept_kind": concept_kind(k)}
              for k, p in vol.preferences.items()]
     # A fact can be unknown for a reason ("they said both", "a travel time, not miles"): say it.
     unknown = [{"field": k, "label": FIELD_LABELS[k], "kind": "missing",
@@ -263,7 +263,8 @@ def layers_view(result: BrokerageResult) -> Dict:
                         "attributes": {k: {"value": to_jsonable(a.value), "from": a.quote,
                                            "note": a.note}
                                        for k, a in o.attributes.items() if a.provenance == DERIVED},
-                        "concepts": {label(c): ph for c, ph in e.concepts.items()}})
+                        "concepts": {label(c): ph for c, ph in e.concepts.items()},
+                        "concept_kinds": {label(c): concept_kind(c) for c in e.concepts}})
     return {"labels": LAYERS, "said": {"statements": vol.statements, "quotes": said},
             "interpreted": interpreted, "record": record, "derived": derived}
 
@@ -378,9 +379,15 @@ def badge_tones() -> Dict[str, str]:
     return tones
 
 
+# What each kind of concept is called on the page, and each field of a listing's record.
+CONCEPT_KIND_NAMES = {ACTIVITY: "Activity", FORMAT: "Format", AUDIENCE: "Who it supports"}
+RECORD_FIELD_NAMES = {"involves": "Activity", "when_where": "When and where", "requirement": "Requirement"}
+
+
 def display_labels() -> Dict[str, Any]:
     """Words the page shows beside server data, defined here once instead of again on the page."""
-    return {"checks": CHECK_NAMES, "credentials": _CREDENTIAL_TEXT, "tones": badge_tones()}
+    return {"checks": CHECK_NAMES, "credentials": _CREDENTIAL_TEXT, "tones": badge_tones(),
+            "concept_kinds": CONCEPT_KIND_NAMES, "record_fields": RECORD_FIELD_NAMES}
 
 
 def kind_of_match(e: MatchEvaluation) -> str:
