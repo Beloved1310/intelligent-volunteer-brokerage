@@ -7,7 +7,7 @@
 //   0. the required framing is visible on the home page, the dashboard, which links to every area (decision 07)
 //   1. results pages wait until the volunteer sends a request (decision 09); the volunteer can't verify
 //      their own clearance (decision 08)
-//   2. the coordinator page lets them pick an opportunity, and only it can verify (decision 08)
+//   2. the coordinator page lists the roles, opens one to review, and only it can verify (decision 08)
 //   3. the journey page shows one step at a time, with Back and Next, and says the result was just worked
 //      out. Applying Case B explains the change; Start over empties the journey
 //   4. a failed run keeps the form in place and says why
@@ -172,10 +172,10 @@ check("the volunteer cannot mark their clearance verified", !!options && !/verif
 
 // 2. For coordinators (decision 08), reached through the top bar after the request.
 await goTo("/coordinator");
-check("coordinator page fills in after the request",
-  await until(`${exists(".review-detail")} && ${inMain("Volunteer summary")}`));
-check("the top match is selected first",
-  await until(`${textOf('.review-list button[aria-pressed="true"]')}.includes('Digital access buddy')`));
+check("coordinator page lists the roles after the request",
+  await until(`${exists(".review-list")} && ${inMain("Volunteer summary")} && ${inMain("Choose a role to review")}`));
+check("the top match is listed first",
+  await until(`${textOf(".review-list button")}.includes('Digital access buddy')`));
 const ruledOut = await evaluate(`(() => {
   const fold = document.querySelector('.review-list .review-fold');   // ruled-out roles are folded away
   if (fold) fold.open = true;
@@ -186,6 +186,8 @@ const ruledOut = await evaluate(`(() => {
 })()`);
 check("choosing a ruled-out role shows why",
   !!ruledOut && await until(`${textOf(".review-detail")}.includes('Ruled out by a hard requirement')`), ruledOut);
+check("Back to roles returns to the list",
+  await clickButton("Back to roles") && await until(exists(".review-list")));
 await evaluate("[...document.querySelectorAll('.review-list button')]"
   + ".find(b => b.textContent.includes('Form-filling'))?.click()");
 const detail = await until(`${textOf(".review-detail")}.includes('Confirm the venue')`)

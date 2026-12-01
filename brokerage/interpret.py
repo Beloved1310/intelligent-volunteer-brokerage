@@ -91,7 +91,8 @@ CRED_EXPIRED = re.compile(r"\b(?:has|have|is|was) (?:now )?(?:expired|lapsed|run
                           re.I)
 CRED_NONE = re.compile(r"\b(?:don't have|do not have|haven't got|have not got|have no|never had|"
                        r"haven't had|no)\b", re.I)
-CRED_HAVE = re.compile(r"\b(?:have|got|hold|holding|done|valid|up to date|current)\b", re.I)
+# "Verified" or "cleared" in the volunteer's own words is still only a claim: a coordinator verifies.
+CRED_HAVE = re.compile(r"\b(?:have|got|hold|holding|done|valid|up to date|current|verified|cleared)\b", re.I)
 
 HEDGE = re.compile(r"\b(?:ideally|if possible|maybe|perhaps|would be nice|bonus|not essential|"
                    r"a plus)\b", re.I)
@@ -334,7 +335,9 @@ def interpret(statement: str, prior: Optional[VolunteerNeeds] = None,
     distance = _read_distance(segs, used)
     if distance:
         profile.requirements["max_distance_miles"] = distance
-        if in_person is None:
+        # A travel limit suggests in person, but never replaces what the volunteer said earlier.
+        earlier = profile.requirements.get("in_person")
+        if in_person is None and not (earlier and earlier.known and earlier.source != INFERRED):
             profile.requirements["in_person"] = Requirement(
                 True, INFERRED,
                 [Evidence(distance.quote, "travel limit implies in person",

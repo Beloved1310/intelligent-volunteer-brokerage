@@ -567,3 +567,12 @@ q { color: var(--muted); font-style: italic; }
 .request-summary-quote { margin:10px 0 6px; padding-left:12px; border-left:3px solid var(--brand); color:var(--ink); }
 .request-summary-note { margin:0; color:var(--muted); font-size:.88rem; }
 
+
+/* Coordinator review journey */
+.coordinator-stage { margin-top:18px; }
+.coordinator-stage-heading { margin:0 0 14px; }
+.coordinator-stage-heading h2 { margin:0 0 4px; font-size:1.18rem; }
+.coordinator-stage-heading p { margin:0; color:var(--muted); }
+.coordinator-back { margin-bottom:12px; }
+.coordinator-review-title { margin:0 0 12px; font-size:1.18rem; }
+.coordinator-rule { margin-top:10px; }
