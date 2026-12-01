@@ -194,6 +194,13 @@ class FR1_FR2_Interpretation(unittest.TestCase):
         self.assertTrue(p.requirement("days").carried)
         self.assertEqual(p.unused, [])
 
+    def test_a_new_travel_limit_keeps_what_was_said_about_mode(self):
+        """'In person only' was said; a later travel limit must not turn it into an assumption."""
+        p = interpret("I can now only travel 1 mile.", prior=interpret("I can volunteer in person only."))
+        self.assertIs(p.requirement("in_person").value, True)
+        self.assertNotEqual(p.requirement("in_person").source, INFERRED)
+        self.assertTrue(p.requirement("in_person").carried)
+
     def test_additive_availability(self):
         p = interpret("Actually I can do Thursday evenings too.",
                       prior=interpret("I'm free on Saturday mornings."))
@@ -202,6 +209,10 @@ class FR1_FR2_Interpretation(unittest.TestCase):
     def test_claimed_credential_is_not_verified(self):
         self.assertEqual(interpret("I have a DBS check.").credential("safeguarding_clearance").value,
                          "claimed")
+
+    def test_saying_verified_is_still_only_a_claim(self):
+        said = interpret("My safeguarding clearance is verified.").credential("safeguarding_clearance")
+        self.assertEqual(said.value, "claimed")
 
 
 class FR3_OpportunityLayers(unittest.TestCase):

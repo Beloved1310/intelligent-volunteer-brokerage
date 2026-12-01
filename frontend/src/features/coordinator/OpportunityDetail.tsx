@@ -6,22 +6,22 @@ import { LabelledList } from "@/components/ui/LabelledList";
 import { More } from "@/components/ui/More";
 import type { Opportunity } from "./opportunities";
 
-function Head({ title, badges, rank }: { title: string; badges: string[]; rank?: number }) {
+function Head({ title, badges, rank, id }: { title: string; badges: string[]; rank?: number; id?: string }) {
   return (
     <div className="match-head">
       {rank !== undefined && <span className="rank">{rank}</span>}
-      <h2>{title}</h2>
+      <h2 id={id}>{title}</h2>
       <span className="badges">{badges.map((b) => <Badge key={b} label={b} />)}</span>
     </div>
   );
 }
 
 /** A matched opportunity: the verdict, who to ask about what, and why it ranks where it does. */
-function Matched({ r }: { r: CoordinatorRec }) {
+function Matched({ r, id }: { r: CoordinatorRec; id?: string }) {
   const b = r.brief, orgs = b.check_with_organisation, vol = b.ask_the_volunteer;
   return (
     <>
-      <Head title={r.title} badges={[r.fit, r.status]} rank={r.rank} />
+      <Head title={r.title} badges={[r.fit, r.status]} rank={r.rank} id={id} />
       {/* The verdict already says when nothing is open, so there is no second message for that. */}
       <p className={orgs.length || vol.length ? undefined : "ok"}><strong>{asSentence(b.verdict)}</strong></p>
       {(orgs.length > 0 || vol.length > 0) && (
@@ -53,13 +53,15 @@ function Restricted({ details }: { details?: Record<string, string> }) {
 }
 
 /** The selected opportunity, with what a coordinator needs to act on it. */
-export function OpportunityDetail({ o, restricted }: { o: Opportunity; restricted?: Record<string, string> }) {
+interface DetailProps { o: Opportunity; restricted?: Record<string, string>; id?: string }
+
+export function OpportunityDetail({ o, restricted, id }: DetailProps) {
   return (
     <article className="card review-detail" aria-live="polite">
-      {o.kind === "match" && <Matched r={o.item} />}
+      {o.kind === "match" && <Matched r={o.item} id={id} />}
       {o.kind === "possible" && (
         <>
-          <Head title={o.title} badges={[o.item.fit, o.item.status]} />
+          <Head title={o.title} badges={[o.item.fit, o.item.status]} id={id} />
           <p>Not recommended: {o.item.why_not}.</p>
           <p className="label">Still to confirm</p>
           <BulletList items={o.item.open} empty="Nothing." />
@@ -67,7 +69,7 @@ export function OpportunityDetail({ o, restricted }: { o: Opportunity; restricte
       )}
       {o.kind === "ruled_out" && (
         <>
-          <Head title={o.title} badges={[o.item.fit, o.badge]} />
+          <Head title={o.title} badges={[o.item.fit, o.badge]} id={id} />
           <p>Ruled out by a hard requirement: {o.item.reason}</p>
           {o.item.would_match.length > 0 && (
             <p className="hint">It would otherwise match: {o.item.would_match.join(", ")}.</p>

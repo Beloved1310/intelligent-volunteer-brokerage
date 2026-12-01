@@ -1,5 +1,5 @@
 // The opportunities a coordinator can pick from, in the order the engine gave them:
-// matched first (by rank), then possible but outside the top three, then ruled out.
+// matched first (by rank), then possible but not recommended (each says why), then ruled out.
 // Grouping only. Every status and reason comes from the coordinator payload.
 import type { CoordinatorRec, CoordinatorStep } from "@/lib/types";
 
@@ -14,7 +14,7 @@ export type Opportunity =
 
 export const GROUPS: { kind: Opportunity["kind"]; title: string }[] = [
   { kind: "match", title: "Matched for this volunteer" },
-  { kind: "possible", title: "Possible, not in the top three" },
+  { kind: "possible", title: "Possible, but not recommended" },
   { kind: "ruled_out", title: "Ruled out" },
 ];
 

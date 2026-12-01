@@ -5,5 +5,5 @@ import { pageMetadata } from "@/lib/routes";
 export const metadata = pageMetadata("/coordinator");
 
 export default function Page() {
-  return <RoutePage><CoordinatorView /></RoutePage>;
+  return <RoutePage hideNavigation><CoordinatorView /></RoutePage>;
 }
